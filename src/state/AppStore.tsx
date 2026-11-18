@@ -28,6 +28,7 @@ type OnboardingData = {
   interests: string[];
   preferences: Preferences;
   city: string;
+  photoUri: string | null;
 };
 
 export type SpacesSource = "mock" | "live";
@@ -37,8 +38,10 @@ type AppContextValue = {
   setName: (name: string) => void;
   setUsername: (username: string) => void;
   toggleInterest: (id: string) => void;
+  setInterests: (ids: string[]) => void;
   setPreference: (key: keyof Preferences, value: number) => void;
   setCity: (city: string) => void;
+  setPhoto: (uri: string | null) => void;
 
   // Location + live spaces
   coords: Coords | null;
@@ -65,6 +68,7 @@ const defaultOnboarding: OnboardingData = {
   interests: [],
   preferences: { environment: 1, activity: 1, social: 1 },
   city: "",
+  photoUri: null,
 };
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -139,9 +143,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             ? o.interests.filter((i) => i !== id)
             : [...o.interests, id],
         })),
+      setInterests: (ids) => setOnboarding((o) => ({ ...o, interests: ids })),
       setPreference: (key, val) =>
         setOnboarding((o) => ({ ...o, preferences: { ...o.preferences, [key]: val } })),
       setCity: (city) => setOnboarding((o) => ({ ...o, city })),
+      setPhoto: (uri) => setOnboarding((o) => ({ ...o, photoUri: uri })),
 
       coords,
       requestLocation,
