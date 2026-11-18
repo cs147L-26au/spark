@@ -1,0 +1,277 @@
+import { useState } from "react";
+import {
+  View,
+  Text,
+  Pressable,
+  ScrollView,
+  Image,
+  Modal,
+  StyleSheet,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { Button } from "../../components/Button";
+import { Tag } from "../../components/Tag";
+import { useApp } from "../../state/AppStore";
+import { getPeopleHere } from "../../data/people";
+import { colors, radius, spacing } from "../../theme";
+
+export default function SpaceDetailScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const router = useRouter();
+  const { findSpace, isFavorite, toggleFavorite, isCheckedIn, toggleCheckIn } = useApp();
+  const [showHere, setShowHere] = useState(false);
+
+  const space = findSpace(String(id));
+
+  if (!space) {
+    return (
+      <SafeAreaView style={styles.safe}>
+        <View style={styles.notFound}>
+          <Text style={styles.notFoundText}>Space not found.</Text>
+          <Button label="Go back" variant="secondary" onPress={() => router.back()} />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  const fav = isFavorite(space.id);
+  const checkedIn = isCheckedIn(space.id);
+  const checkinCount = space.checkins + (checkedIn ? 1 : 0);
+  const people = getPeopleHere(space.id, space.checkins);
+
+  return (
+    <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
+        {/* Top controls */}
+        <View style={styles.topBar}>
+          <Pressable hitSlop={12} onPress={() => router.back()} style={styles.circleBtn}>
+            <Text style={styles.backChevron}>‹</Text>
+          </Pressable>
+          <Pressable
+            hitSlop={12}
+            onPress={() => toggleFavorite(space.id)}
+            style={styles.circleBtn}
+          >
+            <Text style={[styles.heart, fav && styles.heartActive]}>
+              {fav ? "♥" : "♡"}
+            </Text>
+          </Pressable>
+        </View>
+
+        {/* Hero */}
+        <View style={[styles.hero, { backgroundColor: space.heroColor }]}>
+          {space.photoUrl ? (
+            <Image
+              source={{ uri: space.photoUrl }}
+              style={styles.heroImg}
+              resizeMode="cover"
+            />
+          ) : (
+            <Text style={styles.heroEmoji}>{space.emoji}</Text>
+          )}
+        </View>
+
+        <View style={styles.body}>
+          <Text style={styles.name}>{space.name}</Text>
+          <Text style={styles.meta}>
+            {[space.type, space.distance, space.hours].filter(Boolean).join(" · ")}
+          </Text>
+
+          <View style={styles.tags}>
+            {space.tags.map((t) => (
+              <Tag key={t.label} label={t.label} tone={t.tone} />
+            ))}
+          </View>
+
+          {space.description ? (
+            <>
+              <Text style={styles.sectionTitle}>About this space</Text>
+              <Text style={styles.description}>{space.description}</Text>
+            </>
+          ) : null}
+
+          <Pressable style={styles.checkinCard} onPress={() => setShowHere(true)}>
+            <Text style={styles.checkinCount}>
+              {checkinCount} {checkinCount === 1 ? "person" : "people"} checked in
+            </Text>
+            <Text style={styles.checkinLink}>See who's here ›</Text>
+          </Pressable>
+        </View>
+      </ScrollView>
+
+      <View style={styles.footer}>
+        <Button
+          label={checkedIn ? "Checked in ✓" : "Check in"}
+          variant={checkedIn ? "secondary" : "primary"}
+          onPress={() => toggleCheckIn(space.id)}
+        />
+      </View>
+
+      {/* Who's here bottom sheet */}
+      <Modal
+        visible={showHere}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowHere(false)}
+      >
+        <Pressable style={styles.backdrop} onPress={() => setShowHere(false)}>
+          <Pressable style={styles.sheet} onPress={() => {}}>
+            <View style={styles.sheetHandle} />
+            <Text style={styles.sheetTitle}>Who's here</Text>
+            <Text style={styles.sheetSub}>
+              {checkinCount} checked in at {space.name}
+            </Text>
+
+            <ScrollView style={styles.peopleList} showsVerticalScrollIndicator={false}>
+              {checkedIn ? (
+                <View style={styles.personRow}>
+                  <View style={[styles.avatar, { backgroundColor: colors.primaryTint }]}>
+                    <Text style={styles.avatarText}>You</Text>
+                  </View>
+                  <View style={styles.personText}>
+                    <Text style={styles.personName}>You</Text>
+                    <Text style={styles.personMeta}>Checked in just now</Text>
+                  </View>
+                </View>
+              ) : null}
+
+              {people.map((p) => (
+                <View key={p.id} style={styles.personRow}>
+                  <View style={[styles.avatar, { backgroundColor: p.color }]}>
+                    <Text style={styles.avatarText}>{p.name[0]}</Text>
+                  </View>
+                  <View style={styles.personText}>
+                    <Text style={styles.personName}>{p.name}</Text>
+                    <Text style={styles.personMeta}>
+                      {p.icon} Into {p.interest} · {p.minsAgo}m ago
+                    </Text>
+                  </View>
+                </View>
+              ))}
+
+              {people.length === 0 && !checkedIn ? (
+                <Text style={styles.emptyHere}>
+                  No one's checked in yet — be the first!
+                </Text>
+              ) : null}
+            </ScrollView>
+
+            <Button label="Close" variant="secondary" onPress={() => setShowHere(false)} />
+          </Pressable>
+        </Pressable>
+      </Modal>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: colors.bg },
+  scroll: { paddingBottom: spacing.lg },
+  topBar: {
+    position: "absolute",
+    top: spacing.sm,
+    left: spacing.lg,
+    right: spacing.lg,
+    zIndex: 10,
+    flexDirection: "row",
+    justifyContent: "space-between",
+  },
+  circleBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: "rgba(255,255,255,0.9)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  backChevron: { fontSize: 30, color: colors.text, marginTop: -3 },
+  heart: { fontSize: 20, color: colors.textSecondary },
+  heartActive: { color: "#E5484D" },
+  hero: {
+    height: 240,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  heroImg: { width: "100%", height: "100%" },
+  heroEmoji: { fontSize: 72 },
+  body: { padding: spacing.xl, gap: spacing.md },
+  name: { fontSize: 26, fontWeight: "700", color: colors.text },
+  meta: { fontSize: 14, color: colors.textSecondary, marginTop: -6 },
+  tags: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 4 },
+  sectionTitle: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: colors.text,
+    marginTop: spacing.md,
+  },
+  description: { fontSize: 15, color: colors.textSecondary, lineHeight: 23, marginTop: -4 },
+  checkinCard: {
+    marginTop: spacing.md,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    padding: spacing.lg,
+  },
+  checkinCount: { fontSize: 14, fontWeight: "600", color: colors.text },
+  checkinLink: { fontSize: 14, fontWeight: "600", color: colors.primary },
+  backdrop: {
+    flex: 1,
+    backgroundColor: "rgba(10,15,30,0.45)",
+    justifyContent: "flex-end",
+  },
+  sheet: {
+    backgroundColor: colors.bg,
+    borderTopLeftRadius: radius.xl,
+    borderTopRightRadius: radius.xl,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.xxl,
+    maxHeight: "75%",
+  },
+  sheetHandle: {
+    alignSelf: "center",
+    width: 40,
+    height: 5,
+    borderRadius: 999,
+    backgroundColor: colors.border,
+    marginBottom: spacing.lg,
+  },
+  sheetTitle: { fontSize: 20, fontWeight: "700", color: colors.text },
+  sheetSub: { fontSize: 14, color: colors.textSecondary, marginTop: 2 },
+  peopleList: { marginTop: spacing.lg, marginBottom: spacing.md },
+  personRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 10,
+  },
+  avatar: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  avatarText: { fontSize: 15, fontWeight: "700", color: colors.text },
+  personText: { flex: 1 },
+  personName: { fontSize: 15, fontWeight: "600", color: colors.text },
+  personMeta: { fontSize: 13, color: colors.textSecondary, marginTop: 1 },
+  emptyHere: {
+    textAlign: "center",
+    color: colors.textMuted,
+    fontSize: 14,
+    paddingVertical: spacing.xl,
+  },
+  footer: {
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  notFound: { flex: 1, alignItems: "center", justifyContent: "center", gap: 16, padding: 24 },
+  notFoundText: { fontSize: 16, color: colors.textSecondary },
+});
