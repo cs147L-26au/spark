@@ -97,3 +97,16 @@ export function distanceLabel(from: Coords, to: Coords): string {
 }
 
 const toRad = (deg: number) => (deg * Math.PI) / 180;
+
+/** Haversine distance in miles (numeric), e.g. for check-in verification. */
+export function distanceMiles(from: Coords, to: Coords): number {
+  const R = 3958.8;
+  const dLat = toRad(to.latitude - from.latitude);
+  const dLon = toRad(to.longitude - from.longitude);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(from.latitude)) *
+      Math.cos(toRad(to.latitude)) *
+      Math.sin(dLon / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}

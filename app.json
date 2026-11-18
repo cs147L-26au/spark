@@ -36,6 +36,14 @@
         {
           "locationWhenInUsePermission": "Spark uses your location to suggest shared spaces nearby."
         }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Spark uses your camera to take a check-in selfie so people you spark know who they're meeting.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
       ]
     ],
     "experiments": {

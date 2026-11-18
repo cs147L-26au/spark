@@ -37,6 +37,9 @@ export const colors = {
   tagYellowText: "#8A5A0B",
   tagGreenBg: "#E2F5E8",
   tagGreenText: "#1C7A3E",
+
+  // Overlays (modal backdrops)
+  overlay: "rgba(20,20,20,0.6)",
 } as const;
 
 export const spacing = {
@@ -74,4 +77,25 @@ export const shadow = {
     shadowRadius: 12,
     elevation: 2,
   },
+} as const;
+
+/**
+ * Complex-flow palette (check-in → spark → meetup), taken from the Figma
+ * "A8- [HE edits] complex task med-fi" page. Used only by src/app/checkin/ and
+ * src/components/checkin/.
+ */
+export const checkinColors = {
+  primary: "#1B3FCF", // filled pill buttons, shutter, progress fill, checked boxes
+  link: "#063ED4", // --color-text-primary / --color-border-primary: links, outline buttons
+  ink: "#1F2430", // headings, names, chip labels
+  textSubtle: "#5B6472", // "Checked in 1 min ago", secondary copy
+  border: "#B9C0CB", // cards, chips, dropdown, progress track
+  tint: "#EEF2FF", // shared-interest chips, selected rows, progress track
+  avatarBg: "#9DB0F5",
+  avatarText: "#1B2A6B",
+  accent: "#FFE461", // --color-bg-accent-subtle: step circles, map/selfie frames
+  subtle: "#F1F1F1", // --color-bg-subtle / --color-bg-disabled
+  textOnPrimary: "#FFFFFF",
+  icon: "#141414", // --color-icon-default (modal bullet icons)
+  overlay: "rgba(0,0,0,0.8)", // modal backdrop
 } as const;

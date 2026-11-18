@@ -44,3 +44,83 @@ export function getPeopleHere(seed: string, count: number): Person[] {
     };
   });
 }
+
+// ---------------------------------------------------------------------------
+// Check-in flow (Agent C): visibility, sparks, and roster helpers.
+// Everything below is derived from stable hashes so the demo is repeatable.
+// ---------------------------------------------------------------------------
+
+/** Why a checked-in user is hidden from you (shown for transparency). */
+export type HiddenReason =
+  | "has prior check-in history"
+  | "age range"
+  | "not in your network"
+  | "new account";
+
+const HIDDEN_REASONS: HiddenReason[] = [
+  "has prior check-in history",
+  "age range",
+  "not in your network",
+  "new account",
+];
+
+/** A checked-in user as shown on the "Other checked-in users" screen. */
+export type CheckinPerson = Person & {
+  /** Hidden by the viewer's visibility settings. */
+  hidden?: boolean;
+  hiddenReason?: HiddenReason;
+  /** Anonymous handle shown instead of the name for hidden users. */
+  username: string;
+  /** Interest labels shown as chips. */
+  interests: { id: string; label: string; shared: boolean }[];
+};
+
+/** Deterministic: does this person spark you back once you spark them? */
+export function isMutualSpark(personId: string): boolean {
+  return hash(personId + ":mutual") % 5 < 3; // ~60% so demos hit a match quickly
+}
+
+/** "Checked in 1 min ago" / "Checked in 2 hr ago". */
+export function checkedInAgoLabel(minsAgo: number): string {
+  if (minsAgo < 60) return `Checked in ${minsAgo} min ago`;
+  return `Checked in ${Math.floor(minsAgo / 60)} hr ago`;
+}
+
+/**
+ * The checked-in roster for a space: the same people as `getPeopleHere`,
+ * extended with visibility + interest chips. Interests that overlap with
+ * `myInterestIds` are flagged `shared` (and one is guaranteed when possible),
+ * so the list reflects the viewer's onboarding choices.
+ */
+export function getCheckinRoster(
+  seed: string,
+  count: number,
+  myInterestIds: string[] = []
+): CheckinPerson[] {
+  return getPeopleHere(seed, count).map((p) => {
+    const h = hash(p.id + ":roster");
+    const hidden = h % 4 === 0;
+
+    const ids = new Set<string>();
+    if (myInterestIds.length > 0 && h % 3 !== 0) {
+      ids.add(myInterestIds[h % myInterestIds.length]);
+    }
+    const target = 3 + (h % 2); // 3–4 chips
+    for (let k = 0; ids.size < target && k < 12; k++) {
+      ids.add(INTERESTS[hash(p.id + ":i" + k) % INTERESTS.length].id);
+    }
+
+    return {
+      ...p,
+      minsAgo: 1 + (h % 150),
+      hidden,
+      hiddenReason: hidden ? HIDDEN_REASONS[(h >>> 3) % HIDDEN_REASONS.length] : undefined,
+      username: `user_${10 + (h % 90)}`,
+      interests: Array.from(ids).map((id) => ({
+        id,
+        label: INTERESTS.find((i) => i.id === id)?.label ?? id,
+        shared: myInterestIds.includes(id),
+      })),
+    };
+  });
+}

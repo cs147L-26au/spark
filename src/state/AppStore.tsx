@@ -7,6 +7,8 @@ import React, {
   useState,
 } from "react";
 import { SPACES, type Space } from "../data/spaces";
+import { isMutualSpark } from "../data/people";
+import type { MeetupRecord } from "../data/meetups";
 import { getUserLocation, type Coords, type LocationResult } from "../services/location";
 import { fetchNearbySpaces, hasPlacesKey } from "../services/places";
 
@@ -60,6 +62,18 @@ type AppContextValue = {
   checkedIn: string[];
   isCheckedIn: (id: string) => boolean;
   toggleCheckIn: (id: string) => void;
+
+  // Check-in → spark → meetup flow (Agent C)
+  hasSeenCheckinIntro: boolean;
+  markCheckinIntroSeen: () => void;
+  /** Sparks you've sent, keyed by spaceId → personIds. */
+  sparks: Record<string, string[]>;
+  sendSpark: (spaceId: string, personId: string) => void;
+  hasSparked: (personId: string) => boolean;
+  /** True once you've sparked them AND they (deterministically) spark back. */
+  isMutual: (personId: string) => boolean;
+  meetups: MeetupRecord[];
+  addMeetup: (record: Omit<MeetupRecord, "id" | "endedAt">) => MeetupRecord;
 };
 
 const defaultOnboarding: OnboardingData = {
@@ -82,6 +96,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [spacesError, setSpacesError] = useState<string | null>(null);
   const [favorites, setFavorites] = useState<string[]>(["library-xyz"]);
   const [checkedIn, setCheckedIn] = useState<string[]>([]);
+  const [hasSeenCheckinIntro, setHasSeenCheckinIntro] = useState(false);
+  const [sparks, setSparks] = useState<Record<string, string[]>>({});
+  const [meetups, setMeetups] = useState<MeetupRecord[]>([]);
 
   // Keep the latest coords available to async actions without stale closures.
   const coordsRef = useRef<Coords | null>(null);
@@ -131,6 +148,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [spaces]
   );
 
+  const addMeetup = useCallback(
+    (record: Omit<MeetupRecord, "id" | "endedAt">): MeetupRecord => {
+      const endedAt = Date.now();
+      const full: MeetupRecord = { ...record, id: `meetup-${endedAt}`, endedAt };
+      setMeetups((m) => [full, ...m]);
+      return full;
+    },
+    []
+  );
+
   const value = useMemo<AppContextValue>(
     () => ({
       onboarding,
@@ -167,6 +194,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       isCheckedIn: (id) => checkedIn.includes(id),
       toggleCheckIn: (id) =>
         setCheckedIn((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id])),
+
+      hasSeenCheckinIntro,
+      markCheckinIntroSeen: () => setHasSeenCheckinIntro(true),
+      sparks,
+      sendSpark: (spaceId, personId) =>
+        setSparks((s) => {
+          const list = s[spaceId] ?? [];
+          return list.includes(personId) ? s : { ...s, [spaceId]: [...list, personId] };
+        }),
+      hasSparked: (personId) => Object.values(sparks).some((l) => l.includes(personId)),
+      isMutual: (personId) =>
+        Object.values(sparks).some((l) => l.includes(personId)) && isMutualSpark(personId),
+      meetups,
+      addMeetup,
     }),
     [
       onboarding,
@@ -177,6 +218,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       spacesError,
       favorites,
       checkedIn,
+      hasSeenCheckinIntro,
+      sparks,
+      meetups,
+      addMeetup,
       requestLocation,
       refreshSpaces,
       findSpace,

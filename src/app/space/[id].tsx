@@ -19,7 +19,7 @@ import { colors, radius, spacing } from "../../theme";
 export default function SpaceDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const { findSpace, isFavorite, toggleFavorite, isCheckedIn, toggleCheckIn } = useApp();
+  const { findSpace, isFavorite, toggleFavorite, isCheckedIn } = useApp();
   const [showHere, setShowHere] = useState(false);
 
   const space = findSpace(String(id));
@@ -104,7 +104,14 @@ export default function SpaceDetailScreen() {
         <Button
           label={checkedIn ? "Checked in ✓" : "Check in"}
           variant={checkedIn ? "secondary" : "primary"}
-          onPress={() => toggleCheckIn(space.id)}
+          onPress={() =>
+            // Check-in is now a verified flow; toggleCheckIn runs at its success step.
+            // Already checked in → jump straight to the checked-in users list.
+            router.push({
+              pathname: checkedIn ? "/checkin/users" : "/checkin/intro",
+              params: { spaceId: space.id },
+            })
+          }
         />
       </View>
 
