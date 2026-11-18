@@ -15,6 +15,7 @@ import { SpaceCard } from "../../components/SpaceCard";
 import { Toast } from "../../components/Toast";
 import { useApp } from "../../state/AppStore";
 import { colors, radius, spacing } from "../../theme";
+import { GroupsMenu } from "../groups/_layout";
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -78,9 +79,7 @@ export default function HomeScreen() {
           <View>
             <View style={styles.topBar}>
               <Logo width={96} />
-              <Pressable hitSlop={8} style={styles.gear}>
-                <Text style={styles.gearIcon}>⚙︎</Text>
-              </Pressable>
+              <View style={styles.gear}><GroupsMenu /></View>
             </View>
 
             <Text style={styles.h1}>Spaces for you</Text>

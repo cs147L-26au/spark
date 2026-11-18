@@ -11,6 +11,8 @@ import { isMutualSpark } from "../data/people";
 import type { MeetupRecord } from "../data/meetups";
 import { getUserLocation, type Coords, type LocationResult } from "../services/location";
 import { fetchNearbySpaces, hasPlacesKey } from "../services/places";
+import { FRIENDS, SELF, type Friend } from "../data/friends";
+import { GROUPS, SEED_PLANS, planSchedule, suggestSpaces, type Group, type Plan, type PlanInput } from "../data/plans";
 
 /**
  * Lightweight in-memory store for the prototype. Holds onboarding answers,
@@ -74,6 +76,16 @@ type AppContextValue = {
   isMutual: (personId: string) => boolean;
   meetups: MeetupRecord[];
   addMeetup: (record: Omit<MeetupRecord, "id" | "endedAt">) => MeetupRecord;
+  groups: Group[];
+  friends: Friend[];
+  plans: Plan[];
+  createGroup: () => string;
+  renameGroup: (id: string, name: string) => void;
+  inviteToGroup: (id: string, friendId: string) => void;
+  generatePlan: (input: PlanInput) => Space[];
+  addPlanToCalendar: (input: PlanInput, place: Space) => string;
+  inviteToPlan: (id: string, friendId: string) => void;
+  updatePlanNotes: (id: string, notes: string) => void;
 };
 
 const defaultOnboarding: OnboardingData = {
@@ -99,6 +111,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [hasSeenCheckinIntro, setHasSeenCheckinIntro] = useState(false);
   const [sparks, setSparks] = useState<Record<string, string[]>>({});
   const [meetups, setMeetups] = useState<MeetupRecord[]>([]);
+  const [groups, setGroups] = useState(GROUPS);
+  const [plans, setPlans] = useState(SEED_PLANS);
+  const nextGroup = useRef(0);
+  const nextPlan = useRef(0);
 
   // Keep the latest coords available to async actions without stale closures.
   const coordsRef = useRef<Coords | null>(null);
@@ -208,6 +224,41 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         Object.values(sparks).some((l) => l.includes(personId)) && isMutualSpark(personId),
       meetups,
       addMeetup,
+      groups,
+      friends: FRIENDS,
+      plans,
+      createGroup: () => {
+        const id = `group-${++nextGroup.current}`;
+        setGroups((current) => [...current, { id, name: "New Group", memberIds: [SELF], calendarId: id }]);
+        return id;
+      },
+      renameGroup: (id, name) => {
+        const trimmed = name.trim();
+        if (trimmed) {
+          setGroups((current) => current.map((group) => group.id === id ? { ...group, name: trimmed } : group));
+        }
+      },
+      inviteToGroup: (id, friendId) =>
+        setGroups((current) => current.map((group) =>
+          group.id === id && !group.memberIds.includes(friendId)
+            ? { ...group, memberIds: [...group.memberIds, friendId] }
+            : group
+        )),
+      generatePlan: ({ mood }) => suggestSpaces(spaces, mood, onboarding.interests, onboarding.preferences, favorites),
+      addPlanToCalendar: (input, place) => {
+        const id = `plan-${++nextPlan.current}`;
+        const plan = { ...input, ...planSchedule(input), id, placeId: place.id, place, notes: "" };
+        setPlans((current) => [...current, plan]);
+        return id;
+      },
+      inviteToPlan: (id, friendId) =>
+        setPlans((current) => current.map((plan) =>
+          plan.id === id && !plan.attendeeIds.includes(friendId)
+            ? { ...plan, joining: "Group", attendeeIds: [...plan.attendeeIds, friendId] }
+            : plan
+        )),
+      updatePlanNotes: (id, notes) =>
+        setPlans((current) => current.map((plan) => plan.id === id ? { ...plan, notes } : plan)),
     }),
     [
       onboarding,
@@ -225,6 +276,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       requestLocation,
       refreshSpaces,
       findSpace,
+      groups,
+      plans,
     ]
   );
 
