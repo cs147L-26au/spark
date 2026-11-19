@@ -9,7 +9,7 @@ import React, {
 import { SPACES, type Space } from "../data/spaces";
 import { isMutualSpark } from "../data/people";
 import type { MeetupRecord } from "../data/meetups";
-import { getUserLocation, type Coords, type LocationResult } from "../services/location";
+import { getUserLocation, geocodeCity, type Coords, type LocationResult } from "../services/location";
 import { fetchNearbySpaces, hasPlacesKey } from "../services/places";
 import { FRIENDS, SELF, type Friend } from "../data/friends";
 import { GROUPS, SEED_PLANS, planSchedule, suggestSpaces, type Group, type Plan, type PlanInput } from "../data/plans";
@@ -50,6 +50,8 @@ type AppContextValue = {
   // Location + live spaces
   coords: Coords | null;
   requestLocation: () => Promise<LocationResult>;
+  /** Geocode a typed city into real coords so suggestions use it (not GPS). */
+  resolveCity: (city: string) => Promise<boolean>;
   spaces: Space[];
   spacesSource: SpacesSource;
   spacesLoading: boolean;
@@ -125,10 +127,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       coordsRef.current = result.coords;
       setCoords(result.coords);
     }
+    // Sharing GPS is an explicit choice — let its city overwrite any typed one
+    // so the label and the coordinates always agree.
     if (result.city) {
-      setOnboarding((o) => (o.city ? o : { ...o, city: result.city! }));
+      setOnboarding((o) => ({ ...o, city: result.city! }));
     }
     return result;
+  }, []);
+
+  const resolveCity = useCallback(async (city: string): Promise<boolean> => {
+    const trimmed = city.trim();
+    setOnboarding((o) => ({ ...o, city: trimmed }));
+    const coords = await geocodeCity(trimmed);
+    if (coords) {
+      coordsRef.current = coords;
+      setCoords(coords);
+      return true;
+    }
+    return false;
   }, []);
 
   const refreshSpaces = useCallback(async () => {
@@ -194,6 +210,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
       coords,
       requestLocation,
+      resolveCity,
       spaces,
       spacesSource,
       spacesLoading,
@@ -274,6 +291,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       meetups,
       addMeetup,
       requestLocation,
+      resolveCity,
       refreshSpaces,
       findSpace,
       groups,

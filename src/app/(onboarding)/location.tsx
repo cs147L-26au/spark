@@ -15,17 +15,17 @@ const INFO_POINTS = [
 
 export default function LocationScreen() {
   const router = useRouter();
-  const { onboarding, setCity, requestLocation } = useApp();
+  const { onboarding, setCity, requestLocation, resolveCity } = useApp();
   const [showInfo, setShowInfo] = useState(false);
   const [requesting, setRequesting] = useState(false);
+  const [locatingCity, setLocatingCity] = useState(false);
 
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
   const city = onboarding.city;
   const hasCity = city.trim().length > 0;
 
-  // The primary button ALWAYS asks the OS for location — typing a city no
-  // longer silently skips the prompt.
+  // Share the phone's GPS location (and let its city label win).
   const onShareLocation = async () => {
     setStatusMsg(null);
     setRequesting(true);
@@ -51,7 +51,21 @@ export default function LocationScreen() {
     setStatusMsg(messages[result.status] ?? messages.error);
   };
 
-  const onContinueWithCity = () => router.push("/(onboarding)/confirm");
+  // Use the typed city: geocode it to real coordinates so suggestions come
+  // from there, not from the phone's GPS.
+  const onContinueWithCity = async () => {
+    setStatusMsg(null);
+    setLocatingCity(true);
+    const ok = await resolveCity(city);
+    setLocatingCity(false);
+    if (!ok) {
+      setStatusMsg(
+        `We couldn't find "${city.trim()}". Check the spelling, or share your current location instead.`
+      );
+      return;
+    }
+    router.push("/(onboarding)/confirm");
+  };
 
   return (
     <OnboardingScaffold
@@ -59,9 +73,9 @@ export default function LocationScreen() {
       total={5}
       title="Can we access your location?"
       subtitle="We use it to recommend shared spaces near you."
-      primaryLabel="Share location"
-      onPrimary={onShareLocation}
-      primaryLoading={requesting}
+      primaryLabel={hasCity ? `Continue with ${city.trim()}` : "Share location"}
+      onPrimary={hasCity ? onContinueWithCity : onShareLocation}
+      primaryLoading={requesting || locatingCity}
     >
       <View style={{ gap: 20 }}>
         <Pressable hitSlop={8} onPress={() => setShowInfo(true)}>
@@ -90,9 +104,9 @@ export default function LocationScreen() {
         />
 
         {hasCity ? (
-          <Pressable onPress={onContinueWithCity} style={styles.cityContinue}>
+          <Pressable hitSlop={8} onPress={onShareLocation} style={styles.cityContinue}>
             <Text style={styles.cityContinueText}>
-              Continue with {city.trim()} →
+              Use my current location instead
             </Text>
           </Pressable>
         ) : null}

@@ -30,17 +30,17 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen
-        name="favorites"
-        options={{
-          title: "Favorites",
-          tabBarIcon: ({ color }) => <TabIcon icon="♥" color={color} />,
-        }}
-      />
-      <Tabs.Screen
         name="index"
         options={{
           title: "Home",
           tabBarIcon: ({ color }) => <TabIcon icon="⌂" color={color} />,
+        }}
+      />
+      <Tabs.Screen
+        name="favorites"
+        options={{
+          title: "Favorites",
+          tabBarIcon: ({ color }) => <TabIcon icon="♥" color={color} />,
         }}
       />
       <Tabs.Screen

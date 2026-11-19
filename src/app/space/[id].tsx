@@ -6,6 +6,8 @@ import {
   ScrollView,
   Image,
   Modal,
+  Linking,
+  Platform,
   StyleSheet,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -39,6 +41,20 @@ export default function SpaceDetailScreen() {
   const checkedIn = isCheckedIn(space.id);
   const checkinCount = space.checkins + (checkedIn ? 1 : 0);
   const people = getPeopleHere(space.id, space.checkins);
+
+  // Open the maps app with directions to this place — by coordinates when we
+  // have them (live Places results), otherwise by name.
+  const openDirections = () => {
+    const dest =
+      space.lat != null && space.lng != null
+        ? `${space.lat},${space.lng}`
+        : encodeURIComponent(space.name);
+    const url = Platform.select({
+      ios: `https://maps.apple.com/?daddr=${dest}&dirflg=d`,
+      default: `https://www.google.com/maps/dir/?api=1&destination=${dest}`,
+    })!;
+    Linking.openURL(url).catch(() => {});
+  };
 
   return (
     <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
@@ -101,11 +117,12 @@ export default function SpaceDetailScreen() {
       </ScrollView>
 
       <View style={styles.footer}>
+        <Button label="Get directions" onPress={openDirections} />
         <Button
           label={checkedIn ? "Checked in ✓" : "Check in"}
-          variant={checkedIn ? "secondary" : "primary"}
+          variant="secondary"
           onPress={() =>
-            // Check-in is now a verified flow; toggleCheckIn runs at its success step.
+            // Check-in is a verified flow; toggleCheckIn runs at its success step.
             // Already checked in → jump straight to the checked-in users list.
             router.push({
               pathname: checkedIn ? "/checkin/users" : "/checkin/intro",
@@ -278,6 +295,7 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.md,
     borderTopWidth: 1,
     borderTopColor: colors.border,
+    gap: spacing.sm,
   },
   notFound: { flex: 1, alignItems: "center", justifyContent: "center", gap: 16, padding: 24 },
   notFoundText: { fontSize: 16, color: colors.textSecondary },

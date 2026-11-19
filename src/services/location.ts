@@ -40,6 +40,22 @@ async function getPosition(): Promise<Coords | null> {
   }
 }
 
+/**
+ * Forward-geocodes a typed city/place name to coordinates (no API key needed,
+ * uses the OS geocoder). Lets a user pick a location other than their GPS fix.
+ */
+export async function geocodeCity(name: string): Promise<Coords | null> {
+  const q = name.trim();
+  if (!q) return null;
+  try {
+    const [hit] = await Location.geocodeAsync(q);
+    if (!hit) return null;
+    return { latitude: hit.latitude, longitude: hit.longitude };
+  } catch {
+    return null;
+  }
+}
+
 async function reverseCity(coords: Coords): Promise<string | null> {
   try {
     const [place] = await Location.reverseGeocodeAsync(coords);

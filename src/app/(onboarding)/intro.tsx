@@ -13,7 +13,7 @@ import { SparkMark } from "../../components/Logo";
 import { Button } from "../../components/Button";
 import { colors, radius, spacing } from "../../theme";
 
-type Visual = "connect" | "place" | "checkin";
+type Visual = "connect" | "place" | "checkin" | "plan";
 type Slide = { key: string; visual: Visual; title: string; body: string };
 
 const SLIDES: Slide[] = [
@@ -33,7 +33,13 @@ const SLIDES: Slide[] = [
     key: "checkin",
     visual: "checkin",
     title: "Check in, say hi",
-    body: "See who's around and start something real, in person.",
+    body: "See who's around, spark someone, and meet up — all in person.",
+  },
+  {
+    key: "plan",
+    visual: "plan",
+    title: "Make plans together",
+    body: "Start a group, pick a vibe, and keep every plan on a shared calendar.",
   },
 ];
 
@@ -53,10 +59,12 @@ function SlideVisual({ visual }: { visual: Visual }) {
       </View>
     );
   }
-  const tile =
-    visual === "place"
-      ? { bg: colors.tagBlueBg, emoji: "📍" }
-      : { bg: colors.tagYellowBg, emoji: "👋" };
+  const tiles: Record<"place" | "checkin" | "plan", { bg: string; emoji: string }> = {
+    place: { bg: colors.tagBlueBg, emoji: "📍" },
+    checkin: { bg: colors.tagYellowBg, emoji: "👋" },
+    plan: { bg: colors.tagGreenBg, emoji: "📅" },
+  };
+  const tile = tiles[visual];
   return (
     <View style={[styles.tile, { backgroundColor: tile.bg }]}>
       <Text style={styles.tileEmoji}>{tile.emoji}</Text>
