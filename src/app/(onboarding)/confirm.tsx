@@ -45,7 +45,9 @@ export default function ConfirmScreen() {
         {rows.map((row, i) => (
           <Pressable
             key={row.label}
-            onPress={() => router.push(row.href as any)}
+            onPress={() =>
+              router.push({ pathname: row.href, params: { edit: "1" } } as any)
+            }
             style={({ pressed }) => [
               styles.row,
               i < rows.length - 1 && styles.rowBorder,

@@ -1,9 +1,9 @@
 ﻿import { useLocalSearchParams } from "expo-router";
 import { Text, View } from "react-native";
-import { Tag } from "../../components/Tag";
-import { INTERESTS } from "../../data/interests";
-import { useApp } from "../../state/AppStore";
-import { font } from "../../theme";
+import { Tag } from "../../../components/Tag";
+import { INTERESTS } from "../../../data/interests";
+import { useApp } from "../../../state/AppStore";
+import { font } from "../../../theme";
 import { GroupsScreen, ui } from "./_layout";
 
 const sectionTitles = {

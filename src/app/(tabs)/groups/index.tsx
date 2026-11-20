@@ -1,10 +1,10 @@
 ﻿import { useState } from "react";
 import { useRouter } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { SELF, SOLO_GROUP } from "../../data/friends";
-import { DEMO_DATE } from "../../data/plans";
-import { useApp } from "../../state/AppStore";
-import { colors, font, radius, spacing } from "../../theme";
+import { SELF, SOLO_GROUP } from "../../../data/friends";
+import { DEMO_DATE } from "../../../data/plans";
+import { useApp } from "../../../state/AppStore";
+import { colors, font, radius, spacing } from "../../../theme";
 import { GroupsScreen, Pager, Pill, ui } from "./_layout";
 
 const PAGE_SIZE = 3;

@@ -15,7 +15,7 @@ import { SpaceCard } from "../../components/SpaceCard";
 import { Toast } from "../../components/Toast";
 import { useApp } from "../../state/AppStore";
 import { colors, radius, spacing } from "../../theme";
-import { GroupsMenu } from "../groups/_layout";
+import { GroupsMenu } from "./groups/_layout";
 
 export default function HomeScreen() {
   const router = useRouter();

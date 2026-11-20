@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { View } from "react-native";
-import { useRouter } from "expo-router";
+import { useRouter, useLocalSearchParams } from "expo-router";
 import { OnboardingScaffold } from "../../components/OnboardingScaffold";
 import { TextField } from "../../components/TextField";
 import { useApp } from "../../state/AppStore";
@@ -9,6 +9,8 @@ const USERNAME_RE = /^[a-z0-9_]+$/;
 
 export default function NameScreen() {
   const router = useRouter();
+  const { edit } = useLocalSearchParams<{ edit?: string }>();
+  const isEdit = edit === "1";
   const { onboarding, setName, setUsername } = useApp();
   const [attempted, setAttempted] = useState(false);
 
@@ -30,6 +32,11 @@ export default function NameScreen() {
       setAttempted(true);
       return;
     }
+    // Editing a single field from the confirm screen → go straight back.
+    if (isEdit) {
+      router.back();
+      return;
+    }
     router.push("/(onboarding)/interests");
   };
 
@@ -38,7 +45,7 @@ export default function NameScreen() {
       step={1}
       total={5}
       title="What's your name?"
-      primaryLabel="Continue"
+      primaryLabel={isEdit ? "Save" : "Continue"}
       onPrimary={onContinue}
     >
       <View style={{ gap: 20 }}>

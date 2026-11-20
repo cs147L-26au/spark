@@ -1,10 +1,10 @@
 ﻿import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { Tag } from "../../../components/Tag";
-import { DEMO_DATE } from "../../../data/plans";
-import { useApp } from "../../../state/AppStore";
-import { font } from "../../../theme";
+import { Tag } from "../../../../components/Tag";
+import { DEMO_DATE } from "../../../../data/plans";
+import { useApp } from "../../../../state/AppStore";
+import { font } from "../../../../theme";
 import { CalendarGrid, dateFromKey, GroupsScreen, Icon, InviteDialog, Pill, TextDialog, ui } from "../_layout";
 
 export default function CalendarScreen() {

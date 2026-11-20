@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { View, Text, Pressable, Modal, StyleSheet } from "react-native";
-import { useRouter } from "expo-router";
+import { useRouter, useLocalSearchParams } from "expo-router";
 import { OnboardingScaffold } from "../../components/OnboardingScaffold";
 import { TextField } from "../../components/TextField";
 import { Button } from "../../components/Button";
@@ -15,6 +15,8 @@ const INFO_POINTS = [
 
 export default function LocationScreen() {
   const router = useRouter();
+  const { edit } = useLocalSearchParams<{ edit?: string }>();
+  const isEdit = edit === "1";
   const { onboarding, setCity, requestLocation, resolveCity } = useApp();
   const [showInfo, setShowInfo] = useState(false);
   const [requesting, setRequesting] = useState(false);
@@ -34,7 +36,7 @@ export default function LocationScreen() {
 
     // Got a usable fix (or at least coordinates) → continue.
     if (result.status === "ok" || result.coords) {
-      router.push("/(onboarding)/confirm");
+      isEdit ? router.back() : router.push("/(onboarding)/confirm");
       return;
     }
 
@@ -64,7 +66,7 @@ export default function LocationScreen() {
       );
       return;
     }
-    router.push("/(onboarding)/confirm");
+    isEdit ? router.back() : router.push("/(onboarding)/confirm");
   };
 
   return (

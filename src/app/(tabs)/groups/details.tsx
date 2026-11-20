@@ -1,10 +1,10 @@
 ﻿import { useLocalSearchParams, useRouter } from "expo-router";
 import { useRef, useState } from "react";
 import { Text, View } from "react-native";
-import { Tag } from "../../components/Tag";
-import { MOOD_TYPES, type PlanInput } from "../../data/plans";
-import { useApp } from "../../state/AppStore";
-import { font } from "../../theme";
+import { Tag } from "../../../components/Tag";
+import { MOOD_TYPES, type PlanInput } from "../../../data/plans";
+import { useApp } from "../../../state/AppStore";
+import { font } from "../../../theme";
 import { dateFromKey, GroupsScreen, Pager, PlaceTile, PrimaryAction, ui } from "./_layout";
 
 const PAGE_SIZE = 3;

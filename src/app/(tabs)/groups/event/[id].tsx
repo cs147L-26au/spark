@@ -1,10 +1,10 @@
 ﻿import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import { SparkMark } from "../../../components/Logo";
-import { Tag } from "../../../components/Tag";
-import { useApp } from "../../../state/AppStore";
-import { colors, font, spacing } from "../../../theme";
+import { SparkMark } from "../../../../components/Logo";
+import { Tag } from "../../../../components/Tag";
+import { useApp } from "../../../../state/AppStore";
+import { colors, font, spacing } from "../../../../theme";
 import { dateFromKey, GroupsScreen, InviteDialog, PlaceTile, ui } from "../_layout";
 
 export default function PlanEvent() {

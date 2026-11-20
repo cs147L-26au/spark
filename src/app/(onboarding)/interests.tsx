@@ -1,5 +1,5 @@
 import { View, Text, StyleSheet } from "react-native";
-import { useRouter } from "expo-router";
+import { useRouter, useLocalSearchParams } from "expo-router";
 import { OnboardingScaffold } from "../../components/OnboardingScaffold";
 import { InterestCard } from "../../components/InterestCard";
 import { INTERESTS } from "../../data/interests";
@@ -10,6 +10,8 @@ const MIN = 3;
 
 export default function InterestsScreen() {
   const router = useRouter();
+  const { edit } = useLocalSearchParams<{ edit?: string }>();
+  const isEdit = edit === "1";
   const { onboarding, toggleInterest } = useApp();
   const selected = onboarding.interests;
   const count = selected.length;
@@ -27,8 +29,10 @@ export default function InterestsScreen() {
       total={5}
       title="Choose 3 or more interests"
       subtitle="You'll be able to make edits later."
-      primaryLabel="Continue"
-      onPrimary={() => router.push("/(onboarding)/preferences")}
+      primaryLabel={isEdit ? "Save" : "Continue"}
+      onPrimary={() =>
+        isEdit ? router.back() : router.push("/(onboarding)/preferences")
+      }
       primaryDisabled={!canContinue}
     >
       <View style={{ gap: 12 }}>

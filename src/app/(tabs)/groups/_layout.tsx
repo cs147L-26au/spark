@@ -2,12 +2,12 @@
 import { useState, type ReactNode } from "react";
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Button } from "../../components/Button";
-import { Logo } from "../../components/Logo";
-import { TextField } from "../../components/TextField";
-import type { Space } from "../../data/spaces";
-import { useApp } from "../../state/AppStore";
-import { colors, font, radius, spacing } from "../../theme";
+import { Button } from "../../../components/Button";
+import { Logo } from "../../../components/Logo";
+import { TextField } from "../../../components/TextField";
+import type { Space } from "../../../data/spaces";
+import { useApp } from "../../../state/AppStore";
+import { colors, font, radius, spacing } from "../../../theme";
 
 export default function GroupsLayout() {
   return <Stack screenOptions={{ headerShown: false }} />;
@@ -20,10 +20,7 @@ export function GroupsHeader({ back, home = false, onBack }: { back?: string; ho
       <Pressable accessibilityRole="button" onPress={onBack ?? (() => router.canGoBack() ? router.back() : router.replace("/groups"))} style={ui.row}>
         <Text style={font.h2}>‹</Text><Text style={font.label}>{back}</Text>
       </Pressable>
-    ) : <>
-      <Icon label="My Profile" glyph="◎" onPress={() => router.push({ pathname: "/groups/[section]", params: { section: "profile" } })} />
-      <Logo width={96} />
-    </>}
+    ) : <Logo width={96} />}
     <GroupsMenu activeGroups={home} />
   </View>;
 }
