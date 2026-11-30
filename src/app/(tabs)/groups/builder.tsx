@@ -1,27 +1,12 @@
 import { useState } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Icon, type IconName } from "../../../components/Icon";
-import { ICON_XML } from "../../../components/iconXml";
+import { Icon } from "../../../components/Icon";
 import { SELF, SOLO_GROUP } from "../../../data/friends";
-import { DEMO_DATE, type Mood, type PlanInput, type TimeOfDay } from "../../../data/plans";
+import { DEMO_DATE, PLAN_MOOD_CHOICES, PLAN_TIME_CHOICES, type Mood, type PlanInput, type TimeOfDay } from "../../../data/plans";
 import { useApp } from "../../../state/AppStore";
-import { colors, radius, spacing } from "../../../theme";
+import { radius, spacing } from "../../../theme";
 import { groupFont, CalendarGrid, CenteredAction, dateFromKey, FriendRow, GroupMembers, GroupsScreen, GroupsTitle, InviteDialog, InviteFriendButton, Panel, Pill, TextDialog, ui, useGroups } from "./_layout";
-
-const times: [TimeOfDay, string, string][] = [
-  ["Morning", "☼", colors.primary],
-  ["Afternoon", "☁", colors.primaryDark],
-  ["Night", "☾", colors.primaryDark],
-];
-const moods: [Mood, string, string][] = [
-  ["Work", "reading", colors.primaryDark],
-  ["Creative", "sparkle", colors.primaryDark],
-  ["Exercise", "hiking", colors.primary],
-  ["Meal", "cooking", colors.tagBlueText],
-  ["Party", "dance", colors.primary],
-  ["Other", "⋯", colors.primaryDark],
-];
 
 export default function PlanBuilder() {
   const params = useLocalSearchParams<{ id: string; date?: string }>();
@@ -69,17 +54,17 @@ export default function PlanBuilder() {
       </Pressable>
       <View style={styles.section}>
         <Text style={groupFont.label}>Time of day</Text>
-        <View style={ui.row}>
-          {times.map(([label, glyph, color]) => <Choice key={label} label={label} glyph={glyph} color={color} active={label === timeOfDay} choose={() => setTime(label)} />)}
+        <View style={[ui.row, ui.wrap]}>
+          {PLAN_TIME_CHOICES.map(([label, glyph]) => <Choice key={label} label={label} glyph={glyph} active={label === timeOfDay} choose={() => setTime(label)} />)}
         </View>
       </View>
       <View style={styles.section}>
         <Text style={groupFont.label}>What are you in the mood for?</Text>
-        <View style={ui.row}>
-          {moods.slice(0, 3).map(([label, glyph, color]) => <Choice key={label} label={label} glyph={glyph} color={color} active={label === mood} choose={() => setMood(label)} />)}
+        <View style={[ui.row, ui.wrap]}>
+          {PLAN_MOOD_CHOICES.slice(0, 3).map(([label, glyph]) => <Choice key={label} label={label} glyph={glyph} active={label === mood} choose={() => setMood(label)} />)}
         </View>
-        <View style={ui.row}>
-          {moods.slice(3).map(([label, glyph, color]) => <Choice key={label} label={label} glyph={glyph} color={color} active={label === mood}
+        <View style={[ui.row, ui.wrap]}>
+          {PLAN_MOOD_CHOICES.slice(3).map(([label, glyph]) => <Choice key={label} label={label} glyph={glyph} active={label === mood}
             choose={() => label === "Other" ? setDialog("activity") : setMood(label)} />)}
         </View>
         {mood === "Other" && !!activity && <Text style={groupFont.muted}>{activity}</Text>}
@@ -95,7 +80,7 @@ export default function PlanBuilder() {
         <View style={styles.inviteMembers}><GroupMembers memberIds={group.memberIds} friends={friends} /></View>
       </Pressable> : <View style={ui.row}>
         {(["Solo", "Group"] as const).map((label) => <View key={label} style={ui.flex}>
-          <Pill label={label} selected={label === joining} onPress={() => setJoining(label)} />
+          <Pill label={label} prominent selected={label === joining} onPress={() => setJoining(label)} />
         </View>)}
       </View>}
       {!isGroupCalendar && joining === "Group" && <>
@@ -113,13 +98,11 @@ export default function PlanBuilder() {
   </GroupsScreen>;
 }
 
-function Choice({ label, glyph, color, active, choose }: { label: string; glyph: string; color: string; active: boolean; choose: () => void }) {
-  const glyphColor = active ? colors.textOnPrimary : color;
-  return <Pressable accessibilityRole="button" accessibilityState={{ selected: active }}
+function Choice({ label, glyph, active, choose }: { label: string; glyph: string; active: boolean; choose: () => void }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: active }}
     onPress={choose} style={[ui.pill, styles.choice, active && ui.pillActive]}>
-    {Object.hasOwn(ICON_XML, glyph) ? <Icon name={glyph as IconName} color={glyphColor} />
-      : <Text style={[groupFont.section, { color: glyphColor }]}>{glyph}</Text>}
-    <Text style={[ui.pillLabel, styles.choiceLabel, active && ui.onPrimary]}>{label}</Text>
+    <Text style={styles.choiceEmoji}>{glyph}</Text>
+    <Text style={[ui.classifierLabel, styles.choiceLabel, active && ui.onPrimary]}>{label}</Text>
   </Pressable>;
 }
 
@@ -128,6 +111,8 @@ const styles = StyleSheet.create({
   cardSections: { gap: spacing.lg },
   section: { gap: spacing.sm },
   dateSelector: { minHeight: 46, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.md },
-  choice: { paddingHorizontal: spacing.xs, gap: spacing.xs, alignSelf: "stretch", flex: 1 },
+  choice: { minWidth: 84, paddingHorizontal: spacing.sm, paddingVertical: spacing.md,
+    gap: spacing.xs, alignSelf: "stretch", flex: 1 },
   choiceLabel: { textAlign: "center" },
+  choiceEmoji: { fontSize: 24 },
 });

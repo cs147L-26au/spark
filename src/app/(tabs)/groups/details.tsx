@@ -1,9 +1,9 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { MOOD_TYPES, type PlanInput } from "../../../data/plans";
+import { MOOD_TYPES, PLAN_MOOD_CHOICES, PLAN_TIME_CHOICES, planSchedule, type PlanInput } from "../../../data/plans";
 import { useApp } from "../../../state/AppStore";
-import { spacing } from "../../../theme";
+import { colors, spacing } from "../../../theme";
 import { CenteredAction, GroupTag, groupFont, dateFromKey, GroupsScreen, GroupsTitle, InviteeTag, Pager, PlaceTile, ui, useGroupPlans, useGroups } from "./_layout";
 
 const PAGE_SIZE = 3;
@@ -42,27 +42,33 @@ export default function PlanDetails() {
   if (!input || !groups.some(({ id }) => id === input.groupId)) {
     return <GroupsScreen back="Plan Details"><Text style={groupFont.body}>Plan details unavailable.</Text></GroupsScreen>;
   }
+  const attendees = friends.filter(({ id }) => input.attendeeIds.includes(id));
+  const { timeOfDay } = planSchedule(input);
 
   return <GroupsScreen back="Plan Details" footer={selected && <View style={styles.footer}>
     <CenteredAction label={plan ? "Confirm changes?" : "Add to group"} onPress={() => {
-    if (saved.current) return;
-    saved.current = true;
-    if (plan) {
-      updatePlanDetails(plan.id, { place: selected, placeId: selected.id, location: undefined });
-      router.back();
-      return;
-    }
-    const id = addPlanToCalendar(input, selected);
-    router.replace({ pathname: "/groups/event/[id]", params: { id, added: "1" } });
+      if (saved.current) return;
+      saved.current = true;
+      if (plan) {
+        updatePlanDetails(plan.id, { place: selected, placeId: selected.id, location: undefined });
+        router.back();
+        return;
+      }
+      const id = addPlanToCalendar(input, selected);
+      router.replace({ pathname: "/groups/event/[id]", params: { id, added: "1" } });
     }} />
     {plan && <Text style={styles.confirmHint}>Other attendees will be notified.</Text>}
   </View>}>
     <GroupsTitle>{plan ? "Choose a location" : "Let's make some plans!"}</GroupsTitle>
-    <View style={[ui.card, ui.blueSurface]}>
+    <View style={[ui.card, styles.summary]}>
       <Text style={groupFont.subtitle}>{dateFromKey(input.date).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}</Text>
-      <View style={[ui.row, ui.wrap]}><GroupTag label={input.mood} /><GroupTag label={input.joining} /></View>
-      {input.attendeeIds.length > 0 && <View style={[ui.row, ui.wrap]}>
-        {friends.filter(({ id }) => input.attendeeIds.includes(id)).map((friend) => <InviteeTag key={friend.id} friend={friend} />)}
+      <View style={[ui.row, ui.wrap]}>
+        <GroupTag label={timeOfDay} emoji={PLAN_TIME_CHOICES.find(([label]) => label === timeOfDay)?.[1]} prominent />
+        <GroupTag label={input.mood} emoji={PLAN_MOOD_CHOICES.find(([label]) => label === input.mood)?.[1]} prominent />
+        <GroupTag label={input.joining} emoji={input.joining === "Group" ? "👥" : "👤"} prominent />
+      </View>
+      {attendees.length > 0 && <View style={[ui.row, ui.wrap, styles.attendees]}>
+        {attendees.map((friend) => <InviteeTag key={friend.id} friend={friend} />)}
       </View>}
     </View>
     {suggestions.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map((space) => (
@@ -75,6 +81,8 @@ export default function PlanDetails() {
 }
 
 const styles = StyleSheet.create({
+  summary: { gap: spacing.md },
+  attendees: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: spacing.md },
   footer: { gap: spacing.sm },
   confirmHint: { ...groupFont.faint, textAlign: "center" },
 });

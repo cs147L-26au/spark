@@ -1,7 +1,7 @@
 import { Stack, useRouter, type Href } from "expo-router";
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import Svg, { Circle, Path } from "react-native-svg";
+import Svg, { Path } from "react-native-svg";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Icon as AppIcon, type IconName } from "../../../components/Icon";
 import { SparkMark } from "../../../components/Logo";
@@ -10,6 +10,17 @@ import { GROUP_INVITES, GROUP_INVITE_RESPONSES, type Group, type PlanDetails } f
 import type { Space } from "../../../data/spaces";
 import { useApp } from "../../../state/AppStore";
 import { colors, font, radius, spacing } from "../../../theme";
+
+const groupIconPaths = {
+  pencil: "m14.5 5.5 4 4M4 20l4.5-1L20 7.5a2.8 2.8 0 0 0-4-4L4.5 15Z",
+  wheelchair: "M12 5a1.5 1.5 0 1 0 0 .01M11 8l1 6h5l3 5M11.5 11H16m-6 0a5 5 0 1 0 5.6 6.4",
+} as const;
+
+function GroupIcon({ name, size }: { name: keyof typeof groupIconPaths; size: number }) {
+  return <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path d={groupIconPaths[name]} stroke={colors.text} strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" />
+  </Svg>;
+}
 
 export const groupFont = {
   title: font.h1,
@@ -22,8 +33,10 @@ export const groupFont = {
   label: font.label,
 };
 
-export function GroupTag({ label }: { label: string }) {
-  return <Text style={ui.groupTag}>{label}</Text>;
+export function GroupTag({ label, emoji, prominent = false }: { label: string; emoji?: string; prominent?: boolean }) {
+  return <Text accessibilityLabel={emoji ? label : undefined} style={[ui.groupTag, prominent && ui.classifierTag]}>
+    {emoji ? `${emoji} ${label}` : label}
+  </Text>;
 }
 
 type GroupsContextValue = {
@@ -103,7 +116,7 @@ export function GroupImage({ uri }: { uri?: string }) {
   return <View style={ui.groupImage}>
     {uri && uri !== failedUri
       ? <Image source={{ uri }} style={ui.avatarImage} onError={() => setFailedUri(uri)} />
-      : <SparkMark size={spacing.xxl + spacing.lg} />}
+      : <View style={ui.groupImageHalo}><SparkMark size={spacing.xxl + spacing.lg} /></View>}
   </View>;
 }
 
@@ -164,9 +177,7 @@ export function GroupsHeader({ back, home = false, onBack }: { back?: string; ho
   return <View style={ui.header}>
     {home && <Pressable accessibilityRole="button" accessibilityLabel="My Profile" hitSlop={spacing.sm}
       onPress={() => router.navigate("/(tabs)/profile")} style={ui.iconButton}>
-      <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={colors.text} strokeWidth={1.6}>
-        <Circle cx={12} cy={12} r={9} /><Circle cx={12} cy={10} r={2.5} /><Path d="M7 18c.5-4 9.5-4 10 0" />
-      </Svg>
+      <AppIcon name="user-circle" size={20} />
     </Pressable>}
     {back && (
       <Pressable accessibilityRole="button" hitSlop={spacing.md}
@@ -185,17 +196,17 @@ export function GroupsMenu({ activeGroups = false }: { activeGroups?: boolean })
   const [open, setOpen] = useState(false);
   const checkInId = checkedIn[0] ?? spaces[0]?.id;
   const checkIn: Href = checkInId ? { pathname: "/space/[id]", params: { id: checkInId } } : "/(tabs)/discover";
-  const sections: { label: string; items: [string, string, Href][] }[] = [
+  const sections: { label: string; items: [IconName, string, Href][] }[] = [
     { label: "Main", items: [
-      ["▣", "My Groups", "/groups"], ["♙", "My Profile", { pathname: "/groups/[section]", params: { section: "profile" } }],
-      ["♧", "My Friends", { pathname: "/groups/[section]", params: { section: "friends" } }], ["⌖", "Check In", checkIn],
+      ["calendar", "My Groups", "/groups"], ["profile", "My Profile", { pathname: "/groups/[section]", params: { section: "profile" } }],
+      ["friends", "My Friends", { pathname: "/groups/[section]", params: { section: "friends" } }], ["map-pin", "Check In", checkIn],
     ] },
-    { label: "Explore", items: [["♡", "My Favorites", "/(tabs)/favorites"], ["✧", "Discover", "/(tabs)/discover"]] },
+    { label: "Explore", items: [["heart", "My Favorites", "/(tabs)/favorites"], ["sparkle", "Discover", "/(tabs)/discover"]] },
     { label: "Settings", items: [
-      ["♧", "Notifications", { pathname: "/groups/[section]", params: { section: "notifications" } }],
-      ["⚙", "Settings", { pathname: "/groups/[section]", params: { section: "settings" } }],
+      ["bell", "Notifications", { pathname: "/groups/[section]", params: { section: "notifications" } }],
+      ["settings", "Settings", { pathname: "/groups/[section]", params: { section: "settings" } }],
     ] },
-    { label: "Support", items: [["ⓘ", "Help & Feedback", { pathname: "/groups/[section]", params: { section: "help" } }]] },
+    { label: "Support", items: [["help", "Help & Feedback", { pathname: "/groups/[section]", params: { section: "help" } }]] },
   ];
   return <>
     <Icon label="Open menu" glyph="menu" onPress={() => setOpen(true)} />
@@ -212,7 +223,7 @@ export function GroupsMenu({ activeGroups = false }: { activeGroups?: boolean })
                 return <Pressable key={name} accessibilityRole="button" accessibilityState={{ selected: active }}
                   onPress={() => { setOpen(false); if (!active) router.navigate(href); }}
                   style={[ui.navItem, active && ui.darkPill]}>
-                  <Text style={[groupFont.body, active && ui.onPrimary]}>{glyph}</Text>
+                  <AppIcon name={glyph} size={20} color={active ? colors.textOnPrimary : undefined} />
                   <Text style={[groupFont.body, active && ui.onPrimary]}>{name}</Text>
                 </Pressable>;
               })}
@@ -257,18 +268,16 @@ export function Icon({ label, glyph, onPress, disabled }: { label: string; glyph
 export function EditButton({ label, onPress }: { label: string; onPress: () => void }) {
   return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
     hitSlop={spacing.sm} style={({ pressed }) => [ui.iconButton, pressed && ui.pressed]}>
-    <Svg width={14} height={14} viewBox="0 0 24 24">
-      <Path d="M4 16.5 15.5 5l3.5 3.5L7.5 20H4zM17 3.5 19 1.5 22.5 5 20.5 7z" fill={colors.text} />
-    </Svg>
+    <GroupIcon name="pencil" size={18} />
   </Pressable>;
 }
 
-export function Pill({ label, accessibilityLabel, onPress, selected = false, disabled = false }: {
-  label: string; accessibilityLabel?: string; onPress: () => void; selected?: boolean; disabled?: boolean;
+export function Pill({ label, accessibilityLabel, onPress, selected = false, disabled = false, prominent = false }: {
+  label: string; accessibilityLabel?: string; onPress: () => void; selected?: boolean; disabled?: boolean; prominent?: boolean;
 }) {
   return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={{ selected, disabled }} disabled={disabled}
     hitSlop={spacing.xs} onPress={onPress} style={[ui.pill, selected && ui.pillActive, disabled && ui.disabled]}>
-    <Text style={[ui.pillLabel, selected && ui.onPrimary]}>{label}</Text>
+    <Text style={[ui.pillLabel, prominent && ui.classifierLabel, selected && ui.onPrimary]}>{label}</Text>
   </Pressable>;
 }
 
@@ -380,7 +389,9 @@ export function dateFromKey(key: string): Date {
   return new Date(year, month - 1, day);
 }
 
-export function CalendarGrid({ selected, choose }: { selected: string; choose: (date: string) => void }) {
+export function CalendarGrid({ selected, choose, planCounts }: {
+  selected: string; choose: (date: string) => void; planCounts?: ReadonlyMap<string, number>;
+}) {
   const date = dateFromKey(selected);
   const [offset, setOffset] = useState(0);
   const month = new Date(date.getFullYear(), date.getMonth() + offset, 1);
@@ -407,8 +418,10 @@ export function CalendarGrid({ selected, choose }: { selected: string; choose: (
         if (day < 1 || day > length) return <View key={col} style={ui.calendarCell} />;
         const key = `${year}-${String(monthIndex + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
         const active = selected === key;
+        const planCount = planCounts?.get(key) ?? 0;
+        const dayLabel = dateFromKey(key).toLocaleDateString("en-US", { dateStyle: "full" });
         return <Pressable key={col} accessibilityRole="button" accessibilityState={{ selected: active }}
-          accessibilityLabel={dateFromKey(key).toLocaleDateString("en-US", { dateStyle: "full" })}
+          accessibilityLabel={planCount ? `${dayLabel}, ${planCount} ${planCount === 1 ? "plan" : "plans"}` : dayLabel}
           style={ui.calendarCell} onPress={() => { choose(key); setOffset(0); }}>
           <View style={ui.day}>
             {active && <Svg width="100%" height="100%" viewBox="0 0 32 32" style={StyleSheet.absoluteFill}>
@@ -417,6 +430,9 @@ export function CalendarGrid({ selected, choose }: { selected: string; choose: (
             </Svg>}
             <Text style={[groupFont.muted, active && ui.onPrimary]}>{day}</Text>
           </View>
+          {planCounts && <View style={ui.dayMarkerSlot}>
+            {planCount > 0 && <View style={ui.dayMarker} />}
+          </View>}
         </Pressable>;
       })}
     </View>)}
@@ -426,20 +442,29 @@ export function CalendarGrid({ selected, choose }: { selected: string; choose: (
 export function PlaceTile({ space, selected, favorite, detail, onPress, onEdit }: {
   space: Space; selected?: boolean; favorite?: boolean; detail?: boolean; onPress?: () => void; onEdit?: () => void;
 }) {
+  const [failedPhoto, setFailedPhoto] = useState<string>();
+  const photo = space.photoUrl;
   const style = [ui.card, ui.place, selected && ui.selected];
   const content = <>
-    <View style={ui.placeThumbnail}><AppIcon name="image" /></View>
+    <View style={ui.placeThumbnail}>
+      {photo && photo !== failedPhoto
+        ? <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} resizeMode="cover" onError={() => setFailedPhoto(photo)} />
+        : <Text style={ui.placeEmoji}>{space.emoji || "📍"}</Text>}
+    </View>
     <View style={[ui.placeInfo, onEdit ? ui.editableContent : undefined]}>
       <View style={ui.row}>
         <Text style={[groupFont.subtitle, ui.flex]}>{space.name}</Text>
         {favorite && <AppIcon name="heart-pressed" size={16} />}
       </View>
       <Text style={groupFont.muted}>{detail ? (space.description || space.distance) : space.distance}</Text>
-      {space.tags.some(({ label }) => /wheelchair accessible/i.test(label)) && <Text accessibilityLabel="Wheelchair accessible" style={ui.favorite}>♿</Text>}
+      {space.tags.some(({ label }) => /wheelchair accessible/i.test(label)) && <View accessible accessibilityLabel="Wheelchair accessible">
+        <GroupIcon name="wheelchair" size={18} />
+      </View>}
     </View>
     {onEdit && <View style={ui.cornerEdit}><EditButton label="Edit location" onPress={onEdit} /></View>}
   </>;
-  return onPress ? <Pressable accessibilityRole="button" accessibilityState={{ selected }} style={style} onPress={onPress}>{content}</Pressable>
+  return onPress ? <Pressable accessibilityRole="button" accessibilityState={{ selected }}
+    style={({ pressed }) => [style, pressed && ui.pressed]} onPress={onPress}>{content}</Pressable>
     : <View style={style}>{content}</View>;
 }
 
@@ -459,6 +484,7 @@ export const ui = StyleSheet.create({
   statusBadgeText: { textAlign: "center" },
   groupTag: { ...groupFont.captionLabel, color: colors.tagBlueText, backgroundColor: colors.tagBlueBg,
     borderRadius: radius.pill, paddingHorizontal: spacing.md, paddingVertical: spacing.xs, overflow: "hidden" },
+  classifierTag: { ...font.body, fontWeight: "600", color: colors.text, backgroundColor: colors.surface, borderRadius: radius.sm },
   content: { gap: spacing.md, paddingHorizontal: spacing.xl, paddingBottom: spacing.xl, paddingTop: spacing.md },
   footer: { paddingHorizontal: spacing.xl, paddingVertical: spacing.sm, backgroundColor: colors.bg },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
@@ -468,6 +494,7 @@ export const ui = StyleSheet.create({
   groupMembers: { flexDirection: "row", flexWrap: "wrap" },
   groupImage: { flex: 1, borderRadius: radius.lg, overflow: "hidden", borderWidth: spacing.xs,
     borderColor: colors.primaryTintBorder, backgroundColor: colors.primaryTint, alignItems: "center", justifyContent: "center" },
+  groupImageHalo: { width: 64, height: 64, borderRadius: radius.pill, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center" },
   memberPortrait: { borderRadius: radius.pill, borderWidth: 2, borderColor: colors.bg, marginRight: -spacing.xs },
   wrap: { flexWrap: "wrap" },
   card: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.sm, backgroundColor: colors.card },
@@ -479,6 +506,7 @@ export const ui = StyleSheet.create({
     paddingVertical: spacing.sm, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center" },
   pillActive: { backgroundColor: colors.primary, borderColor: colors.primary },
   pillLabel: { ...font.caption, fontWeight: "600" },
+  classifierLabel: { ...font.label, fontWeight: "700" },
   centeredAction: { alignItems: "center" },
   darkPill: { backgroundColor: colors.primaryDark, borderColor: colors.primaryDark },
   darkText: { color: colors.primaryDark },
@@ -513,8 +541,10 @@ export const ui = StyleSheet.create({
   weekdays: { marginTop: spacing.md, marginBottom: spacing.sm },
   calendarCell: { flex: 1, alignItems: "center", textAlign: "center" },
   day: { width: spacing.xxl + spacing.sm, maxWidth: "100%", height: spacing.xxl + spacing.sm, alignItems: "center", justifyContent: "center" },
+  dayMarkerSlot: { height: spacing.sm, justifyContent: "center" },
+  dayMarker: { width: spacing.xs, height: spacing.xs, borderRadius: radius.pill, backgroundColor: colors.primary },
   place: { flexDirection: "row", alignItems: "stretch", overflow: "hidden", gap: 0, padding: 0 },
   placeThumbnail: { width: "30%", minHeight: 96, backgroundColor: colors.primaryTint, alignItems: "center", justifyContent: "center" },
+  placeEmoji: { fontSize: 30 },
   placeInfo: { flex: 1, justifyContent: "center", padding: spacing.md, gap: spacing.xs },
-  favorite: { color: colors.primary },
 });

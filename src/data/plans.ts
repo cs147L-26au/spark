@@ -12,6 +12,13 @@ export const MOOD_TYPES = {
 } satisfies Record<string, string[]>;
 export type Mood = keyof typeof MOOD_TYPES;
 export type TimeOfDay = "Morning" | "Afternoon" | "Night";
+export const PLAN_TIME_CHOICES: ReadonlyArray<readonly [TimeOfDay, string]> = [
+  ["Morning", "☀️"], ["Afternoon", "⛅"], ["Night", "🌙"],
+];
+export const PLAN_MOOD_CHOICES: ReadonlyArray<readonly [Mood, string]> = [
+  ["Work", "📚"], ["Creative", "🎨"], ["Exercise", "🏃"],
+  ["Meal", "🍽️"], ["Party", "🎉"], ["Other", "✨"],
+];
 export type AttendeeResponse = "invited" | "accepted" | "rejected";
 export type Group = { id: string; name: string; memberIds: string[]; calendarId: string };
 

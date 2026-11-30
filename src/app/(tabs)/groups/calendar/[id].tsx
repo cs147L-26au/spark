@@ -27,7 +27,10 @@ export default function CalendarScreen() {
     if (response === "declined") return "Declined";
     if (response === "invited") return "Invited!";
   }
-  const dayPlans = plans.filter((plan) => plan.groupId === group.id && plan.date === selected);
+  const groupPlans = plans.filter((plan) => plan.groupId === group.id);
+  const dayPlans = groupPlans.filter((plan) => plan.date === selected);
+  const planCounts = new Map<string, number>();
+  for (const plan of groupPlans) planCounts.set(plan.date, (planCounts.get(plan.date) ?? 0) + 1);
   return <GroupsScreen back="My Groups">
     <GroupsTitle action={<EditButton label="Rename group" onPress={() => setDialog("name")} />}>{group.name}</GroupsTitle>
     {isGroupCalendar && <View style={ui.row}>
@@ -35,7 +38,7 @@ export default function CalendarScreen() {
       <Pill label="+" accessibilityLabel="Invite to group" onPress={() => setDialog("invite")} />
     </View>}
     <View style={styles.calendarSpacing}>
-      <CalendarGrid selected={selected} choose={setSelected} />
+      <CalendarGrid selected={selected} choose={setSelected} planCounts={planCounts} />
     </View>
     <View style={ui.row}>
       <Text accessibilityRole="header" style={[groupFont.subtitle, ui.flex, styles.dayHeading]}>{dateFromKey(selected).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}</Text>
