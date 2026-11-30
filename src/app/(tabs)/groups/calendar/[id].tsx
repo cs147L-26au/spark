@@ -44,8 +44,8 @@ export default function CalendarScreen() {
       <Text accessibilityRole="header" style={[groupFont.subtitle, ui.flex, styles.dayHeading]}>{dateFromKey(selected).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}</Text>
       <Pill label="+ New Plan" onPress={() => router.push({ pathname: "/groups/builder", params: { id, date: selected } })} />
     </View>
-    {dayPlans.length === 0 && <View style={styles.emptyDay}>
-      <Text style={[groupFont.body, styles.emptyMessage]}>No plans for this day.</Text>
+    {dayPlans.length === 0 && <View style={[ui.card, ui.tealSurface, styles.emptyDay]}>
+      <Text style={[groupFont.subtitle, styles.emptyMessage]}>No plans yet</Text>
       <View style={styles.sparks} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <SparkMark size={64} />
         <View style={styles.sparkUpper}><SparkMark size={40} /></View>

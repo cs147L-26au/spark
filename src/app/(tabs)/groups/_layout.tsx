@@ -11,6 +11,12 @@ import type { Space } from "../../../data/spaces";
 import { useApp } from "../../../state/AppStore";
 import { colors, font, radius, spacing } from "../../../theme";
 
+const groupAccents = {
+  skyTint: "#ECF8FF",
+  tealTint: "#E4F7F4",
+  tealInk: "#006B5F",
+};
+
 const groupIconPaths = {
   pencil: "m14.5 5.5 4 4M4 20l4.5-1L20 7.5a2.8 2.8 0 0 0-4-4L4.5 15Z",
   wheelchair: "M12 5a1.5 1.5 0 1 0 0 .01M11 8l1 6h5l3 5M11.5 11H16m-6 0a5 5 0 1 0 5.6 6.4",
@@ -478,10 +484,12 @@ export const ui = StyleSheet.create({
   headerMenu: { marginLeft: "auto" },
   groupTitle: { color: colors.primaryDark },
   blueSurface: { backgroundColor: colors.primaryTint },
+  skySurface: { backgroundColor: groupAccents.skyTint },
+  tealSurface: { backgroundColor: groupAccents.tealTint },
   neutralSurface: { backgroundColor: colors.surface },
   inviteSearchOutline: { backgroundColor: colors.bg, borderColor: colors.primaryDark },
-  statusBadge: { maxWidth: "50%", backgroundColor: colors.tagBlueBg, borderWidth: 0 },
-  statusBadgeText: { textAlign: "center" },
+  statusBadge: { maxWidth: "50%", backgroundColor: groupAccents.tealTint, borderWidth: 0 },
+  statusBadgeText: { color: groupAccents.tealInk, textAlign: "center" },
   groupTag: { ...groupFont.captionLabel, color: colors.tagBlueText, backgroundColor: colors.tagBlueBg,
     borderRadius: radius.pill, paddingHorizontal: spacing.md, paddingVertical: spacing.xs, overflow: "hidden" },
   classifierTag: { ...font.body, fontWeight: "600", color: colors.text, backgroundColor: colors.surface, borderRadius: radius.sm },
@@ -498,7 +506,7 @@ export const ui = StyleSheet.create({
   memberPortrait: { borderRadius: radius.pill, borderWidth: 2, borderColor: colors.bg, marginRight: -spacing.xs },
   wrap: { flexWrap: "wrap" },
   card: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.sm, backgroundColor: colors.card },
-  inviteFooter: { justifyContent: "center", padding: spacing.md, backgroundColor: colors.primaryTint,
+  inviteFooter: { justifyContent: "center", padding: spacing.md, backgroundColor: groupAccents.skyTint,
     borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   planInviteCard: { overflow: "hidden" },
   planInviteFooter: { marginHorizontal: -spacing.lg, marginBottom: -spacing.lg },
@@ -542,7 +550,7 @@ export const ui = StyleSheet.create({
   calendarCell: { flex: 1, alignItems: "center", textAlign: "center" },
   day: { width: spacing.xxl + spacing.sm, maxWidth: "100%", height: spacing.xxl + spacing.sm, alignItems: "center", justifyContent: "center" },
   dayMarkerSlot: { height: spacing.sm, justifyContent: "center" },
-  dayMarker: { width: spacing.xs, height: spacing.xs, borderRadius: radius.pill, backgroundColor: colors.primary },
+  dayMarker: { width: spacing.xs, height: spacing.xs, borderRadius: radius.pill, backgroundColor: groupAccents.tealInk },
   place: { flexDirection: "row", alignItems: "stretch", overflow: "hidden", gap: 0, padding: 0 },
   placeThumbnail: { width: "30%", minHeight: 96, backgroundColor: colors.primaryTint, alignItems: "center", justifyContent: "center" },
   placeEmoji: { fontSize: 30 },

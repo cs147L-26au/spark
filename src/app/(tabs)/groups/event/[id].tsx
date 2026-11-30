@@ -11,8 +11,8 @@ type PlanDraft = { kind: "summary"; title: string; date: string; time: string } 
 
 const responseLabels: Record<AttendeeResponse, string> = {
   invited: "Invited!",
-  accepted: "I'm attending 🙂",
-  rejected: "I'm unavailable 🙁",
+  accepted: "Attending 🙂",
+  rejected: "Unavailable 🙁",
 };
 
 const wheelRowHeight = 44;

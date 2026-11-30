@@ -1,6 +1,8 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { Icon } from "../../../components/Icon";
+import { SparkMark } from "../../../components/Logo";
 import { MOOD_TYPES, PLAN_MOOD_CHOICES, PLAN_TIME_CHOICES, planSchedule, type PlanInput } from "../../../data/plans";
 import { useApp } from "../../../state/AppStore";
 import { colors, spacing } from "../../../theme";
@@ -61,7 +63,10 @@ export default function PlanDetails() {
   </View>}>
     <GroupsTitle>{plan ? "Choose a location" : "Let's make some plans!"}</GroupsTitle>
     <View style={[ui.card, styles.summary]}>
-      <Text style={groupFont.subtitle}>{dateFromKey(input.date).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}</Text>
+      <View style={ui.row}>
+        <Icon name="calendar" size={18} color={colors.primaryDark} />
+        <Text style={groupFont.subtitle}>{dateFromKey(input.date).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}</Text>
+      </View>
       <View style={[ui.row, ui.wrap]}>
         <GroupTag label={timeOfDay} emoji={PLAN_TIME_CHOICES.find(([label]) => label === timeOfDay)?.[1]} prominent />
         <GroupTag label={input.mood} emoji={PLAN_MOOD_CHOICES.find(([label]) => label === input.mood)?.[1]} prominent />
@@ -76,13 +81,18 @@ export default function PlanDetails() {
         favorite={isFavorite(space.id)} onPress={() => setSelected(space.id)} />
     ))}
     {count > 1 && <Pager page={page} count={count} onChange={setPage} />}
-    {!count && <Text style={groupFont.muted}>No places match this plan.</Text>}
+    {!count && <View style={[ui.card, ui.tealSurface, styles.emptyPlaces]}>
+      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><SparkMark size={64} /></View>
+      <Text style={groupFont.subtitle}>No places match this plan yet.</Text>
+      {!plan && <Text style={groupFont.muted}>Go back and try a different activity.</Text>}
+    </View>}
   </GroupsScreen>;
 }
 
 const styles = StyleSheet.create({
   summary: { gap: spacing.md },
   attendees: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: spacing.md },
+  emptyPlaces: { alignItems: "center", paddingVertical: spacing.xl },
   footer: { gap: spacing.sm },
   confirmHint: { ...groupFont.faint, textAlign: "center" },
 });

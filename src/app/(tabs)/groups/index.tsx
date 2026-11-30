@@ -2,8 +2,9 @@ import { useState } from "react";
 import { useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Icon } from "../../../components/Icon";
 import { useApp } from "../../../state/AppStore";
-import { colors, spacing } from "../../../theme";
+import { colors, radius, spacing } from "../../../theme";
 import { groupFont, EditButton, GroupImage, GroupMembers, GroupsScreen, GroupsTitle, Pager, Panel, Pill, ui, useGroupImages, useGroups } from "./_layout";
 
 const PAGE_SIZE = 3;
@@ -45,7 +46,8 @@ export default function MyGroups() {
   function groupCard(group: { id: string; name: string; memberIds: string[] }, actions?: React.ReactNode) {
     const open = () => router.push({ pathname: "/groups/calendar/[id]", params: { id: group.id } });
     return <View key={group.id} style={[ui.card, actions ? styles.invitedCard : ui.blueSurface]}>
-      {!actions && <Pressable accessibilityRole="button" accessibilityLabel={`Open ${group.name}`} onPress={open} style={StyleSheet.absoluteFill} />}
+      {!actions && <Pressable accessibilityRole="button" accessibilityLabel={`Open ${group.name}`} onPress={open}
+        style={({ pressed }) => [StyleSheet.absoluteFill, pressed && styles.cardPressed]} />}
       <View style={[styles.group, actions ? styles.invitedHeader : undefined]} pointerEvents={actions ? "auto" : "box-none"}>
         <View style={styles.thumbnail} pointerEvents={actions ? "auto" : "box-none"}>
           <View style={ui.flex} pointerEvents="none"><GroupImage key={images[group.id]} uri={images[group.id]} /></View>
@@ -54,7 +56,10 @@ export default function MyGroups() {
           </View>}
         </View>
         <View style={styles.info} pointerEvents={actions ? "auto" : "none"}>
-          <Text style={groupFont.label}>{group.name}</Text>
+          <View style={ui.row}>
+            <Text style={[groupFont.label, ui.flex]}>{group.name}</Text>
+            {!actions && <Icon name="chevron-right" size={16} color={colors.primaryDark} />}
+          </View>
           <Text style={groupFont.muted}>{group.memberIds.length} {group.memberIds.length === 1 ? "member" : "members"}</Text>
           <View style={styles.members}><GroupMembers memberIds={group.memberIds} friends={friends} /></View>
         </View>
@@ -102,6 +107,7 @@ export default function MyGroups() {
 }
 
 const styles = StyleSheet.create({
+  cardPressed: { backgroundColor: colors.tagBlueBg, borderRadius: radius.lg },
   heading: { marginBottom: spacing.xl },
   invitedCard: { overflow: "hidden", padding: 0, gap: 0 },
   invitedHeader: { padding: spacing.lg },

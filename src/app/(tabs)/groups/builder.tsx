@@ -45,7 +45,7 @@ export default function PlanBuilder() {
 
   return <GroupsScreen back={group.name} footer={mood && joining && <CenteredAction label="Generate plan" onPress={generate} />}>
     <GroupsTitle>Let's make some plans!</GroupsTitle>
-    <View style={[ui.card, ui.blueSurface, styles.cardSections]}>
+    <View style={[ui.card, ui.skySurface, styles.cardSections]}>
       <Pressable accessibilityRole="button" accessibilityLabel={`Choose date, ${formattedDate}`}
         accessibilityState={{ expanded: dialog === "date" }} onPress={() => setDialog("date")} style={[ui.card, ui.row, styles.dateSelector]}>
         <Text style={groupFont.muted}>Date</Text>
@@ -58,17 +58,17 @@ export default function PlanBuilder() {
           {PLAN_TIME_CHOICES.map(([label, glyph]) => <Choice key={label} label={label} glyph={glyph} active={label === timeOfDay} choose={() => setTime(label)} />)}
         </View>
       </View>
-      <View style={styles.section}>
-        <Text style={groupFont.label}>What are you in the mood for?</Text>
-        <View style={[ui.row, ui.wrap]}>
-          {PLAN_MOOD_CHOICES.slice(0, 3).map(([label, glyph]) => <Choice key={label} label={label} glyph={glyph} active={label === mood} choose={() => setMood(label)} />)}
-        </View>
-        <View style={[ui.row, ui.wrap]}>
-          {PLAN_MOOD_CHOICES.slice(3).map(([label, glyph]) => <Choice key={label} label={label} glyph={glyph} active={label === mood}
-            choose={() => label === "Other" ? setDialog("activity") : setMood(label)} />)}
-        </View>
-        {mood === "Other" && !!activity && <Text style={groupFont.muted}>{activity}</Text>}
+    </View>
+    <View style={ui.card}>
+      <Text style={groupFont.label}>What are you in the mood for?</Text>
+      <View style={[ui.row, ui.wrap]}>
+        {PLAN_MOOD_CHOICES.slice(0, 3).map(([label, glyph]) => <Choice key={label} label={label} glyph={glyph} active={label === mood} choose={() => setMood(label)} />)}
       </View>
+      <View style={[ui.row, ui.wrap]}>
+        {PLAN_MOOD_CHOICES.slice(3).map(([label, glyph]) => <Choice key={label} label={label} glyph={glyph} active={label === mood}
+          choose={() => label === "Other" ? setDialog("activity") : setMood(label)} />)}
+      </View>
+      {mood === "Other" && !!activity && <Text style={groupFont.muted}>{activity}</Text>}
     </View>
     <View style={ui.card}>
       <Text style={groupFont.label}>Who's joining?</Text>
@@ -100,7 +100,8 @@ export default function PlanBuilder() {
 
 function Choice({ label, glyph, active, choose }: { label: string; glyph: string; active: boolean; choose: () => void }) {
   return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: active }}
-    onPress={choose} style={[ui.pill, styles.choice, active && ui.pillActive]}>
+    onPress={choose} style={({ pressed }) => [ui.pill, styles.choice,
+      active && ui.pillActive, pressed && ui.pressed]}>
     <Text style={styles.choiceEmoji}>{glyph}</Text>
     <Text style={[ui.classifierLabel, styles.choiceLabel, active && ui.onPrimary]}>{label}</Text>
   </Pressable>;
