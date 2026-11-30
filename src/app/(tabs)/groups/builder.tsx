@@ -7,7 +7,7 @@ import { SELF, SOLO_GROUP } from "../../../data/friends";
 import { DEMO_DATE, type Mood, type PlanInput, type TimeOfDay } from "../../../data/plans";
 import { useApp } from "../../../state/AppStore";
 import { colors, radius, spacing } from "../../../theme";
-import { groupFont, CalendarGrid, dateFromKey, FriendRow, GroupMembers, GroupsScreen, GroupsTitle, InviteDialog, InviteFriendButton, Panel, Pill, PrimaryAction, TextDialog, ui, useGroups } from "./_layout";
+import { groupFont, CalendarGrid, CenteredAction, dateFromKey, FriendRow, GroupMembers, GroupsScreen, GroupsTitle, InviteDialog, InviteFriendButton, Panel, Pill, TextDialog, ui, useGroups } from "./_layout";
 
 const times: [TimeOfDay, string, string][] = [
   ["Morning", "☼", colors.primary],
@@ -58,7 +58,7 @@ export default function PlanBuilder() {
     router.push({ pathname: "/groups/details", params: { draft: JSON.stringify(input) } });
   }
 
-  return <GroupsScreen back={group.name} footer={mood && joining && <PrimaryAction label="Generate plan" onPress={generate} />}>
+  return <GroupsScreen back={group.name} footer={mood && joining && <CenteredAction label="Generate plan" onPress={generate} />}>
     <GroupsTitle>Let's make some plans!</GroupsTitle>
     <View style={[ui.card, ui.blueSurface, styles.cardSections]}>
       <Pressable accessibilityRole="button" accessibilityLabel={`Choose date, ${formattedDate}`}
@@ -90,11 +90,9 @@ export default function PlanBuilder() {
       {isGroupCalendar ? <Pressable accessibilityRole="button" accessibilityLabel={inviteGroupLabel}
         accessibilityState={{ selected: inviteGroup, disabled: groupInvitees.length === 0 }}
         disabled={groupInvitees.length === 0} onPress={() => setInviteGroup((selected) => !selected)}
-        style={({ pressed }) => [ui.card, ui.row, ui.darkPill, pressed && ui.invertedInvite, inviteGroup && ui.selected, groupInvitees.length === 0 && ui.disabled]}>
-        {({ pressed }) => <>
-          <Text style={[groupFont.label, ui.flex, pressed || inviteGroup ? ui.darkText : ui.onPrimary]}>{inviteGroupLabel}</Text>
-          <View style={styles.inviteMembers}><GroupMembers memberIds={group.memberIds} friends={friends} /></View>
-        </>}
+        style={[ui.pill, ui.row, inviteGroup && ui.pillActive, groupInvitees.length === 0 && ui.disabled]}>
+        <Text style={[ui.pillLabel, ui.flex, inviteGroup && ui.onPrimary]}>{inviteGroupLabel}</Text>
+        <View style={styles.inviteMembers}><GroupMembers memberIds={group.memberIds} friends={friends} /></View>
       </Pressable> : <View style={ui.row}>
         {(["Solo", "Group"] as const).map((label) => <View key={label} style={ui.flex}>
           <Pill label={label} selected={label === joining} onPress={() => setJoining(label)} />
@@ -116,11 +114,12 @@ export default function PlanBuilder() {
 }
 
 function Choice({ label, glyph, color, active, choose }: { label: string; glyph: string; color: string; active: boolean; choose: () => void }) {
+  const glyphColor = active ? colors.textOnPrimary : color;
   return <Pressable accessibilityRole="button" accessibilityState={{ selected: active }}
-    onPress={choose} style={[ui.card, styles.choice, active && ui.selected]}>
-    {Object.hasOwn(ICON_XML, glyph) ? <Icon name={glyph as IconName} color={color} />
-      : <Text style={[groupFont.section, { color }]}>{glyph}</Text>}
-    <Text style={[groupFont.muted, styles.choiceLabel, active && ui.darkText]}>{label}</Text>
+    onPress={choose} style={[ui.pill, styles.choice, active && ui.pillActive]}>
+    {Object.hasOwn(ICON_XML, glyph) ? <Icon name={glyph as IconName} color={glyphColor} />
+      : <Text style={[groupFont.section, { color: glyphColor }]}>{glyph}</Text>}
+    <Text style={[ui.pillLabel, styles.choiceLabel, active && ui.onPrimary]}>{label}</Text>
   </Pressable>;
 }
 
@@ -128,7 +127,7 @@ const styles = StyleSheet.create({
   inviteMembers: { maxWidth: "50%" },
   cardSections: { gap: spacing.lg },
   section: { gap: spacing.sm },
-  dateSelector: { minHeight: 44, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.lg },
-  choice: { paddingHorizontal: spacing.xs, paddingVertical: spacing.md, alignItems: "center", justifyContent: "center", alignSelf: "stretch", flex: 1 },
+  dateSelector: { minHeight: 46, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.md },
+  choice: { paddingHorizontal: spacing.xs, gap: spacing.xs, alignSelf: "stretch", flex: 1 },
   choiceLabel: { textAlign: "center" },
 });

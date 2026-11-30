@@ -32,14 +32,14 @@ export default function CalendarScreen() {
     <GroupsTitle action={<EditButton label="Rename group" onPress={() => setDialog("name")} />}>{group.name}</GroupsTitle>
     {isGroupCalendar && <View style={ui.row}>
       <View style={styles.members}><GroupMembers memberIds={group.memberIds} friends={friends} /></View>
-      <Pill label="+" accessibilityLabel="Invite to group" dark onPress={() => setDialog("invite")} />
+      <Pill label="+" accessibilityLabel="Invite to group" onPress={() => setDialog("invite")} />
     </View>}
     <View style={styles.calendarSpacing}>
       <CalendarGrid selected={selected} choose={setSelected} />
     </View>
     <View style={ui.row}>
       <Text accessibilityRole="header" style={[groupFont.subtitle, ui.flex, styles.dayHeading]}>{dateFromKey(selected).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}</Text>
-      <Pill label="+ New Plan" dark onPress={() => router.push({ pathname: "/groups/builder", params: { id, date: selected } })} />
+      <Pill label="+ New Plan" onPress={() => router.push({ pathname: "/groups/builder", params: { id, date: selected } })} />
     </View>
     {dayPlans.length === 0 && <View style={styles.emptyDay}>
       <Text style={[groupFont.body, styles.emptyMessage]}>No plans for this day.</Text>

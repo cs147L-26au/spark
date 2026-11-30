@@ -3,7 +3,6 @@ import { createContext, useContext, useState, type ReactNode } from "react";
 import { Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Button } from "../../../components/Button";
 import { Icon as AppIcon, type IconName } from "../../../components/Icon";
 import { SparkMark } from "../../../components/Logo";
 import { SELF, type Friend } from "../../../data/friends";
@@ -12,17 +11,15 @@ import type { Space } from "../../../data/spaces";
 import { useApp } from "../../../state/AppStore";
 import { colors, font, radius, spacing } from "../../../theme";
 
-const bodySize = 16;
-const captionSize = 14;
 export const groupFont = {
-  title: { ...font.h1, fontSize: spacing.xxl },
-  section: { ...font.h2, fontSize: spacing.xl },
-  subtitle: font.h2,
-  body: { ...font.body, fontSize: bodySize },
-  muted: { ...font.caption, fontSize: captionSize },
-  faint: { ...font.small, fontSize: captionSize },
-  captionLabel: { ...font.label, fontSize: captionSize },
-  label: { ...font.label, fontSize: bodySize },
+  title: font.h1,
+  section: font.h2,
+  subtitle: font.title,
+  body: font.body,
+  muted: font.caption,
+  faint: font.small,
+  captionLabel: font.label,
+  label: font.label,
 };
 
 export function GroupTag({ label }: { label: string }) {
@@ -166,14 +163,16 @@ export function GroupsHeader({ back, home = false, onBack }: { back?: string; ho
   const router = useRouter();
   return <View style={ui.header}>
     {home && <Pressable accessibilityRole="button" accessibilityLabel="My Profile" hitSlop={spacing.sm}
-      onPress={() => router.navigate("/(tabs)/profile")} style={ui.headerIcon}>
-      <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={colors.text} strokeWidth={1.6}>
+      onPress={() => router.navigate("/(tabs)/profile")} style={ui.iconButton}>
+      <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={colors.text} strokeWidth={1.6}>
         <Circle cx={12} cy={12} r={9} /><Circle cx={12} cy={10} r={2.5} /><Path d="M7 18c.5-4 9.5-4 10 0" />
       </Svg>
     </Pressable>}
     {back && (
-      <Pressable accessibilityRole="button" onPress={onBack ?? (() => router.canGoBack() ? router.back() : router.replace("/groups"))} style={ui.row}>
-        <AppIcon name="chevron-left" /><Text style={groupFont.label}>{back}</Text>
+      <Pressable accessibilityRole="button" hitSlop={spacing.md}
+        onPress={onBack ?? (() => router.canGoBack() ? router.back() : router.replace("/groups"))} style={[ui.row, ui.headerBack]}>
+        <View style={ui.iconButton}><AppIcon name="chevron-left" size={18} /></View>
+        <Text numberOfLines={1} style={ui.headerBackText}>{back}</Text>
       </Pressable>
     )}
     <View style={ui.headerMenu}><GroupsMenu activeGroups={home} /></View>
@@ -212,7 +211,7 @@ export function GroupsMenu({ activeGroups = false }: { activeGroups?: boolean })
                 const active = activeGroups && name === "My Groups";
                 return <Pressable key={name} accessibilityRole="button" accessibilityState={{ selected: active }}
                   onPress={() => { setOpen(false); if (!active) router.navigate(href); }}
-                  style={[ui.navItem, active && ui.primaryFill]}>
+                  style={[ui.navItem, active && ui.darkPill]}>
                   <Text style={[groupFont.body, active && ui.onPrimary]}>{glyph}</Text>
                   <Text style={[groupFont.body, active && ui.onPrimary]}>{name}</Text>
                 </Pressable>;
@@ -249,35 +248,34 @@ export function GroupsScreen({ back, home, onBack, footer, children }: {
 
 export function Icon({ label, glyph, onPress, disabled }: { label: string; glyph: IconName; onPress: () => void; disabled?: boolean }) {
   return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }}
-    hitSlop={spacing.md} onPress={onPress} disabled={disabled}>
-    <AppIcon name={glyph} color={disabled ? colors.textMuted : undefined} />
+    hitSlop={spacing.sm} onPress={onPress} disabled={disabled}
+    style={({ pressed }) => [ui.iconButton, pressed && ui.pressed]}>
+    <AppIcon name={glyph} size={18} color={disabled ? colors.textMuted : undefined} />
   </Pressable>;
 }
 
 export function EditButton({ label, onPress }: { label: string; onPress: () => void }) {
   return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
-    hitSlop={spacing.sm} style={[ui.editButton, ui.darkPill]}>
+    hitSlop={spacing.sm} style={({ pressed }) => [ui.iconButton, pressed && ui.pressed]}>
     <Svg width={14} height={14} viewBox="0 0 24 24">
-      <Path d="M4 16.5 15.5 5l3.5 3.5L7.5 20H4zM17 3.5 19 1.5 22.5 5 20.5 7z" fill={colors.textOnPrimary} />
+      <Path d="M4 16.5 15.5 5l3.5 3.5L7.5 20H4zM17 3.5 19 1.5 22.5 5 20.5 7z" fill={colors.text} />
     </Svg>
   </Pressable>;
 }
 
-export function Pill({ label, accessibilityLabel, onPress, selected = false, disabled = false, dark = false, invite = false }: {
-  label: string; accessibilityLabel?: string; onPress: () => void; selected?: boolean; disabled?: boolean; dark?: boolean; invite?: boolean;
+export function Pill({ label, accessibilityLabel, onPress, selected = false, disabled = false }: {
+  label: string; accessibilityLabel?: string; onPress: () => void; selected?: boolean; disabled?: boolean;
 }) {
   return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={{ selected, disabled }} disabled={disabled}
-    hitSlop={spacing.xs} onPress={onPress} style={({ pressed }) => [ui.pill,
-      (dark || invite) && ui.darkPill, invite && pressed && ui.invertedInvite, selected && ui.selected, disabled && ui.disabled]}>
-    {({ pressed }) => <Text style={[groupFont.label, (dark || invite) && ui.onPrimary,
-      (selected || (invite && pressed)) && ui.darkText]}>{label}</Text>}
+    hitSlop={spacing.xs} onPress={onPress} style={[ui.pill, selected && ui.pillActive, disabled && ui.disabled]}>
+    <Text style={[ui.pillLabel, selected && ui.onPrimary]}>{label}</Text>
   </Pressable>;
 }
 
 export function PlanInviteActions({ accept, decline }: { accept: () => void; decline: () => void }) {
   return <View style={[ui.row, ui.inviteFooter, ui.planInviteFooter]}>
-    <Pill label="Accept Invite" invite onPress={accept} />
-    <Pill label="Decline Invite" invite onPress={decline} />
+    <Pill label="Accept Invite" onPress={accept} />
+    <Pill label="Decline Invite" onPress={decline} />
   </View>;
 }
 
@@ -331,7 +329,7 @@ export function FriendRow({ id, added, onPress, recommended, addedLabel = "Invit
       <InviteeTag friend={friend} recommended={recommended} />
     </View>
     {status ? <InviteStatus label={status} />
-      : <Pill label={added ? addedLabel : "+ Invite"} invite selected={added} onPress={onPress} />}
+      : <Pill label={added ? addedLabel : "+ Invite"} selected={added} onPress={onPress} />}
   </View>;
 }
 
@@ -351,7 +349,7 @@ export function InviteDialog({ selected, invite, close, addedLabel, statusFor }:
       {matches.map(({ id }) => <FriendRow key={id} id={id} added={selected.includes(id)} onPress={() => invite(id)} addedLabel={addedLabel} status={statusFor?.(id)} />)}
       {!matches.length && <Text style={groupFont.muted}>No friends found.</Text>}
     </ScrollView>
-    <View style={ui.row}><Pill label="Done" dark onPress={close} /></View>
+    <View style={ui.row}><Pill label="Done" onPress={close} /></View>
   </Panel>;
 }
 
@@ -373,8 +371,8 @@ export function Pager({ page, count, onChange }: { page: number; count: number; 
   </View>;
 }
 
-export function PrimaryAction({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
-  return <Button label={label} onPress={onPress} disabled={disabled} style={ui.action} />;
+export function CenteredAction({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
+  return <View style={ui.centeredAction}><Pill label={label} onPress={onPress} disabled={disabled} /></View>;
 }
 
 export function dateFromKey(key: string): Date {
@@ -414,7 +412,7 @@ export function CalendarGrid({ selected, choose }: { selected: string; choose: (
           style={ui.calendarCell} onPress={() => { choose(key); setOffset(0); }}>
           <View style={ui.day}>
             {active && <Svg width="100%" height="100%" viewBox="0 0 32 32" style={StyleSheet.absoluteFill}>
-              <Path d="M16 1 Q22 9 31 16 Q22 23 16 31 Q10 23 1 16 Q10 9 16 1Z"
+              <Path d="M13.5 4.4 Q16 0.6 18.5 4.4 Q23 10 27.6 13.5 Q31.4 16 27.6 18.5 Q23 22 18.5 27.6 Q16 31.4 13.5 27.6 Q9 22 4.4 18.5 Q0.6 16 4.4 13.5 Q9 10 13.5 4.4Z"
                 fill={colors.primaryDark} />
             </Svg>}
             <Text style={[groupFont.muted, active && ui.onPrimary]}>{day}</Text>
@@ -448,8 +446,10 @@ export function PlaceTile({ space, selected, favorite, detail, onPress, onEdit }
 export const ui = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   flex: { flex: 1 },
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.xl, minHeight: 48, backgroundColor: colors.bg },
-  headerIcon: { width: 24, alignItems: "center" },
+  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.xl,
+    paddingTop: spacing.sm, paddingBottom: spacing.md, minHeight: 48, backgroundColor: colors.bg },
+  headerBack: { flexShrink: 1, marginRight: spacing.md },
+  headerBackText: { ...font.title, flexShrink: 1, fontWeight: "700" },
   headerMenu: { marginLeft: "auto" },
   groupTitle: { color: colors.primaryDark },
   blueSurface: { backgroundColor: colors.primaryTint },
@@ -462,7 +462,7 @@ export const ui = StyleSheet.create({
   content: { gap: spacing.md, paddingHorizontal: spacing.xl, paddingBottom: spacing.xl, paddingTop: spacing.md },
   footer: { paddingHorizontal: spacing.xl, paddingVertical: spacing.sm, backgroundColor: colors.bg },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  editButton: { width: 28, height: 28, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
+  iconButton: { width: 28, height: 28, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   cornerEdit: { position: "absolute", top: spacing.sm, right: spacing.sm },
   editableContent: { paddingRight: spacing.xxl + spacing.md },
   groupMembers: { flexDirection: "row", flexWrap: "wrap" },
@@ -470,20 +470,23 @@ export const ui = StyleSheet.create({
     borderColor: colors.primaryTintBorder, backgroundColor: colors.primaryTint, alignItems: "center", justifyContent: "center" },
   memberPortrait: { borderRadius: radius.pill, borderWidth: 2, borderColor: colors.bg, marginRight: -spacing.xs },
   wrap: { flexWrap: "wrap" },
-  card: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.xl, padding: spacing.lg, gap: spacing.sm, backgroundColor: colors.card },
+  card: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.sm, backgroundColor: colors.card },
   inviteFooter: { justifyContent: "center", padding: spacing.md, backgroundColor: colors.primaryTint,
     borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   planInviteCard: { overflow: "hidden" },
   planInviteFooter: { marginHorizontal: -spacing.lg, marginBottom: -spacing.lg },
-  pill: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.pill, paddingHorizontal: spacing.md, paddingVertical: spacing.xs, minHeight: 36, alignItems: "center", justifyContent: "center" },
+  pill: { borderWidth: 1.5, borderColor: colors.border, borderRadius: radius.pill, paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center" },
+  pillActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  pillLabel: { ...font.caption, fontWeight: "600" },
+  centeredAction: { alignItems: "center" },
   darkPill: { backgroundColor: colors.primaryDark, borderColor: colors.primaryDark },
-  invertedInvite: { backgroundColor: colors.bg },
   darkText: { color: colors.primaryDark },
   selected: { backgroundColor: colors.primaryTintBorder, borderColor: colors.primaryDark },
-  primaryFill: { backgroundColor: colors.primary, borderColor: colors.primary },
   onPrimary: { color: colors.textOnPrimary },
   muted: { color: colors.textMuted },
   disabled: { opacity: 0.55 },
+  pressed: { opacity: 0.7 },
   overlay: { flex: 1, justifyContent: "center", backgroundColor: colors.border },
   drawerOverlay: { justifyContent: "flex-start" },
   drawer: { width: "84%", flex: 1, backgroundColor: colors.bg, paddingHorizontal: spacing.lg },
@@ -498,12 +501,12 @@ export const ui = StyleSheet.create({
   inviteeNameBlock: { flexShrink: 1, alignItems: "flex-start", gap: spacing.xs },
   personName: { ...groupFont.captionLabel, color: colors.primaryDark, backgroundColor: colors.primaryTintBorder,
     alignSelf: "flex-start", borderRadius: radius.sm, paddingHorizontal: spacing.sm, paddingVertical: 2, overflow: "hidden" },
-  inviteField: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 44, paddingHorizontal: spacing.md, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md },
-  inviteInput: { ...groupFont.body, flex: 1, minHeight: 42, paddingVertical: spacing.xs },
+  inviteField: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 46,
+    paddingHorizontal: spacing.md, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md },
+  inviteInput: { ...groupFont.body, flex: 1, minHeight: 44, paddingVertical: spacing.xs },
   inviteList: { flexGrow: 0 },
   inviteContent: { gap: spacing.lg, paddingVertical: spacing.xs },
   pager: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.xl, paddingVertical: spacing.sm },
-  action: { borderRadius: radius.pill },
   calendar: { overflow: "hidden" },
   calendarHeader: { backgroundColor: colors.bg, marginTop: -spacing.lg, marginHorizontal: -spacing.lg, paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
   calendarRow: { flexDirection: "row", alignItems: "center" },

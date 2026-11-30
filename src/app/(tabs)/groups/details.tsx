@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { MOOD_TYPES, type PlanInput } from "../../../data/plans";
 import { useApp } from "../../../state/AppStore";
 import { spacing } from "../../../theme";
-import { GroupTag, groupFont, dateFromKey, GroupsScreen, GroupsTitle, InviteeTag, Pager, PlaceTile, PrimaryAction, ui, useGroupPlans, useGroups } from "./_layout";
+import { CenteredAction, GroupTag, groupFont, dateFromKey, GroupsScreen, GroupsTitle, InviteeTag, Pager, PlaceTile, ui, useGroupPlans, useGroups } from "./_layout";
 
 const PAGE_SIZE = 3;
 
@@ -44,7 +44,7 @@ export default function PlanDetails() {
   }
 
   return <GroupsScreen back="Plan Details" footer={selected && <View style={styles.footer}>
-    <PrimaryAction label={plan ? "Confirm changes?" : "Add to group"} onPress={() => {
+    <CenteredAction label={plan ? "Confirm changes?" : "Add to group"} onPress={() => {
     if (saved.current) return;
     saved.current = true;
     if (plan) {

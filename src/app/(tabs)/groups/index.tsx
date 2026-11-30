@@ -72,7 +72,7 @@ export default function MyGroups() {
 
   return <GroupsScreen home>
     <View style={styles.heading}>
-      <GroupsTitle action={<Pill label="+ New Group" dark onPress={() => {
+      <GroupsTitle action={<Pill label="+ New Group" onPress={() => {
         const id = createGroup();
         setPage(Math.floor(groups.length / PAGE_SIZE));
         router.push({ pathname: "/groups/calendar/[id]", params: { id } });
@@ -82,8 +82,8 @@ export default function MyGroups() {
     <Pager page={page} count={Math.max(1, Math.ceil(groups.length / PAGE_SIZE))} onChange={setPage} />
     {invite && <View style={styles.invites}>
       {groupCard(invite, <>
-        <Pill label="Accept Invite" invite onPress={() => answerInvite(true)} />
-        <Pill label="Decline Invite" invite onPress={() => answerInvite(false)} />
+        <Pill label="Accept Invite" onPress={() => answerInvite(true)} />
+        <Pill label="Decline Invite" onPress={() => answerInvite(false)} />
       </>)}
       <Pager page={currentInvitePage} count={pendingInvites.length} onChange={setInvitePage} />
     </View>}

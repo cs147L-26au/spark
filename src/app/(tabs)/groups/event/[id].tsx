@@ -5,7 +5,7 @@ import { SparkMark } from "../../../../components/Logo";
 import type { AttendeeResponse } from "../../../../data/plans";
 import { useApp } from "../../../../state/AppStore";
 import { colors, radius, spacing } from "../../../../theme";
-import { groupFont, CalendarGrid, dateFromKey, EditButton, GroupsScreen, GroupsTitle, InviteDialog, InviteeTag, InviteFriendButton, InviteStatus, Panel, Pill, PlaceTile, PlanInviteActions, PrimaryAction, ui, useGroupPlans, useGroups } from "../_layout";
+import { groupFont, CalendarGrid, CenteredAction, dateFromKey, EditButton, GroupsScreen, GroupsTitle, InviteDialog, InviteeTag, InviteFriendButton, InviteStatus, Panel, Pill, PlaceTile, PlanInviteActions, ui, useGroupPlans, useGroups } from "../_layout";
 
 type PlanDraft = { kind: "summary"; title: string; date: string; time: string } | { kind: "notes"; notes: string };
 
@@ -97,7 +97,7 @@ export default function PlanEvent() {
           <TimeWheel label="AM or PM" options={periods} selected={time.period} choose={(value) => updateTime("period", value)} />
         </View>
       </ScrollView>}
-      <PrimaryAction label="Confirm changes?"
+      <CenteredAction label="Confirm changes?"
         disabled={!valid}
         onPress={() => {
           if (!valid) return;
@@ -149,10 +149,10 @@ export default function PlanEvent() {
         <View style={styles.lowerLeftSpark}><SparkMark size={40} /></View>
         <View style={styles.lowerRightSpark}><SparkMark size={32} /></View>
       </View>
-      <Pill label="Remove Plan" dark onPress={() => setConfirmingRemoval(true)} />
+      <Pill label="Remove Plan" onPress={() => setConfirmingRemoval(true)} />
     </View>}
     {canEdit && confirmingRemoval && <Panel close={() => setConfirmingRemoval(false)}>
-      <PrimaryAction label="Remove Plan" onPress={() => {
+      <CenteredAction label="Remove Plan" onPress={() => {
         setConfirmingRemoval(false);
         removePlan(id);
         returnToCalendar();
@@ -168,7 +168,7 @@ export default function PlanEvent() {
 const styles = StyleSheet.create({
   summaryFields: { gap: spacing.sm },
   timePicker: { padding: spacing.sm },
-  input: { ...groupFont.body, minHeight: 48, padding: spacing.md, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md },
+  input: { ...groupFont.body, minHeight: 50, padding: spacing.md, borderWidth: 1.5, borderColor: colors.border, borderRadius: radius.md },
   notes: { minHeight: 88, textAlignVertical: "top" },
   wheel: { flex: 1, height: wheelRowHeight * 3 },
   wheelContent: { paddingVertical: wheelRowHeight },
