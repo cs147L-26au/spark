@@ -13,9 +13,12 @@ import { useRouter } from "expo-router";
 import { ProgressBar } from "./ProgressBar";
 import { Button } from "./Button";
 import { colors, spacing } from "../theme";
+import { Icon } from "./Icon";
 
 type Props = {
   step: number;
+  /** Hide the progress bar (e.g. when a step is reused to edit a profile field). */
+  hideProgress?: boolean;
   total: number;
   title: string;
   subtitle?: string;
@@ -31,6 +34,7 @@ type Props = {
 
 export function OnboardingScaffold({
   step,
+  hideProgress = false,
   total,
   title,
   subtitle,
@@ -64,9 +68,9 @@ export function OnboardingScaffold({
             onPress={() => router.back()}
             style={styles.backBtn}
           >
-            <Text style={styles.backChevron}>‹</Text>
+            <Icon name="chevron-left" />
           </Pressable>
-          <ProgressBar step={step} total={total} />
+          {hideProgress ? null : <ProgressBar step={step} total={total} />}
         </View>
 
         <Body {...(bodyProps as any)}>
@@ -97,7 +101,6 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   backBtn: { width: 32, height: 28, justifyContent: "center" },
-  backChevron: { fontSize: 34, color: colors.text, lineHeight: 34, marginTop: -4 },
   scrollContent: {
     paddingHorizontal: spacing.xl,
     paddingTop: spacing.xl,

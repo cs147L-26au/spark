@@ -6,6 +6,7 @@ import { SpaceCard } from "../../components/SpaceCard";
 import { PlacesMap, type MapMarker } from "../../components/PlacesMap";
 import { useApp } from "../../state/AppStore";
 import { colors, radius, spacing } from "../../theme";
+import { Icon } from "../../components/Icon";
 
 // Fallback center (Stanford area) when we have no location yet.
 const DEFAULT_CENTER = { lat: 37.4275, lng: -122.1697 };
@@ -48,7 +49,7 @@ export default function DiscoverScreen() {
         <Text style={styles.sub}>Shared spaces on the map around you.</Text>
 
         <View style={styles.searchBox}>
-          <Text style={styles.searchIcon}>⌕</Text>
+          <Icon name="search" size={20} color={colors.textMuted} />
           <TextInput
             value={query}
             onChangeText={setQuery}
@@ -106,7 +107,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     height: 46,
   },
-  searchIcon: { fontSize: 18, color: colors.textMuted },
   searchInput: { flex: 1, fontSize: 15, color: colors.text },
   map: { height: 260 },
   listContent: {

@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Icon, type IconName } from "../../../components/Icon";
+import { ICON_XML } from "../../../components/iconXml";
 import { SELF, SOLO_GROUP } from "../../../data/friends";
 import { DEMO_DATE, type Mood, type PlanInput, type TimeOfDay } from "../../../data/plans";
 import { useApp } from "../../../state/AppStore";
@@ -13,11 +15,11 @@ const times: [TimeOfDay, string, string][] = [
   ["Night", "☾", colors.primaryDark],
 ];
 const moods: [Mood, string, string][] = [
-  ["Work", "▤", colors.primaryDark],
-  ["Creative", "♫", colors.primaryDark],
-  ["Exercise", "♧", colors.tagGreenText],
-  ["Meal", "♨", colors.tagYellowText],
-  ["Party", "✦", colors.tagYellowText],
+  ["Work", "reading", colors.primaryDark],
+  ["Creative", "sparkle", colors.primaryDark],
+  ["Exercise", "hiking", colors.tagGreenText],
+  ["Meal", "cooking", colors.tagYellowText],
+  ["Party", "dance", colors.tagYellowText],
   ["Other", "⋯", colors.primaryDark],
 ];
 
@@ -63,7 +65,7 @@ export default function PlanBuilder() {
         accessibilityState={{ expanded: dialog === "date" }} onPress={() => setDialog("date")} style={[ui.card, ui.row, styles.dateSelector]}>
         <Text style={groupFont.muted}>Date</Text>
         <Text style={groupFont.body}>{formattedDate}</Text>
-        <View style={styles.dropdownChevron} />
+        <Icon name="chevron-down" size={20} />
       </Pressable>
       <View style={styles.section}>
         <Text style={groupFont.label}>Time of day</Text>
@@ -116,7 +118,8 @@ export default function PlanBuilder() {
 function Choice({ label, glyph, color, active, choose }: { label: string; glyph: string; color: string; active: boolean; choose: () => void }) {
   return <Pressable accessibilityRole="button" accessibilityState={{ selected: active }}
     onPress={choose} style={[ui.card, styles.choice, active && ui.selected]}>
-    <Text style={[groupFont.section, { color }]}>{glyph}</Text>
+    {Object.hasOwn(ICON_XML, glyph) ? <Icon name={glyph as IconName} color={color} />
+      : <Text style={[groupFont.section, { color }]}>{glyph}</Text>}
     <Text style={[groupFont.muted, styles.choiceLabel, active && ui.darkText]}>{label}</Text>
   </Pressable>;
 }
@@ -126,10 +129,6 @@ const styles = StyleSheet.create({
   cardSections: { gap: spacing.lg },
   section: { gap: spacing.sm },
   dateSelector: { minHeight: 44, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.lg },
-  dropdownChevron: {
-    width: 9, height: 9, borderRightWidth: 1.5, borderBottomWidth: 1.5, borderColor: colors.text,
-    marginLeft: spacing.xs, transform: [{ translateY: -2 }, { rotate: "45deg" }],
-  },
   choice: { paddingHorizontal: spacing.xs, paddingVertical: spacing.md, alignItems: "center", justifyContent: "center", alignSelf: "stretch", flex: 1 },
   choiceLabel: { textAlign: "center" },
 });

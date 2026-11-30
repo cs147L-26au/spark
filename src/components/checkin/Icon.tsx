@@ -1,5 +1,6 @@
 import Svg, { Circle, Path } from "react-native-svg";
 import { colors } from "../../theme";
+import { Icon as AppIcon, type IconName as AppIconName } from "../Icon";
 
 export type IconName =
   | "info"
@@ -11,9 +12,26 @@ export type IconName =
   | "camera"
   | "chevronDown"
   | "chevronUp"
-  | "check";
+  | "check"
+  | "chevronLeft"
+  | "chevronRight"
+  | "sparkle";
 
-/** Small stroke icons drawn with react-native-svg (no icon font needed in Expo Go). */
+const FIGMA_NAME: Partial<Record<IconName, AppIconName>> = {
+  info: "info",
+  close: "close",
+  pin: "map-pin",
+  users: "friends",
+  settings: "settings",
+  chevronDown: "chevron-down",
+  chevronUp: "chevron-up",
+  check: "check",
+  chevronLeft: "chevron-left",
+  chevronRight: "chevron-right",
+  sparkle: "sparkle",
+};
+
+/** Small stroke icons: Figma set where available, else drawn with react-native-svg. */
 export function Icon({
   name,
   size = 20,
@@ -25,6 +43,10 @@ export function Icon({
   color?: string;
   strokeWidth?: number;
 }) {
+  // Use the Figma icon set wherever it has a matching icon.
+  const figma = FIGMA_NAME[name];
+  if (figma) return <AppIcon name={figma} size={size} color={color} />;
+
   const p = {
     stroke: color,
     strokeWidth,

@@ -4,6 +4,7 @@ import { Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, St
 import Svg, { Circle, Path } from "react-native-svg";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "../../../components/Button";
+import { Icon as AppIcon, type IconName } from "../../../components/Icon";
 import { Logo, SparkMark } from "../../../components/Logo";
 import { SELF, type Friend } from "../../../data/friends";
 import { GROUP_INVITES, GROUP_INVITE_RESPONSES, type Group, type PlanDetails } from "../../../data/plans";
@@ -172,7 +173,7 @@ export function GroupsHeader({ back, home = false, onBack }: { back?: string; ho
     </Pressable>}
     {back ? (
       <Pressable accessibilityRole="button" onPress={onBack ?? (() => router.canGoBack() ? router.back() : router.replace("/groups"))} style={ui.row}>
-        <Text style={groupFont.subtitle}>‹</Text><Text style={groupFont.label}>{back}</Text>
+        <AppIcon name="chevron-left" /><Text style={groupFont.label}>{back}</Text>
       </Pressable>
     ) : <Logo width={96} />}
     <GroupsMenu activeGroups={home} />
@@ -198,12 +199,12 @@ export function GroupsMenu({ activeGroups = false }: { activeGroups?: boolean })
     { label: "Support", items: [["ⓘ", "Help & Feedback", { pathname: "/groups/[section]", params: { section: "help" } }]] },
   ];
   return <>
-    <Icon label="Open menu" glyph="☰" onPress={() => setOpen(true)} />
+    <Icon label="Open menu" glyph="menu" onPress={() => setOpen(true)} />
     <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
       <View style={[ui.overlay, ui.drawerOverlay]}>
         <Pressable accessibilityLabel="Dismiss menu" onPress={() => setOpen(false)} style={StyleSheet.absoluteFill} />
         <SafeAreaView edges={["top", "bottom", "left"]} style={ui.drawer}>
-          <View style={ui.close}><Icon label="Close menu" glyph="×" onPress={() => setOpen(false)} /></View>
+          <View style={ui.close}><Icon label="Close menu" glyph="close" onPress={() => setOpen(false)} /></View>
           <ScrollView>
             {sections.map(({ label, items }, index) => <View key={label} style={[ui.section, index >= 2 && ui.divider]}>
               <Text style={groupFont.faint}>{label.toUpperCase()}</Text>
@@ -246,10 +247,10 @@ export function GroupsScreen({ back, home, onBack, footer, children }: {
   </SafeAreaView>;
 }
 
-export function Icon({ label, glyph, onPress, disabled }: { label: string; glyph: string; onPress: () => void; disabled?: boolean }) {
+export function Icon({ label, glyph, onPress, disabled }: { label: string; glyph: IconName; onPress: () => void; disabled?: boolean }) {
   return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }}
     hitSlop={spacing.md} onPress={onPress} disabled={disabled}>
-    <Text style={[groupFont.subtitle, disabled && ui.muted]}>{glyph}</Text>
+    <AppIcon name={glyph} color={disabled ? colors.textMuted : undefined} />
   </Pressable>;
 }
 
@@ -289,7 +290,7 @@ export function Panel({ children, close, field, saveAndClose, hideCloseButton = 
       <View accessibilityViewIsModal style={ui.panel}>
         {(field || !hideCloseButton) && <View style={field ? ui.row : ui.close}>
           {field && <View style={ui.flex}>{field}</View>}
-          {!hideCloseButton && <Icon label={saveAndClose ? "Save and close" : "Close dialog"} glyph="×" onPress={saveAndClose ?? close} />}
+          {!hideCloseButton && <Icon label={saveAndClose ? "Save and close" : "Close dialog"} glyph="close" onPress={saveAndClose ?? close} />}
         </View>}
         {children}
       </View>
@@ -355,9 +356,7 @@ export function InviteDialog({ selected, invite, close, addedLabel, statusFor }:
 }
 
 function SearchIcon() {
-  return <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={colors.primaryDark} strokeWidth={1.7} strokeLinecap="round">
-    <Circle cx={10.5} cy={10.5} r={5.5} /><Path d="m15 15 4 4" />
-  </Svg>;
+  return <AppIcon name="search" size={18} color={colors.primaryDark} />;
 }
 
 export function InviteFriendButton({ onPress }: { onPress: () => void }) {
@@ -368,9 +367,9 @@ export function InviteFriendButton({ onPress }: { onPress: () => void }) {
 
 export function Pager({ page, count, onChange }: { page: number; count: number; onChange: (page: number) => void }) {
   return <View style={ui.pager}>
-    <Icon label="Previous page" glyph="‹" disabled={page === 0} onPress={() => onChange(page - 1)} />
+    <Icon label="Previous page" glyph="chevron-left" disabled={page === 0} onPress={() => onChange(page - 1)} />
     <Text style={groupFont.captionLabel}>{page + 1} of {count}</Text>
-    <Icon label="Next page" glyph="›" disabled={page >= count - 1} onPress={() => onChange(page + 1)} />
+    <Icon label="Next page" glyph="chevron-right" disabled={page >= count - 1} onPress={() => onChange(page + 1)} />
   </View>;
 }
 
@@ -396,8 +395,8 @@ export function CalendarGrid({ selected, choose }: { selected: string; choose: (
   return <View style={[ui.card, ui.calendar]}>
     <View style={[ui.row, ui.calendarHeader]}>
       <Text style={[groupFont.subtitle, ui.flex]}>{month.toLocaleDateString("en-US", { month: "long", year: "numeric" })}</Text>
-      <Icon label="Previous month" glyph="‹" onPress={() => setOffset(offset - 1)} />
-      <Icon label="Next month" glyph="›" onPress={() => setOffset(offset + 1)} />
+      <Icon label="Previous month" glyph="chevron-left" onPress={() => setOffset(offset - 1)} />
+      <Icon label="Next month" glyph="chevron-right" onPress={() => setOffset(offset + 1)} />
     </View>
     <View style={[ui.calendarRow, ui.weekdays]}>
       {["S", "M", "T", "W", "T", "F", "S"].map((letter, index) => (
@@ -431,9 +430,12 @@ export function PlaceTile({ space, selected, favorite, detail, onPress, onEdit }
 }) {
   const style = [ui.card, ui.place, selected && ui.selected];
   const content = <>
-    <View style={ui.placeThumbnail}><Text style={groupFont.subtitle}>▧</Text></View>
+    <View style={ui.placeThumbnail}><AppIcon name="image" /></View>
     <View style={[ui.placeInfo, onEdit ? ui.editableContent : undefined]}>
-      <Text style={groupFont.subtitle}>{space.name}{favorite && <Text style={ui.favorite}> ♥</Text>}</Text>
+      <View style={ui.row}>
+        <Text style={[groupFont.subtitle, ui.flex]}>{space.name}</Text>
+        {favorite && <AppIcon name="heart-pressed" size={16} />}
+      </View>
       <Text style={groupFont.muted}>{detail ? (space.description || space.distance) : space.distance}</Text>
       {space.tags.some(({ label }) => /wheelchair accessible/i.test(label)) && <Text accessibilityLabel="Wheelchair accessible" style={ui.favorite}>♿</Text>}
     </View>

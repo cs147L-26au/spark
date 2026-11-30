@@ -141,7 +141,11 @@ export default function CheckinUsersScreen() {
                 <InterestChips interests={p.interests} />
                 {mutual ? (
                   <View style={[styles.badge, styles.badgeMutual]}>
-                    <Text style={styles.badgeText}>✨ Sparked you back · Meet up ›</Text>
+                    <View style={styles.badgeRow}>
+                      <Icon name="sparkle" size={14} color={checkinColors.ink} />
+                      <Text style={styles.badgeText}>Sparked you back · Meet up</Text>
+                      <Icon name="chevronRight" size={14} color={checkinColors.ink} />
+                    </View>
                   </View>
                 ) : sparked ? (
                   <View style={styles.badge}>
@@ -211,6 +215,7 @@ const styles = StyleSheet.create({
     backgroundColor: checkinColors.subtle,
   },
   badgeMutual: { backgroundColor: checkinColors.accent },
+  badgeRow: { flexDirection: "row", alignItems: "center", gap: 4 },
   badgeText: { fontSize: 12, fontWeight: "600", color: checkinColors.ink },
   badgeTextMuted: { fontSize: 12, color: checkinColors.textSubtle },
   empty: { ...font.caption, color: checkinColors.textSubtle, textAlign: "center", paddingVertical: spacing.xl },

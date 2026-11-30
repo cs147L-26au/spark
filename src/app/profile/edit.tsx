@@ -19,6 +19,7 @@ import { Button } from "../../components/Button";
 import { INTERESTS } from "../../data/interests";
 import { useApp } from "../../state/AppStore";
 import { colors, radius, spacing } from "../../theme";
+import { Icon } from "../../components/Icon";
 
 const USERNAME_RE = /^[a-z0-9_]+$/;
 
@@ -119,7 +120,7 @@ export default function EditProfileScreen() {
                 <Text style={styles.avatarInitial}>{initial}</Text>
               )}
               <View style={styles.cameraBadge}>
-                <Text style={styles.cameraGlyph}>＋</Text>
+                <Icon name="plus" size={16} color={colors.textOnPrimary} />
               </View>
             </Pressable>
             <Pressable onPress={pickPhoto} hitSlop={8}>
@@ -258,7 +259,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  cameraGlyph: { color: colors.textOnPrimary, fontSize: 18, fontWeight: "700", marginTop: -1 },
   photoAction: { fontSize: 14, fontWeight: "700", color: colors.primary },
   removePhoto: { fontSize: 13, color: colors.textMuted },
 

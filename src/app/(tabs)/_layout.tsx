@@ -1,36 +1,10 @@
 import { Tabs } from "expo-router";
-import { Text, View, Platform, ColorValue } from "react-native";
-import { useApp } from "../../state/AppStore";
+import { Platform, ColorValue } from "react-native";
 import { colors } from "../../theme";
+import { Icon, type IconName } from "../../components/Icon";
 
-function TabIcon({ icon, color }: { icon: string; color: ColorValue }) {
-  return <Text style={{ fontSize: 22, color }}>{icon}</Text>;
-}
-
-/** Calendar tab icon: a little bordered page with a header bar, tints like the rest. */
-function CalendarTabIcon({ color }: { color: ColorValue }) {
-  return (
-    <View
-      style={{
-        width: 20,
-        height: 20,
-        borderWidth: 2,
-        borderColor: color,
-        borderRadius: 4,
-        paddingTop: 3,
-        alignItems: "center",
-      }}
-    >
-      <View style={{ width: 11, height: 2, borderRadius: 1, backgroundColor: color }} />
-    </View>
-  );
-}
-
-/** Profile tab icon: the user's initial, so it reads as "you" and tints like the rest. */
-function ProfileTabIcon({ color }: { color: ColorValue }) {
-  const { onboarding } = useApp();
-  const initial = onboarding.name.trim()[0]?.toUpperCase() || "?";
-  return <Text style={{ fontSize: 20, fontWeight: "700", color }}>{initial}</Text>;
+function TabIcon({ name, color }: { name: IconName; color: ColorValue }) {
+  return <Icon name={name} color={String(color)} />;
 }
 
 export default function TabsLayout() {
@@ -52,28 +26,28 @@ export default function TabsLayout() {
         name="index"
         options={{
           title: "Home",
-          tabBarIcon: ({ color }) => <TabIcon icon="⌂" color={color} />,
+          tabBarIcon: ({ color }) => <TabIcon name="home" color={color} />,
         }}
       />
       <Tabs.Screen
         name="groups"
         options={{
           title: "Calendar",
-          tabBarIcon: ({ color }) => <CalendarTabIcon color={color} />,
+          tabBarIcon: ({ color }) => <TabIcon name="calendar" color={color} />,
         }}
       />
       <Tabs.Screen
         name="discover"
         options={{
           title: "Discover",
-          tabBarIcon: ({ color }) => <TabIcon icon="✦" color={color} />,
+          tabBarIcon: ({ color }) => <TabIcon name="sparkle" color={color} />,
         }}
       />
       <Tabs.Screen
         name="profile"
         options={{
           title: "Profile",
-          tabBarIcon: ({ color }) => <ProfileTabIcon color={color} />,
+          tabBarIcon: ({ color }) => <TabIcon name="profile" color={color} />,
         }}
       />
       {/* Favorites is still a route (linked from the groups menu), just not a tab. */}

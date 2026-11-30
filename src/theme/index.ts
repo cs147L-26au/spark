@@ -99,3 +99,16 @@ export const checkinColors = {
   icon: "#141414", // --color-icon-default (modal bullet icons)
   overlay: "rgba(0,0,0,0.8)", // modal backdrop
 } as const;
+
+/** Icon colors from the Figma "Icons" frame and the heart state component. */
+export const iconColors = {
+  default: "#141414", // icon/default stroke
+  active: "#063ED4", // heart "pressed" (saved) fill + stroke
+  activeSubtle: "#95B1FF", // heart "hover" fill (shown while pressing)
+} as const;
+
+/** Destructive actions (e.g. Delete account). */
+export const dangerColors = {
+  text: "#D92D20",
+  tint: "#FEF3F2",
+} as const;

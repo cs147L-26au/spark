@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { Animated, StyleSheet, Text } from "react-native";
 import { colors, radius, shadow } from "../theme";
 
-/** Transient message that fades in at the top and auto-dismisses. */
+/** Transient message that fades in at the bottom (above the tab bar) and auto-dismisses. */
 export function Toast({
   message,
   visible,
@@ -43,7 +43,7 @@ export function Toast({
 const styles = StyleSheet.create({
   toast: {
     position: "absolute",
-    top: 8,
+    bottom: 12,
     left: 16,
     right: 16,
     backgroundColor: colors.text,

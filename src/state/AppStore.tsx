@@ -51,7 +51,7 @@ type AppContextValue = {
   coords: Coords | null;
   requestLocation: () => Promise<LocationResult>;
   /** Geocode a typed city into real coords so suggestions use it (not GPS). */
-  resolveCity: (city: string) => Promise<boolean>;
+  resolveCity: (city: string, coords?: Coords) => Promise<boolean>;
   spaces: Space[];
   spacesSource: SpacesSource;
   spacesLoading: boolean;
@@ -88,6 +88,23 @@ type AppContextValue = {
   addPlanToCalendar: (input: PlanInput, place: Space) => string;
   inviteToPlan: (id: string, friendId: string) => void;
   updatePlanNotes: (id: string, notes: string) => void;
+
+  // Profile → Settings
+  notificationPrefs: NotificationPrefs;
+  setNotificationPref: (key: NotificationKey, on: boolean) => void;
+  /** No backend: "deleting" the account resets all in-memory state. */
+  deleteAccount: () => void;
+};
+
+export type NotificationKey = "sparks" | "mutualSparks" | "planReminders" | "groupInvites" | "nearby";
+export type NotificationPrefs = Record<NotificationKey, boolean>;
+
+const defaultNotificationPrefs: NotificationPrefs = {
+  sparks: true,
+  mutualSparks: true,
+  planReminders: true,
+  groupInvites: true,
+  nearby: false,
 };
 
 const defaultOnboarding: OnboardingData = {
@@ -115,6 +132,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [meetups, setMeetups] = useState<MeetupRecord[]>([]);
   const [groups, setGroups] = useState(GROUPS);
   const [plans, setPlans] = useState(SEED_PLANS);
+  const [notificationPrefs, setNotificationPrefs] =
+    useState<NotificationPrefs>(defaultNotificationPrefs);
   const nextGroup = useRef(0);
   const nextPlan = useRef(0);
 
@@ -135,17 +154,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return result;
   }, []);
 
-  const resolveCity = useCallback(async (city: string): Promise<boolean> => {
+  const resolveCity = useCallback(
+    async (city: string, known?: Coords): Promise<boolean> => {
     const trimmed = city.trim();
     setOnboarding((o) => ({ ...o, city: trimmed }));
-    const coords = await geocodeCity(trimmed);
+    // A picked autocomplete suggestion already carries coords — skip geocoding.
+    const coords = known ?? (await geocodeCity(trimmed));
     if (coords) {
       coordsRef.current = coords;
       setCoords(coords);
       return true;
     }
     return false;
-  }, []);
+  },
+  []
+  );
 
   const refreshSpaces = useCallback(async () => {
     const c = coordsRef.current;
@@ -276,6 +299,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         )),
       updatePlanNotes: (id, notes) =>
         setPlans((current) => current.map((plan) => plan.id === id ? { ...plan, notes } : plan)),
+
+      notificationPrefs,
+      setNotificationPref: (key, on) => setNotificationPrefs((p) => ({ ...p, [key]: on })),
+      deleteAccount: () => {
+        setOnboarding(defaultOnboarding);
+        coordsRef.current = null;
+        setCoords(null);
+        setFavorites([]);
+        setCheckedIn([]);
+        setHasSeenCheckinIntro(false);
+        setSparks({});
+        setMeetups([]);
+        setGroups(GROUPS);
+        setPlans(SEED_PLANS);
+        setNotificationPrefs(defaultNotificationPrefs);
+      },
     }),
     [
       onboarding,
@@ -296,6 +335,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       findSpace,
       groups,
       plans,
+      notificationPrefs,
     ]
   );
 

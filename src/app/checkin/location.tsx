@@ -6,6 +6,7 @@ import { PlacesMap, type MapMarker } from "../../components/PlacesMap";
 import { ProgressBar } from "../../components/ProgressBar";
 import { CheckinScaffold, InfoLink } from "../../components/checkin/CheckinScaffold";
 import { InfoModal, LOCATION_INFO } from "../../components/checkin/InfoModal";
+import { Icon } from "../../components/checkin/Icon";
 import { useCheckinParams } from "../../components/checkin/useCheckinSpace";
 import { distanceMiles, type Coords } from "../../services/location";
 import { useApp } from "../../state/AppStore";
@@ -129,6 +130,10 @@ export default function CheckinLocationScreen() {
 
       <View style={styles.statusWrap} accessibilityLiveRegion="polite">
         <ProgressBar step={progress} total={100} showLabel={false} />
+        <View style={styles.statusRow}>
+        {status.kind === "verified" ? (
+          <Icon name="check" size={16} color={colors.success} />
+        ) : null}
         <Text
           style={[
             styles.status,
@@ -136,9 +141,9 @@ export default function CheckinLocationScreen() {
             failed && styles.statusWarn,
           ]}
         >
-          {status.kind === "verified" ? "✓ " : ""}
           {message}
         </Text>
+        </View>
         {failed ? (
           <Pressable
             hitSlop={12}
@@ -181,6 +186,7 @@ const styles = StyleSheet.create({
   mapEmptyText: { ...font.caption, textAlign: "center" },
   statusWrap: { gap: spacing.sm },
   status: { ...font.caption, color: checkinColors.textSubtle },
+  statusRow: { flexDirection: "row", alignItems: "center", gap: 4 },
   statusOk: { color: colors.success, fontWeight: "600" },
   statusWarn: { color: colors.warning },
   skip: { ...font.small, textDecorationLine: "underline" },

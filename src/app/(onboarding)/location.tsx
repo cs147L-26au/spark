@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { View, Text, Pressable, Modal, StyleSheet } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { OnboardingScaffold } from "../../components/OnboardingScaffold";
 import { TextField } from "../../components/TextField";
 import { Button } from "../../components/Button";
 import { useApp } from "../../state/AppStore";
+import { searchCities, type CitySuggestion } from "../../services/citySearch";
 import { colors, radius, spacing } from "../../theme";
 
 const INFO_POINTS = [
@@ -17,7 +18,7 @@ export default function LocationScreen() {
   const router = useRouter();
   const { edit } = useLocalSearchParams<{ edit?: string }>();
   const isEdit = edit === "1";
-  const { onboarding, setCity, requestLocation, resolveCity } = useApp();
+  const { onboarding, setCity, requestLocation, resolveCity, refreshSpaces } = useApp();
   const [showInfo, setShowInfo] = useState(false);
   const [requesting, setRequesting] = useState(false);
   const [locatingCity, setLocatingCity] = useState(false);
@@ -26,6 +27,56 @@ export default function LocationScreen() {
 
   const city = onboarding.city;
   const hasCity = city.trim().length > 0;
+
+  // City autocomplete: the suggestion the user picked (if any) and live results.
+  const [picked, setPicked] = useState<CitySuggestion | null>(null);
+  const [suggestions, setSuggestions] = useState<CitySuggestion[]>([]);
+  const [searching, setSearching] = useState(false);
+
+  // Debounced search as the user types; skip once a suggestion is picked.
+  useEffect(() => {
+    if (picked && picked.label === city) {
+      setSuggestions([]);
+      return;
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      setSearching(true);
+      const results = await searchCities(city, controller.signal);
+      if (!controller.signal.aborted) {
+        setSuggestions(results);
+        setSearching(false);
+      }
+    }, 250);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+      setSearching(false);
+    };
+  }, [city, picked]);
+
+  const onChangeCity = (text: string) => {
+    setPicked(null);
+    setStatusMsg(null);
+    setCity(text);
+  };
+
+  const onPickSuggestion = (s: CitySuggestion) => {
+    setPicked(s);
+    setSuggestions([]);
+    setCity(s.label);
+  };
+
+  // Editing (from profile/confirm): reload nearby spaces for the new location
+  // and go back. Onboarding: continue to the confirm step.
+  const finish = () => {
+    if (isEdit) {
+      refreshSpaces();
+      router.back();
+    } else {
+      router.push("/(onboarding)/confirm");
+    }
+  };
 
   // Share the phone's GPS location (and let its city label win).
   const onShareLocation = async () => {
@@ -36,7 +87,7 @@ export default function LocationScreen() {
 
     // Got a usable fix (or at least coordinates) → continue.
     if (result.status === "ok" || result.coords) {
-      isEdit ? router.back() : router.push("/(onboarding)/confirm");
+      finish();
       return;
     }
 
@@ -58,24 +109,30 @@ export default function LocationScreen() {
   const onContinueWithCity = async () => {
     setStatusMsg(null);
     setLocatingCity(true);
-    const ok = await resolveCity(city);
+    const known = picked && picked.label === city ? picked.coords : undefined;
+    const ok = await resolveCity(city, known);
     setLocatingCity(false);
     if (!ok) {
       setStatusMsg(
-        `We couldn't find "${city.trim()}". Check the spelling, or share your current location instead.`
+        `We couldn't find "${city.trim()}". Pick a city from the list, or share your current location instead.`
       );
       return;
     }
-    isEdit ? router.back() : router.push("/(onboarding)/confirm");
+    finish();
   };
 
   return (
     <OnboardingScaffold
       step={4}
       total={5}
-      title="Can we access your location?"
-      subtitle="We use it to recommend shared spaces near you."
-      primaryLabel={hasCity ? `Continue with ${city.trim()}` : "Share location"}
+      hideProgress={isEdit}
+      title={isEdit ? "Change your location" : "Can we access your location?"}
+      subtitle={
+        isEdit
+          ? "Use your device's current location, or pick a city."
+          : "We use it to recommend shared spaces near you."
+      }
+      primaryLabel={hasCity ? (isEdit ? "Save" : "Continue") : "Share location"}
       onPrimary={hasCity ? onContinueWithCity : onShareLocation}
       primaryLoading={requesting || locatingCity}
     >
@@ -99,11 +156,35 @@ export default function LocationScreen() {
         <TextField
           label="City"
           value={city}
-          onChangeText={setCity}
+          onChangeText={onChangeCity}
           placeholder="Enter city"
           autoCapitalize="words"
           autoCorrect={false}
         />
+
+        {suggestions.length > 0 ? (
+          <View style={styles.dropdown} accessibilityRole="menu">
+            {suggestions.map((s, i) => (
+              <Pressable
+                key={s.id}
+                onPress={() => onPickSuggestion(s)}
+                accessibilityRole="menuitem"
+                accessibilityLabel={s.label}
+                style={({ pressed }) => [
+                  styles.option,
+                  i > 0 && styles.optionDivider,
+                  pressed && styles.optionPressed,
+                ]}
+              >
+                <Text style={styles.optionText} numberOfLines={1}>
+                  {s.label}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : searching ? (
+          <Text style={styles.searchingText}>Searching…</Text>
+        ) : null}
 
         {hasCity ? (
           <Pressable hitSlop={8} onPress={onShareLocation} style={styles.cityContinue}>
@@ -150,6 +231,25 @@ const styles = StyleSheet.create({
   statusText: { fontSize: 13, color: colors.primaryDark, lineHeight: 19 },
   cityContinue: { alignSelf: "flex-start", paddingVertical: 4 },
   cityContinueText: { fontSize: 15, fontWeight: "700", color: colors.primary },
+  dropdown: {
+    marginTop: -spacing.sm,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    overflow: "hidden",
+  },
+  option: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  optionDivider: { borderTopWidth: 1, borderTopColor: colors.border },
+  optionPressed: { backgroundColor: colors.surface },
+  optionText: { flex: 1, fontSize: 15, color: colors.text },
+  searchingText: { marginTop: -spacing.sm, fontSize: 13, color: colors.textMuted },
   divider: { flexDirection: "row", alignItems: "center", gap: 12 },
   line: { flex: 1, height: 1, backgroundColor: colors.border },
   orText: { fontSize: 13, color: colors.textMuted },

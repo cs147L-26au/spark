@@ -15,7 +15,6 @@ import { SpaceCard } from "../../components/SpaceCard";
 import { Toast } from "../../components/Toast";
 import { useApp } from "../../state/AppStore";
 import { colors, radius, spacing } from "../../theme";
-import { GroupsMenu } from "./groups/_layout";
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -47,7 +46,6 @@ export default function HomeScreen() {
   }, [spaces]);
 
   const shown = filter ? spaces.filter((s) => s.type === filter) : spaces;
-  const location = onboarding.city || "you";
 
   const onFavorite = (id: string) => {
     const wasFav = isFavorite(id);
@@ -79,15 +77,12 @@ export default function HomeScreen() {
           <View>
             <View style={styles.topBar}>
               <Logo width={96} />
-              <View style={styles.gear}><GroupsMenu /></View>
             </View>
 
-            <Text style={styles.h1}>Spaces for you</Text>
-            <Text style={styles.sub}>
-              {spacesSource === "live"
-                ? `Real spaces near ${location}.`
-                : `Picked for you based on your interests near ${location}.`}
+            <Text style={styles.h1}>
+              Hi there, {onboarding.name.trim() || "Jane"}
             </Text>
+            <Text style={styles.sub}>Where would you like to explore today?</Text>
 
             {spacesError ? (
               <Text style={styles.notice}>
@@ -147,8 +142,6 @@ const styles = StyleSheet.create({
     paddingTop: spacing.sm,
     paddingBottom: spacing.lg,
   },
-  gear: { padding: 4 },
-  gearIcon: { fontSize: 20, color: colors.textSecondary },
   h1: { fontSize: 26, fontWeight: "700", color: colors.text },
   sub: { marginTop: 4, fontSize: 14, color: colors.textSecondary, lineHeight: 20 },
   notice: {
