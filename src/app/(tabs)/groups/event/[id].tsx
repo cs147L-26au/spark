@@ -6,6 +6,7 @@ import { Tag } from "../../../../components/Tag";
 import { useApp } from "../../../../state/AppStore";
 import { colors, font, spacing } from "../../../../theme";
 import { dateFromKey, GroupsScreen, InviteDialog, PlaceTile, ui } from "../_layout";
+import { Icon } from "../../../../components/Icon";
 
 export default function PlanEvent() {
   const { id, added } = useLocalSearchParams<{ id: string; added?: string }>();
@@ -32,7 +33,7 @@ export default function PlanEvent() {
         {plan.joining === "Solo" && <Tag label="Solo" />}
       </View>
       <Pressable accessibilityRole="button" onPress={() => setInviting(true)} style={[ui.card, ui.row, styles.search]}>
-        <Text style={font.body}>⌕</Text><Text style={font.caption}>Invite a friend</Text>
+        <Icon name="search" size={20} /><Text style={font.caption}>Invite a friend</Text>
       </Pressable>
     </View>
     <View style={ui.card}>

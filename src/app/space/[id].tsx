@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -6,6 +6,8 @@ import {
   ScrollView,
   Image,
   Modal,
+  Animated,
+  Dimensions,
   Linking,
   Platform,
   StyleSheet,
@@ -17,12 +19,21 @@ import { Tag } from "../../components/Tag";
 import { useApp } from "../../state/AppStore";
 import { getPeopleHere } from "../../data/people";
 import { colors, radius, spacing } from "../../theme";
+import { Icon } from "../../components/Icon";
+import { FavoriteButton } from "../../components/FavoriteButton";
 
 export default function SpaceDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { findSpace, isFavorite, toggleFavorite, isCheckedIn } = useApp();
   const [showHere, setShowHere] = useState(false);
+  // Backdrop fades in (Modal "fade"); only the sheet slides up over it.
+  const sheetY = useRef(new Animated.Value(Dimensions.get("window").height)).current;
+  useEffect(() => {
+    if (!showHere) return;
+    sheetY.setValue(Dimensions.get("window").height);
+    Animated.timing(sheetY, { toValue: 0, duration: 280, useNativeDriver: true }).start();
+  }, [showHere, sheetY]);
 
   const space = findSpace(String(id));
 
@@ -61,18 +72,22 @@ export default function SpaceDetailScreen() {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
         {/* Top controls */}
         <View style={styles.topBar}>
-          <Pressable hitSlop={12} onPress={() => router.back()} style={styles.circleBtn}>
-            <Text style={styles.backChevron}>‹</Text>
-          </Pressable>
           <Pressable
             hitSlop={12}
-            onPress={() => toggleFavorite(space.id)}
+            onPress={() => router.back()}
             style={styles.circleBtn}
+            accessibilityRole="button"
+            accessibilityLabel="Back"
           >
-            <Text style={[styles.heart, fav && styles.heartActive]}>
-              {fav ? "♥" : "♡"}
-            </Text>
+            <Icon name="chevron-left" />
           </Pressable>
+          <View style={styles.circleBtn}>
+            <FavoriteButton
+              active={fav}
+              onPress={() => toggleFavorite(space.id)}
+              label={space.name}
+            />
+          </View>
         </View>
 
         {/* Hero */}
@@ -109,9 +124,12 @@ export default function SpaceDetailScreen() {
 
           <Pressable style={styles.checkinCard} onPress={() => setShowHere(true)}>
             <Text style={styles.checkinCount}>
-              {checkinCount} {checkinCount === 1 ? "person" : "people"} checked in
+              {checkinCount} {checkinCount === 1 ? "person is" : "people are"} checked in
             </Text>
-            <Text style={styles.checkinLink}>See who's here ›</Text>
+            <View style={styles.checkinLinkRow}>
+              <Text style={styles.checkinLink}>See more</Text>
+              <Icon name="chevron-right" size={16} color={colors.primary} />
+            </View>
           </Pressable>
         </View>
       </ScrollView>
@@ -136,11 +154,12 @@ export default function SpaceDetailScreen() {
       <Modal
         visible={showHere}
         transparent
-        animationType="slide"
+        animationType="fade"
         onRequestClose={() => setShowHere(false)}
       >
         <Pressable style={styles.backdrop} onPress={() => setShowHere(false)}>
-          <Pressable style={styles.sheet} onPress={() => {}}>
+          <Animated.View style={[styles.sheet, { transform: [{ translateY: sheetY }] }]}>
+          <Pressable onPress={() => {}}>
             <View style={styles.sheetHandle} />
             <Text style={styles.sheetTitle}>Who's here</Text>
             <Text style={styles.sheetSub}>
@@ -183,6 +202,7 @@ export default function SpaceDetailScreen() {
 
             <Button label="Close" variant="secondary" onPress={() => setShowHere(false)} />
           </Pressable>
+          </Animated.View>
         </Pressable>
       </Modal>
     </SafeAreaView>
@@ -209,9 +229,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  backChevron: { fontSize: 30, color: colors.text, marginTop: -3 },
-  heart: { fontSize: 20, color: colors.textSecondary },
-  heartActive: { color: "#E5484D" },
   hero: {
     height: 240,
     alignItems: "center",
@@ -241,6 +258,7 @@ const styles = StyleSheet.create({
   },
   checkinCount: { fontSize: 14, fontWeight: "600", color: colors.text },
   checkinLink: { fontSize: 14, fontWeight: "600", color: colors.primary },
+  checkinLinkRow: { flexDirection: "row", alignItems: "center", gap: 2 },
   backdrop: {
     flex: 1,
     backgroundColor: "rgba(10,15,30,0.45)",

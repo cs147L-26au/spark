@@ -20,6 +20,12 @@ export default function WelcomeScreen() {
 
       <View style={styles.footer}>
         <Button label="Get started" onPress={() => router.push("/(onboarding)/intro")} />
+        {/* No backend: "logging in" just skips onboarding and lands on Home. */}
+        <Button
+          label="Log into existing account"
+          variant="secondary"
+          onPress={() => router.replace("/(tabs)")}
+        />
         <Text style={styles.caption}>Takes about a minute</Text>
       </View>
     </SafeAreaView>

@@ -1,6 +1,7 @@
 import { View, Text, Pressable, Image, StyleSheet } from "react-native";
 import { colors, radius, shadow, spacing } from "../theme";
 import type { Space } from "../data/spaces";
+import { FavoriteButton } from "./FavoriteButton";
 
 /** A space in a feed/list: hero color block, name, meta, and a favorite heart. */
 export function SpaceCard({
@@ -36,15 +37,13 @@ export function SpaceCard({
           <Text style={styles.name} numberOfLines={1}>
             {space.name}
           </Text>
-          <Pressable
-            hitSlop={10}
-            onPress={onToggleFavorite}
-            style={styles.heartBtn}
-          >
-            <Text style={[styles.heart, isFavorite && styles.heartActive]}>
-              {isFavorite ? "♥" : "♡"}
-            </Text>
-          </Pressable>
+          <View style={styles.heartBtn}>
+            <FavoriteButton
+              active={isFavorite}
+              onPress={onToggleFavorite}
+              label={space.name}
+            />
+          </View>
         </View>
         <Text style={styles.meta} numberOfLines={1}>
           {[space.type, space.hours].filter(Boolean).join(" · ")}
@@ -80,8 +79,6 @@ const styles = StyleSheet.create({
   },
   name: { flex: 1, fontSize: 17, fontWeight: "700", color: colors.text },
   heartBtn: { paddingLeft: spacing.sm },
-  heart: { fontSize: 22, color: colors.textMuted },
-  heartActive: { color: "#E5484D" },
   meta: { fontSize: 14, color: colors.textSecondary },
   distance: { fontSize: 13, color: colors.textMuted, marginTop: 2 },
 });

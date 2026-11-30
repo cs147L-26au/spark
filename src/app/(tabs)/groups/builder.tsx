@@ -3,11 +3,13 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { DEMO_DATE, type Mood, type PlanInput, type TimeOfDay } from "../../../data/plans";
 import { useApp } from "../../../state/AppStore";
-import { font, spacing } from "../../../theme";
+import { colors, font, spacing } from "../../../theme";
 import { CalendarGrid, dateFromKey, FriendRow, GroupsScreen, InviteDialog, Panel, Pill, PrimaryAction, TextDialog, ui } from "./_layout";
+import { Icon, type IconName } from "../../../components/Icon";
+import { ICON_XML } from "../../../components/iconXml";
 
 const times: [TimeOfDay, string][] = [["Morning", "☼"], ["Afternoon", "☁"], ["Night", "☾"]];
-const moods: [Mood, string][] = [["Work", "▤"], ["Creative", "♫"], ["Exercise", "♧"], ["Meal", "♨"], ["Party", "✧"], ["Other", "⋯"]];
+const moods: [Mood, string][] = [["Work", "reading"], ["Creative", "sparkle"], ["Exercise", "hiking"], ["Meal", "cooking"], ["Party", "dance"], ["Other", "⋯"]];
 
 export default function PlanBuilder() {
   const params = useLocalSearchParams<{ id: string; date?: string }>();
@@ -40,7 +42,7 @@ export default function PlanBuilder() {
   return <GroupsScreen back={group.name} footer={mood && joining && <PrimaryAction label="Generate plan" onPress={generate} />}>
     <Text accessibilityRole="header" style={font.h2}>Let's make some plans!</Text>
     <Pressable accessibilityRole="button" accessibilityLabel="Choose date" onPress={() => setDialog("date")} style={[ui.card, ui.row]}>
-      <Text style={font.caption}>Date</Text><Text style={font.label}>{dateFromKey(date).toLocaleDateString("en-US")}</Text><Text style={font.body}>⌄</Text>
+      <Text style={font.caption}>Date</Text><Text style={font.label}>{dateFromKey(date).toLocaleDateString("en-US")}</Text><Icon name="chevron-down" size={20} />
     </Pressable>
     <Text style={font.caption}>Time of day</Text>
     <View style={ui.row}>
@@ -63,7 +65,7 @@ export default function PlanBuilder() {
     </View>
     {joining === "Group" && <>
       <Pressable accessibilityRole="button" onPress={() => setDialog("invite")} style={[ui.card, ui.row]}>
-        <Text style={font.body}>⌕</Text><Text style={font.caption}>Invite a friend</Text>
+        <Icon name="search" size={20} /><Text style={font.caption}>Invite a friend</Text>
       </Pressable>
       {friends.filter(({ id }) => id === recommended?.id || attendeeIds.includes(id)).map(({ id }) => (
         <FriendRow key={id} id={id} recommended={id === recommended?.id} added={attendeeIds.includes(id)}
@@ -80,7 +82,9 @@ export default function PlanBuilder() {
 function Choice({ label, glyph, active, choose }: { label: string; glyph: string; active: boolean; choose: () => void }) {
   return <Pressable accessibilityRole="button" accessibilityState={{ selected: active }}
     onPress={choose} style={[ui.card, styles.choice, active && ui.selected]}>
-    <Text style={[font.h2, active && ui.onPrimary]}>{glyph}</Text>
+    {glyph in ICON_XML
+      ? <Icon name={glyph as IconName} color={active ? colors.textOnPrimary : undefined} />
+      : <Text style={[font.h2, active && ui.onPrimary]}>{glyph}</Text>}
     <Text style={[font.caption, active && ui.onPrimary]}>{label}</Text>
   </Pressable>;
 }

@@ -1,4 +1,4 @@
-﻿import { Stack, useRouter, type Href } from "expo-router";
+﻿import { Stack, useRouter } from "expo-router";
 import { useState, type ReactNode } from "react";
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -8,66 +8,22 @@ import { TextField } from "../../../components/TextField";
 import type { Space } from "../../../data/spaces";
 import { useApp } from "../../../state/AppStore";
 import { colors, font, radius, spacing } from "../../../theme";
+import { Icon as AppIcon, type IconName } from "../../../components/Icon";
+import { ICON_XML } from "../../../components/iconXml";
 
 export default function GroupsLayout() {
   return <Stack screenOptions={{ headerShown: false }} />;
 }
 
-export function GroupsHeader({ back, home = false, onBack }: { back?: string; home?: boolean; onBack?: () => void }) {
+export function GroupsHeader({ back, onBack }: { back?: string; home?: boolean; onBack?: () => void }) {
   const router = useRouter();
   return <View style={ui.header}>
     {back ? (
       <Pressable accessibilityRole="button" onPress={onBack ?? (() => router.canGoBack() ? router.back() : router.replace("/groups"))} style={ui.row}>
-        <Text style={font.h2}>‹</Text><Text style={font.label}>{back}</Text>
+        <AppIcon name="chevron-left" /><Text style={font.label}>{back}</Text>
       </Pressable>
     ) : <Logo width={96} />}
-    <GroupsMenu activeGroups={home} />
   </View>;
-}
-
-export function GroupsMenu({ activeGroups = false }: { activeGroups?: boolean }) {
-  const router = useRouter();
-  const { spaces, checkedIn } = useApp();
-  const [open, setOpen] = useState(false);
-  const checkInId = checkedIn[0] ?? spaces[0]?.id;
-  const checkIn: Href = checkInId ? { pathname: "/space/[id]", params: { id: checkInId } } : "/(tabs)/discover";
-  const sections: { label: string; items: [string, string, Href][] }[] = [
-    { label: "Main", items: [
-      ["▣", "My Groups", "/groups"], ["♙", "My Profile", { pathname: "/groups/[section]", params: { section: "profile" } }],
-      ["♧", "My Friends", { pathname: "/groups/[section]", params: { section: "friends" } }], ["⌖", "Check In", checkIn],
-    ] },
-    { label: "Explore", items: [["♡", "My Favorites", "/(tabs)/favorites"], ["✧", "Discover", "/(tabs)/discover"]] },
-    { label: "Settings", items: [
-      ["♧", "Notifications", { pathname: "/groups/[section]", params: { section: "notifications" } }],
-      ["⚙", "Settings", { pathname: "/groups/[section]", params: { section: "settings" } }],
-    ] },
-    { label: "Support", items: [["ⓘ", "Help & Feedback", { pathname: "/groups/[section]", params: { section: "help" } }]] },
-  ];
-  return <>
-    <Icon label="Open menu" glyph="☰" onPress={() => setOpen(true)} />
-    <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-      <View style={[ui.overlay, ui.drawerOverlay]}>
-        <Pressable accessibilityLabel="Dismiss menu" onPress={() => setOpen(false)} style={StyleSheet.absoluteFill} />
-        <SafeAreaView edges={["top", "bottom", "left"]} style={ui.drawer}>
-          <View style={ui.close}><Icon label="Close menu" glyph="×" onPress={() => setOpen(false)} /></View>
-          <ScrollView>
-            {sections.map(({ label, items }, index) => <View key={label} style={[ui.section, index >= 2 && ui.divider]}>
-              <Text style={font.small}>{label.toUpperCase()}</Text>
-              {items.map(([glyph, name, href]) => {
-                const active = activeGroups && name === "My Groups";
-                return <Pressable key={name} accessibilityRole="button" accessibilityState={{ selected: active }}
-                  onPress={() => { setOpen(false); if (!active) router.navigate(href); }}
-                  style={[ui.navItem, active && ui.selected]}>
-                  <Text style={[font.body, active && ui.onPrimary]}>{glyph}</Text>
-                  <Text style={[font.body, active && ui.onPrimary]}>{name}</Text>
-                </Pressable>;
-              })}
-            </View>)}
-          </ScrollView>
-        </SafeAreaView>
-      </View>
-    </Modal>
-  </>;
 }
 
 export function GroupsScreen({ back, home, onBack, footer, children }: {
@@ -85,7 +41,9 @@ export function GroupsScreen({ back, home, onBack, footer, children }: {
 export function Icon({ label, glyph, onPress, disabled }: { label: string; glyph: string; onPress: () => void; disabled?: boolean }) {
   return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }}
     hitSlop={spacing.md} onPress={onPress} disabled={disabled}>
-    <Text style={[font.h2, disabled && ui.muted]}>{glyph}</Text>
+    {glyph in ICON_XML
+      ? <AppIcon name={glyph as IconName} color={disabled ? colors.textMuted : undefined} />
+      : <Text style={[font.h2, disabled && ui.muted]}>{glyph}</Text>}
   </Pressable>;
 }
 
@@ -103,7 +61,7 @@ export function Panel({ children, close }: { children: ReactNode; close: () => v
     <KeyboardAvoidingView style={ui.overlay} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <Pressable accessibilityLabel="Dismiss dialog" onPress={close} style={StyleSheet.absoluteFill} />
       <View accessibilityViewIsModal style={ui.panel}>
-        <View style={ui.close}><Icon label="Close dialog" glyph="×" onPress={close} /></View>
+        <View style={ui.close}><Icon label="Close dialog" glyph="close" onPress={close} /></View>
         {children}
       </View>
     </KeyboardAvoidingView>
@@ -149,9 +107,9 @@ export function InviteDialog({ selected, invite, close, addedLabel }: {
 
 export function Pager({ page, count, onChange }: { page: number; count: number; onChange: (page: number) => void }) {
   return <View style={ui.pager}>
-    <Icon label="Previous page" glyph="‹" disabled={page === 0} onPress={() => onChange(page - 1)} />
+    <Icon label="Previous page" glyph="chevron-left" disabled={page === 0} onPress={() => onChange(page - 1)} />
     <Text style={font.label}>{page + 1} of {count}</Text>
-    <Icon label="Next page" glyph="›" disabled={page >= count - 1} onPress={() => onChange(page + 1)} />
+    <Icon label="Next page" glyph="chevron-right" disabled={page >= count - 1} onPress={() => onChange(page + 1)} />
   </View>;
 }
 
@@ -177,8 +135,8 @@ export function CalendarGrid({ selected, choose }: { selected: string; choose: (
   return <View style={ui.card}>
     <View style={ui.row}>
       <Text style={[font.title, ui.flex]}>{month.toLocaleDateString("en-US", { month: "long", year: "numeric" })}</Text>
-      <Icon label="Previous month" glyph="‹" onPress={() => setOffset(offset - 1)} />
-      <Icon label="Next month" glyph="›" onPress={() => setOffset(offset + 1)} />
+      <Icon label="Previous month" glyph="chevron-left" onPress={() => setOffset(offset - 1)} />
+      <Icon label="Next month" glyph="chevron-right" onPress={() => setOffset(offset + 1)} />
     </View>
     <View style={ui.calendarRow}>
       {["S", "M", "T", "W", "T", "F", "S"].map((letter, index) => (
@@ -206,9 +164,12 @@ export function PlaceTile({ space, selected, favorite, detail, onPress }: {
 }) {
   const style = [ui.card, ui.place, selected && ui.placeSelected];
   const content = <>
-    <View style={ui.placeThumbnail}><Text style={font.h2}>▧</Text></View>
+    <View style={ui.placeThumbnail}><AppIcon name="image" /></View>
     <View style={ui.placeInfo}>
-      <Text style={font.title}>{space.name}{favorite && <Text style={ui.favorite}> ♥</Text>}</Text>
+      <View style={ui.row}>
+        <Text style={font.title}>{space.name}</Text>
+        {favorite && <AppIcon name="heart-pressed" size={16} />}
+      </View>
       <Text style={font.caption}>{detail ? (space.description || space.distance) : space.distance}</Text>
       {space.tags.some(({ label }) => /wheelchair accessible/i.test(label)) && <Text accessibilityLabel="Wheelchair accessible" style={ui.favorite}>♿</Text>}
     </View>

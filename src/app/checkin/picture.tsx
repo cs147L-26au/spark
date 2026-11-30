@@ -129,9 +129,10 @@ export default function CheckinPictureScreen() {
       </View>
 
       {shot === "taken" ? (
-        <Text style={styles.done} accessibilityLiveRegion="polite">
-          ✓ Picture successfully taken!
-        </Text>
+        <View style={styles.doneRow} accessibilityLiveRegion="polite">
+          <Icon name="check" size={18} color={colors.success} />
+          <Text style={styles.done}>Picture successfully taken!</Text>
+        </View>
       ) : granted ? (
         <>
           <Text style={styles.hint}>Center your face in the frame</Text>
@@ -200,5 +201,6 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.5 },
   pressed: { opacity: 0.85 },
   done: { ...font.label, color: colors.success, textAlign: "center" },
+  doneRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
   error: { ...font.caption, color: colors.warning, textAlign: "center" },
 });

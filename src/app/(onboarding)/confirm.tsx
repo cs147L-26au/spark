@@ -4,6 +4,7 @@ import { OnboardingScaffold } from "../../components/OnboardingScaffold";
 import { useApp } from "../../state/AppStore";
 import { INTERESTS } from "../../data/interests";
 import { colors, radius } from "../../theme";
+import { Icon } from "../../components/Icon";
 
 const ENV = ["Relaxed", "Balanced", "Energetic"];
 const ACT = ["Low activity", "Medium activity", "High activity"];
@@ -60,7 +61,7 @@ export default function ConfirmScreen() {
                 {row.value}
               </Text>
             </View>
-            <Text style={styles.chevron}>›</Text>
+            <Icon name="chevron-right" color={colors.textMuted} />
           </Pressable>
         ))}
       </View>
@@ -88,5 +89,4 @@ const styles = StyleSheet.create({
   rowText: { flex: 1, gap: 3 },
   rowLabel: { fontSize: 13, color: colors.textMuted, fontWeight: "500" },
   rowValue: { fontSize: 15, color: colors.text, fontWeight: "600" },
-  chevron: { fontSize: 24, color: colors.textMuted },
 });

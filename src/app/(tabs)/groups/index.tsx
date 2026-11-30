@@ -6,6 +6,7 @@ import { DEMO_DATE } from "../../../data/plans";
 import { useApp } from "../../../state/AppStore";
 import { colors, font, radius, spacing } from "../../../theme";
 import { GroupsScreen, Pager, Pill, ui } from "./_layout";
+import { Icon } from "../../../components/Icon";
 
 const PAGE_SIZE = 3;
 
@@ -26,7 +27,7 @@ export default function MyGroups() {
     {groups.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map((group) => (
       <Pressable key={group.id} accessibilityRole="button" style={[ui.card, styles.group]}
         onPress={() => router.push({ pathname: "/groups/calendar/[id]", params: { id: group.id } })}>
-        <View style={styles.thumbnail}><Text style={font.h2}>▧</Text></View>
+        <View style={styles.thumbnail}><Icon name="image" /></View>
         <View style={styles.info}>
           <Text style={font.label}>{group.name}</Text>
           <Text style={font.caption}>{group.memberIds.length} {group.memberIds.length === 1 ? "member" : "members"}</Text>

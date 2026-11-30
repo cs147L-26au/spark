@@ -1,9 +1,11 @@
 import { View, Text, Image, Pressable, ScrollView, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
+import { useRouter, type Href } from "expo-router";
 import { INTERESTS, type Interest } from "../../data/interests";
 import { useApp } from "../../state/AppStore";
 import { colors, radius, spacing } from "../../theme";
+import { ListCard, ListRow } from "../../components/ListRow";
+import { Icon, type IconName } from "../../components/Icon";
 
 const PREFS = [
   { key: "environment", label: "Environment", options: ["Relaxed", "Balanced", "Energetic"] },
@@ -11,12 +13,21 @@ const PREFS = [
   { key: "social", label: "Chat with others", options: ["No", "Maybe", "Yes"] },
 ] as const;
 
+const PLACEHOLDER_NAME = "Jane Stanford";
+
+const MORE: { icon: IconName; label: string; href: Href }[] = [
+  { icon: "calendar", label: "My Groups", href: "/groups" },
+  { icon: "friends", label: "My Friends", href: "/profile/friends" },
+  { icon: "settings", label: "Settings", href: "/profile/settings" },
+  { icon: "help", label: "Help & Feedback", href: "/profile/help" },
+];
+
 export default function ProfileScreen() {
   const router = useRouter();
   const { onboarding } = useApp();
   const { name, username, city, interests, photoUri, preferences } = onboarding;
 
-  const initial = name.trim()[0]?.toUpperCase() || "?";
+  const initial = (name.trim() || PLACEHOLDER_NAME)[0].toUpperCase();
   const selected = interests
     .map((id) => INTERESTS.find((i) => i.id === id))
     .filter((i): i is Interest => !!i);
@@ -47,12 +58,20 @@ export default function ProfileScreen() {
               <Text style={styles.avatarInitial}>{initial}</Text>
             )}
           </View>
-          <Text style={styles.name}>{name || "Your name"}</Text>
+          <Text style={styles.name}>{name.trim() || PLACEHOLDER_NAME}</Text>
           {username ? <Text style={styles.username}>@{username}</Text> : null}
-          <View style={styles.locationRow}>
-            <Text style={styles.locationPin}>◍</Text>
-            <Text style={styles.location}>{city || "No location set"}</Text>
-          </View>
+          <Pressable
+            hitSlop={12}
+            onPress={() =>
+              router.push({ pathname: "/(onboarding)/location", params: { edit: "1" } })
+            }
+            accessibilityRole="button"
+            accessibilityLabel={`Location: ${city || "not set"}. Tap to change.`}
+            style={({ pressed }) => [styles.locationRow, pressed && styles.pressed]}
+          >
+            <Text style={styles.location}>{city || "Set your location"}</Text>
+            <Icon name="chevron-right" size={16} color={colors.textSecondary} />
+          </Pressable>
         </View>
 
         {/* Interests */}
@@ -78,23 +97,38 @@ export default function ProfileScreen() {
         {/* Preferences */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Preferences</Text>
-          <View style={styles.prefCard}>
+          <ListCard>
             {PREFS.map((pref, i) => {
               const idx = Math.max(
                 0,
                 Math.min(pref.options.length - 1, Math.round(preferences[pref.key]))
               );
               return (
-                <View
+                <ListRow
                   key={pref.key}
-                  style={[styles.prefRow, i > 0 && styles.prefRowBorder]}
-                >
-                  <Text style={styles.prefLabel}>{pref.label}</Text>
-                  <Text style={styles.prefValue}>{pref.options[idx]}</Text>
-                </View>
+                  first={i === 0}
+                  label={pref.label}
+                  right={<Text style={styles.prefValue}>{pref.options[idx]}</Text>}
+                />
               );
             })}
-          </View>
+          </ListCard>
+        </View>
+
+        {/* Groups, friends, settings, help (formerly the side menu) */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>More</Text>
+          <ListCard>
+            {MORE.map((item, i) => (
+              <ListRow
+                key={item.label}
+                first={i === 0}
+                icon={item.icon}
+                label={item.label}
+                onPress={() => router.push(item.href)}
+              />
+            ))}
+          </ListCard>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -141,10 +175,9 @@ const styles = StyleSheet.create({
   name: { fontSize: 22, fontWeight: "700", color: colors.text },
   username: { fontSize: 15, color: colors.textSecondary },
   locationRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 2 },
-  locationPin: { fontSize: 14, color: colors.textMuted },
   location: { fontSize: 14, color: colors.textSecondary },
 
-  section: { marginTop: spacing.md, gap: spacing.md },
+  section: { marginTop: spacing.xl, gap: spacing.md },
   sectionTitle: { fontSize: 16, fontWeight: "700", color: colors.text },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: {
@@ -157,20 +190,5 @@ const styles = StyleSheet.create({
   },
   chipText: { fontSize: 14, fontWeight: "600", color: colors.text },
   emptyText: { fontSize: 14, color: colors.textSecondary, lineHeight: 20 },
-  prefCard: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    overflow: "hidden",
-  },
-  prefRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-  },
-  prefRowBorder: { borderTopWidth: 1, borderTopColor: colors.border },
-  prefLabel: { fontSize: 14, color: colors.textSecondary },
   prefValue: { fontSize: 14, fontWeight: "700", color: colors.text },
 });

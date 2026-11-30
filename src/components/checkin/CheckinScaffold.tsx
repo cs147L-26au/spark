@@ -48,7 +48,7 @@ export function CheckinScaffold({
             accessibilityRole="button"
             accessibilityLabel="Go back"
           >
-            <Text style={styles.backChevron}>‹</Text>
+            <Icon name="chevronLeft" color={checkinColors.ink} />
           </Pressable>
         ) : (
           <View style={styles.backBtn} />
@@ -90,7 +90,6 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   header: { paddingHorizontal: spacing.xl, paddingTop: spacing.sm },
   backBtn: { width: 32, height: 28, justifyContent: "center" },
-  backChevron: { fontSize: 34, color: checkinColors.ink, lineHeight: 34, marginTop: -4 },
   scrollContent: {
     paddingHorizontal: spacing.xl,
     paddingTop: spacing.lg,

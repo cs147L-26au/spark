@@ -12,6 +12,7 @@ import { useRouter } from "expo-router";
 import { SparkMark } from "../../components/Logo";
 import { Button } from "../../components/Button";
 import { colors, radius, spacing } from "../../theme";
+import { Icon } from "../../components/Icon";
 
 type Visual = "connect" | "place" | "checkin" | "plan";
 type Slide = { key: string; visual: Visual; title: string; body: string };
@@ -94,7 +95,7 @@ export default function IntroScreen() {
     <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
       <View style={styles.topBar}>
         <Pressable hitSlop={12} onPress={() => router.back()} style={styles.backBtn}>
-          <Text style={styles.backChevron}>‹</Text>
+          <Icon name="chevron-left" />
         </Pressable>
         <Pressable hitSlop={12} onPress={goToQuestions}>
           <Text style={styles.skip}>Skip</Text>
@@ -146,7 +147,6 @@ const styles = StyleSheet.create({
     height: 36,
   },
   backBtn: { width: 32, justifyContent: "center" },
-  backChevron: { fontSize: 34, color: colors.text, marginTop: -4 },
   skip: { fontSize: 15, fontWeight: "600", color: colors.textSecondary },
 
   slide: {

@@ -5,6 +5,7 @@ import { SpaceCard } from "../../components/SpaceCard";
 import type { Space } from "../../data/spaces";
 import { useApp } from "../../state/AppStore";
 import { colors, spacing } from "../../theme";
+import { Icon } from "../../components/Icon";
 
 export default function FavoritesScreen() {
   const router = useRouter();
@@ -27,7 +28,7 @@ export default function FavoritesScreen() {
 
       {saved.length === 0 ? (
         <View style={styles.empty}>
-          <Text style={styles.emptyEmoji}>♡</Text>
+          <Icon name="heart" size={48} color={colors.textMuted} />
           <Text style={styles.emptyTitle}>Nothing saved yet</Text>
           <Text style={styles.emptyText}>
             Tap the heart on a space to save it here for later.
@@ -68,7 +69,6 @@ const styles = StyleSheet.create({
     gap: 10,
     marginTop: -40,
   },
-  emptyEmoji: { fontSize: 48, color: colors.textMuted },
   emptyTitle: { fontSize: 18, fontWeight: "700", color: colors.text },
   emptyText: {
     fontSize: 14,

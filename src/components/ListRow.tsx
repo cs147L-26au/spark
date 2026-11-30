@@ -1,0 +1,79 @@
+import type { ReactNode } from "react";
+import { View, Text, Pressable, StyleSheet } from "react-native";
+import { Icon, type IconName } from "./Icon";
+import { colors, radius, spacing } from "../theme";
+
+/** Bordered card that groups ListRows (dividers between rows). */
+export function ListCard({ children }: { children: ReactNode }) {
+  return <View style={styles.card}>{children}</View>;
+}
+
+/**
+ * One row in a ListCard: optional leading icon, label (+ optional subtitle),
+ * and a trailing chevron when tappable, or a custom `right` element.
+ */
+export function ListRow({
+  icon,
+  label,
+  subtitle,
+  onPress,
+  right,
+  first = false,
+  color,
+}: {
+  icon?: IconName;
+  label: string;
+  subtitle?: string;
+  onPress?: () => void;
+  right?: ReactNode;
+  /** First row in its card (no top divider). */
+  first?: boolean;
+  /** Overrides icon + label color (e.g. danger). */
+  color?: string;
+}) {
+  const content = (
+    <>
+      {icon ? <Icon name={icon} size={22} color={color} /> : null}
+      <View style={styles.text}>
+        <Text style={[styles.label, color ? { color } : null]}>{label}</Text>
+        {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+      </View>
+      {right ?? (onPress ? <Icon name="chevron-right" size={20} color={colors.textMuted} /> : null)}
+    </>
+  );
+  const style = [styles.row, !first && styles.divider];
+  return onPress ? (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => [...style, pressed && styles.pressed]}
+    >
+      {content}
+    </Pressable>
+  ) : (
+    <View style={style}>{content}</View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.lg,
+    overflow: "hidden",
+  },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    minHeight: 52,
+  },
+  divider: { borderTopWidth: 1, borderTopColor: colors.border },
+  pressed: { backgroundColor: colors.surface },
+  text: { flex: 1, gap: 2 },
+  label: { fontSize: 15, fontWeight: "600", color: colors.text },
+  subtitle: { fontSize: 13, color: colors.textSecondary, lineHeight: 18 },
+});

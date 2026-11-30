@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { View, Text, TextInput, StyleSheet, TextInputProps } from "react-native";
 import { colors, radius } from "../theme";
+import { Icon } from "./Icon";
 
 type Props = {
   label: string;
@@ -52,7 +53,7 @@ export function TextField({
           onBlur={() => setFocused(false)}
           {...inputProps}
         />
-        {valid && !error ? <Text style={styles.check}>✓</Text> : null}
+        {valid && !error ? <Icon name="check" size={18} color={colors.success} /> : null}
       </View>
       {error ? (
         <Text style={styles.error}>{error}</Text>
@@ -75,7 +76,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bg,
   },
   input: { flex: 1, height: 50, fontSize: 16, color: colors.text },
-  check: { color: colors.success, fontSize: 16, fontWeight: "800" },
   helper: { fontSize: 12, color: colors.textMuted },
   error: { fontSize: 12, color: "#E5484D", fontWeight: "500" },
 });
