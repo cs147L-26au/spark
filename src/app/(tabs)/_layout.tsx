@@ -32,7 +32,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="groups"
         options={{
-          title: "Calendar",
+          title: "My Groups",
           tabBarIcon: ({ color }) => <TabIcon name="calendar" color={color} />,
         }}
       />
