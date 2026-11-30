@@ -4,7 +4,7 @@ import { getPeopleHere } from "./people";
 export type Friend = { id: string; name: string; color: string; photoUri?: string };
 
 const names = ["Rebecca A.", "Andrea Y.", "Meredith N."];
-const palette = [colors.spark, colors.primaryTintBorder, colors.success];
+const palette = [colors.tagBlueBg, colors.primaryTintBorder, colors.sky];
 const demoPortraits = [44, 47, 68];
 
 export const FRIENDS: Friend[] = getPeopleHere("calendar-friends", names.length).map(

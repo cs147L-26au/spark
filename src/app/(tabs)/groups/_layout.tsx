@@ -5,7 +5,7 @@ import Svg, { Circle, Path } from "react-native-svg";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "../../../components/Button";
 import { Icon as AppIcon, type IconName } from "../../../components/Icon";
-import { Logo, SparkMark } from "../../../components/Logo";
+import { SparkMark } from "../../../components/Logo";
 import { SELF, type Friend } from "../../../data/friends";
 import { GROUP_INVITES, GROUP_INVITE_RESPONSES, type Group, type PlanDetails } from "../../../data/plans";
 import type { Space } from "../../../data/spaces";
@@ -155,7 +155,7 @@ export function GroupMembers({ memberIds, friends }: { memberIds: string[]; frie
       const friend = friends.find((entry) => entry.id === id);
       return <View key={id} style={ui.memberPortrait}>
         <MemberAvatar name={id === SELF ? onboarding.name || "You" : friend?.name ?? "Group member"}
-          color={id === SELF ? colors.spark : friend?.color ?? colors.sky}
+          color={id === SELF ? colors.primaryTintBorder : friend?.color ?? colors.sky}
           photoUri={id === SELF ? onboarding.photoUri : friend?.photoUri} />
       </View>;
     })}
@@ -171,12 +171,12 @@ export function GroupsHeader({ back, home = false, onBack }: { back?: string; ho
         <Circle cx={12} cy={12} r={9} /><Circle cx={12} cy={10} r={2.5} /><Path d="M7 18c.5-4 9.5-4 10 0" />
       </Svg>
     </Pressable>}
-    {back ? (
+    {back && (
       <Pressable accessibilityRole="button" onPress={onBack ?? (() => router.canGoBack() ? router.back() : router.replace("/groups"))} style={ui.row}>
         <AppIcon name="chevron-left" /><Text style={groupFont.label}>{back}</Text>
       </Pressable>
-    ) : <Logo width={96} />}
-    <GroupsMenu activeGroups={home} />
+    )}
+    <View style={ui.headerMenu}><GroupsMenu activeGroups={home} /></View>
   </View>;
 }
 
@@ -268,9 +268,9 @@ export function Pill({ label, accessibilityLabel, onPress, selected = false, dis
 }) {
   return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={{ selected, disabled }} disabled={disabled}
     hitSlop={spacing.xs} onPress={onPress} style={({ pressed }) => [ui.pill,
-      (dark || invite) && ui.darkPill, invite && pressed && ui.invertedInvite, selected && (invite ? ui.addedInvite : ui.selected), disabled && ui.disabled]}>
+      (dark || invite) && ui.darkPill, invite && pressed && ui.invertedInvite, selected && ui.selected, disabled && ui.disabled]}>
     {({ pressed }) => <Text style={[groupFont.label, (dark || invite) && ui.onPrimary,
-      (selected || (invite && pressed)) && ui.darkText, invite && selected && ui.inviteGreenText]}>{label}</Text>}
+      (selected || (invite && pressed)) && ui.darkText]}>{label}</Text>}
   </Pressable>;
 }
 
@@ -317,7 +317,7 @@ export function TextDialog({ placeholder, initial = "", save, close }: {
 
 export function InviteStatus({ label }: { label: string }) {
   return <View style={[ui.pill, ui.statusBadge]}>
-    <Text style={[groupFont.captionLabel, ui.inviteGreenText, ui.statusBadgeText]}>{label}</Text>
+    <Text style={[groupFont.captionLabel, ui.darkText, ui.statusBadgeText]}>{label}</Text>
   </View>;
 }
 
@@ -392,7 +392,7 @@ export function CalendarGrid({ selected, choose }: { selected: string; choose: (
   const length = new Date(year, monthIndex + 1, 0).getDate();
   const rows = Math.ceil((start + length) / 7);
 
-  return <View style={[ui.card, ui.calendar]}>
+  return <View style={[ui.card, ui.blueSurface, ui.calendar]}>
     <View style={[ui.row, ui.calendarHeader]}>
       <Text style={[groupFont.subtitle, ui.flex]}>{month.toLocaleDateString("en-US", { month: "long", year: "numeric" })}</Text>
       <Icon label="Previous month" glyph="chevron-left" onPress={() => setOffset(offset - 1)} />
@@ -414,7 +414,7 @@ export function CalendarGrid({ selected, choose }: { selected: string; choose: (
           style={ui.calendarCell} onPress={() => { choose(key); setOffset(0); }}>
           <View style={ui.day}>
             {active && <Svg width="100%" height="100%" viewBox="0 0 32 32" style={StyleSheet.absoluteFill}>
-              <Path d="M16 1 Q20 12 31 16 Q20 20 16 31 Q12 20 1 16 Q12 12 16 1Z"
+              <Path d="M16 1 Q22 9 31 16 Q22 23 16 31 Q10 23 1 16 Q10 9 16 1Z"
                 fill={colors.primaryDark} />
             </Svg>}
             <Text style={[groupFont.muted, active && ui.onPrimary]}>{day}</Text>
@@ -450,14 +450,13 @@ export const ui = StyleSheet.create({
   flex: { flex: 1 },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.xl, minHeight: 48, backgroundColor: colors.bg },
   headerIcon: { width: 24, alignItems: "center" },
+  headerMenu: { marginLeft: "auto" },
   groupTitle: { color: colors.primaryDark },
   blueSurface: { backgroundColor: colors.primaryTint },
-  mintSurface: { backgroundColor: colors.successTint },
+  neutralSurface: { backgroundColor: colors.surface },
   inviteSearchOutline: { backgroundColor: colors.bg, borderColor: colors.primaryDark },
-  statusBadge: { maxWidth: "50%", backgroundColor: colors.successTint, borderWidth: 0 },
+  statusBadge: { maxWidth: "50%", backgroundColor: colors.tagBlueBg, borderWidth: 0 },
   statusBadgeText: { textAlign: "center" },
-  addedInvite: { backgroundColor: colors.successTint, borderColor: "transparent" },
-  inviteGreenText: { color: colors.tagGreenText },
   groupTag: { ...groupFont.captionLabel, color: colors.tagBlueText, backgroundColor: colors.tagBlueBg,
     borderRadius: radius.pill, paddingHorizontal: spacing.md, paddingVertical: spacing.xs, overflow: "hidden" },
   content: { gap: spacing.md, paddingHorizontal: spacing.xl, paddingBottom: spacing.xl, paddingTop: spacing.md },
@@ -468,11 +467,11 @@ export const ui = StyleSheet.create({
   editableContent: { paddingRight: spacing.xxl + spacing.md },
   groupMembers: { flexDirection: "row", flexWrap: "wrap" },
   groupImage: { flex: 1, borderRadius: radius.lg, overflow: "hidden", borderWidth: spacing.xs,
-    borderColor: colors.primaryTintBorder, backgroundColor: colors.primaryTintBorder, alignItems: "center", justifyContent: "center" },
+    borderColor: colors.primaryTintBorder, backgroundColor: colors.primaryTint, alignItems: "center", justifyContent: "center" },
   memberPortrait: { borderRadius: radius.pill, borderWidth: 2, borderColor: colors.bg, marginRight: -spacing.xs },
   wrap: { flexWrap: "wrap" },
   card: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.xl, padding: spacing.lg, gap: spacing.sm, backgroundColor: colors.card },
-  inviteFooter: { justifyContent: "center", padding: spacing.md, backgroundColor: colors.tagYellowBg,
+  inviteFooter: { justifyContent: "center", padding: spacing.md, backgroundColor: colors.primaryTint,
     borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   planInviteCard: { overflow: "hidden" },
   planInviteFooter: { marginHorizontal: -spacing.lg, marginBottom: -spacing.lg },
@@ -497,22 +496,22 @@ export const ui = StyleSheet.create({
   avatarImage: { width: "100%", height: "100%" },
   initials: { ...groupFont.faint, color: colors.text, fontWeight: "600" },
   inviteeNameBlock: { flexShrink: 1, alignItems: "flex-start", gap: spacing.xs },
-  personName: { ...groupFont.faint, color: colors.primaryDark, fontWeight: "700", backgroundColor: colors.primaryTintBorder,
-    alignSelf: "flex-start", borderRadius: radius.pill, paddingHorizontal: spacing.md, paddingVertical: spacing.xs, overflow: "hidden" },
+  personName: { ...groupFont.captionLabel, color: colors.primaryDark, backgroundColor: colors.primaryTintBorder,
+    alignSelf: "flex-start", borderRadius: radius.sm, paddingHorizontal: spacing.sm, paddingVertical: 2, overflow: "hidden" },
   inviteField: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 44, paddingHorizontal: spacing.md, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md },
   inviteInput: { ...groupFont.body, flex: 1, minHeight: 42, paddingVertical: spacing.xs },
   inviteList: { flexGrow: 0 },
   inviteContent: { gap: spacing.lg, paddingVertical: spacing.xs },
   pager: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.xl, paddingVertical: spacing.sm },
   action: { borderRadius: radius.pill },
-  calendar: { backgroundColor: colors.successTint, overflow: "hidden" },
+  calendar: { overflow: "hidden" },
   calendarHeader: { backgroundColor: colors.bg, marginTop: -spacing.lg, marginHorizontal: -spacing.lg, paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
   calendarRow: { flexDirection: "row", alignItems: "center" },
   weekdays: { marginTop: spacing.md, marginBottom: spacing.sm },
   calendarCell: { flex: 1, alignItems: "center", textAlign: "center" },
   day: { width: spacing.xxl + spacing.sm, maxWidth: "100%", height: spacing.xxl + spacing.sm, alignItems: "center", justifyContent: "center" },
   place: { flexDirection: "row", alignItems: "stretch", overflow: "hidden", gap: 0, padding: 0 },
-  placeThumbnail: { width: "30%", minHeight: 96, backgroundColor: colors.primaryTintBorder, alignItems: "center", justifyContent: "center" },
+  placeThumbnail: { width: "30%", minHeight: 96, backgroundColor: colors.primaryTint, alignItems: "center", justifyContent: "center" },
   placeInfo: { flex: 1, justifyContent: "center", padding: spacing.md, gap: spacing.xs },
   favorite: { color: colors.primary },
 });

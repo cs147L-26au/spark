@@ -44,7 +44,7 @@ export default function MyGroups() {
 
   function groupCard(group: { id: string; name: string; memberIds: string[] }, actions?: React.ReactNode) {
     const open = () => router.push({ pathname: "/groups/calendar/[id]", params: { id: group.id } });
-    return <View key={group.id} style={[ui.card, actions ? styles.invitedCard : styles.confirmedCard]}>
+    return <View key={group.id} style={[ui.card, actions ? styles.invitedCard : ui.blueSurface]}>
       {!actions && <Pressable accessibilityRole="button" accessibilityLabel={`Open ${group.name}`} onPress={open} style={StyleSheet.absoluteFill} />}
       <View style={[styles.group, actions ? styles.invitedHeader : undefined]} pointerEvents={actions ? "auto" : "box-none"}>
         <View style={styles.thumbnail} pointerEvents={actions ? "auto" : "box-none"}>
@@ -102,8 +102,7 @@ export default function MyGroups() {
 }
 
 const styles = StyleSheet.create({
-  heading: { marginBottom: spacing.md },
-  confirmedCard: { backgroundColor: colors.primaryTint },
+  heading: { marginBottom: spacing.xl },
   invitedCard: { overflow: "hidden", padding: 0, gap: 0 },
   invitedHeader: { padding: spacing.lg },
   group: { flexDirection: "row", alignItems: "center", gap: spacing.lg },

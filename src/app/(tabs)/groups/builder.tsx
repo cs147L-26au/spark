@@ -10,16 +10,16 @@ import { colors, radius, spacing } from "../../../theme";
 import { groupFont, CalendarGrid, dateFromKey, FriendRow, GroupMembers, GroupsScreen, GroupsTitle, InviteDialog, InviteFriendButton, Panel, Pill, PrimaryAction, TextDialog, ui, useGroups } from "./_layout";
 
 const times: [TimeOfDay, string, string][] = [
-  ["Morning", "☼", colors.tagYellowText],
+  ["Morning", "☼", colors.primary],
   ["Afternoon", "☁", colors.primaryDark],
   ["Night", "☾", colors.primaryDark],
 ];
 const moods: [Mood, string, string][] = [
   ["Work", "reading", colors.primaryDark],
   ["Creative", "sparkle", colors.primaryDark],
-  ["Exercise", "hiking", colors.tagGreenText],
-  ["Meal", "cooking", colors.tagYellowText],
-  ["Party", "dance", colors.tagYellowText],
+  ["Exercise", "hiking", colors.primary],
+  ["Meal", "cooking", colors.tagBlueText],
+  ["Party", "dance", colors.primary],
   ["Other", "⋯", colors.primaryDark],
 ];
 
@@ -90,9 +90,9 @@ export default function PlanBuilder() {
       {isGroupCalendar ? <Pressable accessibilityRole="button" accessibilityLabel={inviteGroupLabel}
         accessibilityState={{ selected: inviteGroup, disabled: groupInvitees.length === 0 }}
         disabled={groupInvitees.length === 0} onPress={() => setInviteGroup((selected) => !selected)}
-        style={({ pressed }) => [ui.card, ui.row, ui.darkPill, pressed && ui.invertedInvite, inviteGroup && ui.addedInvite, groupInvitees.length === 0 && ui.disabled]}>
+        style={({ pressed }) => [ui.card, ui.row, ui.darkPill, pressed && ui.invertedInvite, inviteGroup && ui.selected, groupInvitees.length === 0 && ui.disabled]}>
         {({ pressed }) => <>
-          <Text style={[groupFont.label, ui.flex, pressed ? ui.darkText : ui.onPrimary, inviteGroup && ui.inviteGreenText]}>{inviteGroupLabel}</Text>
+          <Text style={[groupFont.label, ui.flex, pressed || inviteGroup ? ui.darkText : ui.onPrimary]}>{inviteGroupLabel}</Text>
           <View style={styles.inviteMembers}><GroupMembers memberIds={group.memberIds} friends={friends} /></View>
         </>}
       </Pressable> : <View style={ui.row}>

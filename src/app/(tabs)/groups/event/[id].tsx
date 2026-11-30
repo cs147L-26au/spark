@@ -85,7 +85,7 @@ export default function PlanEvent() {
     {draft && canEdit && <Panel close={() => setDraft(undefined)} field={draft.kind === "notes" ?
       <TextInput accessibilityLabel="Notes" autoFocus value={draft.notes}
         onChangeText={(notes) => setDraft({ kind: "notes", notes })} multiline
-        style={[styles.input, styles.notes, ui.mintSurface]} /> : undefined
+        style={[styles.input, styles.notes, ui.neutralSurface]} /> : undefined
     }>
       {draft.kind === "summary" && <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.summaryFields}>
         <TextInput accessibilityLabel="Plan name" value={draft.title} onChangeText={(title) => editSummary({ title })} style={styles.input} />
@@ -136,7 +136,7 @@ export default function PlanEvent() {
         returnToCalendar();
       }} />}
     </View>
-    <View style={[ui.card, ui.mintSurface, canEdit && ui.editableContent]}>
+    <View style={[ui.card, ui.neutralSurface, canEdit && ui.editableContent]}>
       <Text style={groupFont.label}>My notes</Text>
       {canEdit && <View style={ui.cornerEdit}><EditButton label="Edit notes" onPress={() => setDraft({ kind: "notes", notes: plan.notes })} /></View>}
       <Text style={plan.notes ? groupFont.body : groupFont.muted}>{plan.notes || "No notes yet."}</Text>
