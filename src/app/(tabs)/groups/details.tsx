@@ -1,11 +1,10 @@
-﻿import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useRef, useState } from "react";
-import { Text, View } from "react-native";
-import { Tag } from "../../../components/Tag";
+import { StyleSheet, Text, View } from "react-native";
 import { MOOD_TYPES, type PlanInput } from "../../../data/plans";
 import { useApp } from "../../../state/AppStore";
-import { font } from "../../../theme";
-import { dateFromKey, GroupsScreen, Pager, PlaceTile, PrimaryAction, ui } from "./_layout";
+import { spacing } from "../../../theme";
+import { GroupTag, groupFont, dateFromKey, GroupsScreen, GroupsTitle, InviteeTag, Pager, PlaceTile, PrimaryAction, ui, useGroupPlans, useGroups } from "./_layout";
 
 const PAGE_SIZE = 3;
 
@@ -22,33 +21,48 @@ function readDraft(value?: string): PlanInput | undefined {
 }
 
 export default function PlanDetails() {
-  const { draft } = useLocalSearchParams<{ draft?: string }>();
+  const { draft, planId } = useLocalSearchParams<{ draft?: string; planId?: string }>();
   const router = useRouter();
-  const { groups, friends, generatePlan, isFavorite, addPlanToCalendar } = useApp();
-  const input = readDraft(draft);
-  const [suggestions] = useState(() => input ? generatePlan(input) : []);
+  const { friends, generatePlan, isFavorite, addPlanToCalendar } = useApp();
+  const { groups } = useGroups();
+  const { plans, updatePlanDetails } = useGroupPlans();
+  const plan = plans.find(({ id }) => id === planId);
+  const input = planId ? (plan?.invitePending ? undefined : plan) : readDraft(draft);
+  const [suggestions] = useState(() => {
+    if (!input) return [];
+    const matches = generatePlan(input);
+    return plan ? [plan.place, ...matches.filter(({ id }) => id !== plan.placeId)] : matches;
+  });
   const [page, setPage] = useState(0);
-  const [selectedId, setSelected] = useState<string>();
+  const [selectedId, setSelected] = useState(plan?.location ? undefined : plan?.placeId);
   const saved = useRef(false);
   const selected = suggestions.find(({ id }) => id === selectedId);
   const count = Math.ceil(suggestions.length / PAGE_SIZE);
 
   if (!input || !groups.some(({ id }) => id === input.groupId)) {
-    return <GroupsScreen back="Plan Details"><Text style={font.body}>Plan details unavailable.</Text></GroupsScreen>;
+    return <GroupsScreen back="Plan Details"><Text style={groupFont.body}>Plan details unavailable.</Text></GroupsScreen>;
   }
 
-  return <GroupsScreen back="Plan Details" footer={selected && <PrimaryAction label="Add to calendar" onPress={() => {
+  return <GroupsScreen back="Plan Details" footer={selected && <View style={styles.footer}>
+    <PrimaryAction label={plan ? "Confirm changes?" : "Add to group"} onPress={() => {
     if (saved.current) return;
     saved.current = true;
+    if (plan) {
+      updatePlanDetails(plan.id, { place: selected, placeId: selected.id, location: undefined });
+      router.back();
+      return;
+    }
     const id = addPlanToCalendar(input, selected);
     router.replace({ pathname: "/groups/event/[id]", params: { id, added: "1" } });
-  }} />}>
-    <Text accessibilityRole="header" style={font.h2}>Let's make some plans!</Text>
-    <View style={ui.card}>
-      <Text style={font.title}>{dateFromKey(input.date).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}</Text>
-      <View style={[ui.row, ui.wrap]}><Tag label={input.mood} /><Tag label={input.joining} /></View>
+    }} />
+    {plan && <Text style={styles.confirmHint}>Other attendees will be notified.</Text>}
+  </View>}>
+    <GroupsTitle>{plan ? "Choose a location" : "Let's make some plans!"}</GroupsTitle>
+    <View style={[ui.card, ui.blueSurface]}>
+      <Text style={groupFont.subtitle}>{dateFromKey(input.date).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}</Text>
+      <View style={[ui.row, ui.wrap]}><GroupTag label={input.mood} /><GroupTag label={input.joining} /></View>
       {input.attendeeIds.length > 0 && <View style={[ui.row, ui.wrap]}>
-        {friends.filter(({ id }) => input.attendeeIds.includes(id)).map(({ id, name }) => <Tag key={id} label={`✓ ${name}`} tone="green" />)}
+        {friends.filter(({ id }) => input.attendeeIds.includes(id)).map((friend) => <InviteeTag key={friend.id} friend={friend} />)}
       </View>}
     </View>
     {suggestions.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map((space) => (
@@ -56,6 +70,11 @@ export default function PlanDetails() {
         favorite={isFavorite(space.id)} onPress={() => setSelected(space.id)} />
     ))}
     {count > 1 && <Pager page={page} count={count} onChange={setPage} />}
-    {!count && <Text style={font.caption}>No places match this plan.</Text>}
+    {!count && <Text style={groupFont.muted}>No places match this plan.</Text>}
   </GroupsScreen>;
 }
+
+const styles = StyleSheet.create({
+  footer: { gap: spacing.sm },
+  confirmHint: { ...groupFont.faint, textAlign: "center" },
+});

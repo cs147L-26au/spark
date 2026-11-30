@@ -12,6 +12,7 @@ export const MOOD_TYPES = {
 } satisfies Record<string, string[]>;
 export type Mood = keyof typeof MOOD_TYPES;
 export type TimeOfDay = "Morning" | "Afternoon" | "Night";
+export type AttendeeResponse = "invited" | "accepted" | "rejected";
 export type Group = { id: string; name: string; memberIds: string[]; calendarId: string };
 
 export type PlanInput = {
@@ -30,20 +31,40 @@ export type Plan = PlanInput & {
   time: string;
   placeId: string;
   place: Space;
+  location?: string;
   notes: string;
+  invitePending?: boolean;
+  attendeeResponses?: Partial<Record<string, AttendeeResponse>>;
 };
 
+export type PlanDetails = Pick<Plan, "title" | "date" | "time" | "location" | "notes" | "place" | "placeId">;
+
 export const GROUPS: Group[] = [
-  { id: SOLO_GROUP, name: "My Solo Calendar", memberIds: [SELF], calendarId: SOLO_GROUP },
+  { id: SOLO_GROUP, name: "My Solo Group", memberIds: [SELF], calendarId: SOLO_GROUP },
   { id: "rebecca", name: "Katherine + Rebecca", memberIds: [SELF, FRIENDS[0].id], calendarId: "rebecca" },
   { id: "cs147", name: "CS 147 Group", memberIds: [SELF, ...FRIENDS.map(({ id }) => id)], calendarId: "cs147" },
 ];
 
+export const GROUP_INVITES = [
+  { id: "weekend-walks", name: "Weekend Walks", inviterId: FRIENDS[0].id, memberIds: [FRIENDS[0].id, FRIENDS[1].id] },
+  { id: "study-circle", name: "Study Circle", inviterId: FRIENDS[2].id, memberIds: [FRIENDS[1].id, FRIENDS[2].id] },
+];
+
+export const GROUP_INVITE_RESPONSES: Record<string, Record<string, "invited" | "declined">> = {
+  rebecca: { [FRIENDS[2].id]: "declined" },
+};
+
 export const SEED_PLANS: Plan[] = [
+  {
+    id: "coffee-invite", groupId: SOLO_GROUP, date: DEMO_DATE, title: "Coffee with Rebecca",
+    timeOfDay: "Afternoon", time: "2:00 PM", mood: "Meal", joining: "Group",
+    attendeeIds: [FRIENDS[0].id], placeId: SPACES[0].id, place: SPACES[0], notes: "", invitePending: true,
+  },
   {
     id: "volleyball", groupId: SOLO_GROUP, date: DEMO_DATE, title: "Volleyball Practice",
     timeOfDay: "Morning", time: "10:00 AM", mood: "Exercise", joining: "Group",
-    attendeeIds: [FRIENDS[0].id], placeId: SPACES[2].id, place: SPACES[2], notes: "",
+    attendeeIds: FRIENDS.map(({ id }) => id), placeId: SPACES[2].id, place: SPACES[2], notes: "",
+    attendeeResponses: { [FRIENDS[0].id]: "accepted", [FRIENDS[2].id]: "rejected" },
   },
   {
     id: "study", groupId: SOLO_GROUP, date: DEMO_DATE, title: "Study",

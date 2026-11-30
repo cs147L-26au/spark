@@ -1,55 +1,187 @@
-﻿import { useLocalSearchParams, useRouter } from "expo-router";
-import { useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useRef, useState, type ComponentRef } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SparkMark } from "../../../../components/Logo";
-import { Tag } from "../../../../components/Tag";
+import type { AttendeeResponse } from "../../../../data/plans";
 import { useApp } from "../../../../state/AppStore";
-import { colors, font, spacing } from "../../../../theme";
-import { dateFromKey, GroupsScreen, InviteDialog, PlaceTile, ui } from "../_layout";
+import { colors, radius, spacing } from "../../../../theme";
+import { groupFont, CalendarGrid, dateFromKey, EditButton, GroupsScreen, GroupsTitle, InviteDialog, InviteeTag, InviteFriendButton, InviteStatus, Panel, Pill, PlaceTile, PlanInviteActions, PrimaryAction, ui, useGroupPlans, useGroups } from "../_layout";
+
+type PlanDraft = { kind: "summary"; title: string; date: string; time: string } | { kind: "notes"; notes: string };
+
+const responseLabels: Record<AttendeeResponse, string> = {
+  invited: "Invited!",
+  accepted: "I'm attending 🙂",
+  rejected: "I'm unavailable 🙁",
+};
+
+const wheelRowHeight = 44;
+const hours = Array.from({ length: 12 }, (_, index) => String(index + 1));
+const minutes = Array.from({ length: 60 }, (_, index) => String(index).padStart(2, "0"));
+const periods = ["AM", "PM"];
+
+function timeParts(value: string) {
+  const match = /^(1[0-2]|0?[1-9]):([0-5]\d)\s*(AM|PM)$/i.exec(value.trim());
+  return match ? { hour: String(Number(match[1])), minute: match[2], period: match[3].toUpperCase() }
+    : { hour: "12", minute: "00", period: "AM" };
+}
+
+function TimeWheel({ label, options, selected, choose }: {
+  label: string; options: string[]; selected: string; choose: (value: string) => void;
+}) {
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const initialOffset = useRef({ x: 0, y: options.indexOf(selected) * wheelRowHeight });
+
+  return <ScrollView ref={scroll} accessibilityLabel={label} style={styles.wheel}
+    contentContainerStyle={styles.wheelContent} contentOffset={initialOffset.current}
+    nestedScrollEnabled snapToInterval={wheelRowHeight} decelerationRate="fast" showsVerticalScrollIndicator={false}
+    scrollEventThrottle={16} onScroll={({ nativeEvent }) => {
+      const index = Math.max(0, Math.min(options.length - 1, Math.round(nativeEvent.contentOffset.y / wheelRowHeight)));
+      if (options[index] !== selected) choose(options[index]);
+    }}>
+    {options.map((option, index) => <Pressable key={option} accessibilityRole="button"
+      accessibilityLabel={`${label}: ${option}`} accessibilityState={{ selected: option === selected }}
+      onPress={() => {
+        scroll.current?.scrollTo({ y: index * wheelRowHeight, animated: false });
+        choose(option);
+      }} style={[styles.wheelItem, option === selected && ui.selected]}>
+      <Text style={option === selected ? [groupFont.captionLabel, ui.darkText] : groupFont.muted}>{option}</Text>
+    </Pressable>)}
+  </ScrollView>;
+}
 
 export default function PlanEvent() {
   const { id, added } = useLocalSearchParams<{ id: string; added?: string }>();
   const router = useRouter();
-  const { plans, groups, friends, inviteToPlan, updatePlanNotes } = useApp();
+  const { friends, inviteToPlan } = useApp();
+  const { groups } = useGroups();
+  const { plans, updatePlanDetails, acceptPlanInvite, removePlan } = useGroupPlans();
   const [inviting, setInviting] = useState(false);
+  const [confirmingRemoval, setConfirmingRemoval] = useState(false);
+  const [draft, setDraft] = useState<PlanDraft>();
   const plan = plans.find((entry) => entry.id === id);
   const group = groups.find((entry) => entry.id === plan?.groupId);
-  if (!plan || !group) return <GroupsScreen back="My Groups"><Text style={font.body}>Plan unavailable.</Text></GroupsScreen>;
+  if (!plan || !group) return <GroupsScreen back="My Groups"><Text style={groupFont.body}>Plan unavailable.</Text></GroupsScreen>;
 
-  return <GroupsScreen back={group.name} onBack={added ? () => router.dismissTo({
+  const location = plan.location ?? plan.place.name;
+  const attendees = friends.filter((friend) => plan.attendeeIds.includes(friend.id));
+  const editLocation = () => router.push({ pathname: "/groups/details", params: { planId: id } });
+  const canEdit = !plan.invitePending;
+  const valid = draft && (draft.kind === "notes" || !!draft.title.trim());
+  const editSummary = (changes: Partial<Pick<Extract<PlanDraft, { kind: "summary" }>, "title" | "date">>) => {
+    setDraft((current) => current?.kind === "summary" ? { ...current, ...changes } : current);
+  };
+  const updateTime = (part: keyof ReturnType<typeof timeParts>, value: string) => setDraft((current) => {
+    if (current?.kind !== "summary") return current;
+    const next = { ...timeParts(current.time), [part]: value };
+    return { ...current, time: `${next.hour}:${next.minute} ${next.period}` };
+  });
+  const time = timeParts(draft?.kind === "summary" ? draft.time : plan.time);
+  const returnToCalendar = () => router.dismissTo({
     pathname: "/groups/calendar/[id]", params: { id: group.id, date: plan.date },
-  }) : undefined}>
-    <Text accessibilityRole="header" style={font.h2}>{dateFromKey(plan.date).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}</Text>
-    <View style={ui.card}><Text style={font.h2}>{plan.title}</Text><Text style={font.body}>{plan.time}</Text></View>
-    <PlaceTile space={plan.place} detail />
-    <View style={ui.card}>
-      <Text style={font.label}>Who's joining?</Text>
-      <View style={[ui.row, ui.wrap]}>
-        {friends.filter(({ id: friendId }) => plan.attendeeIds.includes(friendId)).map(({ id: friendId, name }) => (
-          <Tag key={friendId} label={`✓ ${name}`} tone="green" />
-        ))}
-        {plan.attendeeIds.length > 0 && <Tag label="Invited!" />}
-        {plan.joining === "Solo" && <Tag label="Solo" />}
+  });
+
+  return <GroupsScreen back={group.name} onBack={added ? returnToCalendar : undefined}>
+    {draft && canEdit && <Panel close={() => setDraft(undefined)} field={draft.kind === "notes" ?
+      <TextInput accessibilityLabel="Notes" autoFocus value={draft.notes}
+        onChangeText={(notes) => setDraft({ kind: "notes", notes })} multiline
+        style={[styles.input, styles.notes, ui.mintSurface]} /> : undefined
+    }>
+      {draft.kind === "summary" && <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.summaryFields}>
+        <TextInput accessibilityLabel="Plan name" value={draft.title} onChangeText={(title) => editSummary({ title })} style={styles.input} />
+        <CalendarGrid selected={draft.date} choose={(date) => editSummary({ date })} />
+        <View style={[ui.card, ui.row, styles.timePicker]}>
+          <TimeWheel label="Hour" options={hours} selected={time.hour} choose={(value) => updateTime("hour", value)} />
+          <Text style={groupFont.label}>:</Text>
+          <TimeWheel label="Minute" options={minutes} selected={time.minute} choose={(value) => updateTime("minute", value)} />
+          <TimeWheel label="AM or PM" options={periods} selected={time.period} choose={(value) => updateTime("period", value)} />
+        </View>
+      </ScrollView>}
+      <PrimaryAction label="Confirm changes?"
+        disabled={!valid}
+        onPress={() => {
+          if (!valid) return;
+          updatePlanDetails(id, draft.kind === "notes" ? { notes: draft.notes } : {
+            title: draft.title.trim(), date: draft.date, time: draft.time,
+          });
+          setDraft(undefined);
+        }} />
+      <Text style={styles.confirmHint}>Other attendees will be notified.</Text>
+    </Panel>}
+    <GroupsTitle>Plan Details</GroupsTitle>
+    <View style={[ui.card, ui.blueSurface, canEdit && ui.editableContent]}>
+      <View style={styles.summaryFields}>
+        <Text style={groupFont.section}>{plan.title}</Text>
+        <Text style={groupFont.muted}>{dateFromKey(plan.date).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })} · {plan.time}</Text>
       </View>
-      <Pressable accessibilityRole="button" onPress={() => setInviting(true)} style={[ui.card, ui.row, styles.search]}>
-        <Text style={font.body}>⌕</Text><Text style={font.caption}>Invite a friend</Text>
-      </Pressable>
+      {canEdit && <View style={ui.cornerEdit}><EditButton label="Edit plan name, date, and time" onPress={() => setDraft({
+        kind: "summary", title: plan.title, date: plan.date, time: plan.time,
+      })} /></View>}
     </View>
-    <View style={ui.card}>
-      <Text style={font.label}>My notes</Text>
-      <TextInput accessibilityLabel="My notes" placeholder="Add a note about your plan..." placeholderTextColor={colors.textMuted}
-        multiline value={plan.notes} onChangeText={(notes) => updatePlanNotes(id, notes)} style={styles.notes} />
+    {plan.location ? <View style={[ui.card, canEdit && ui.editableContent]}>
+      <Text style={groupFont.body}>{location}</Text>
+      {canEdit && <View style={ui.cornerEdit}><EditButton label="Edit location" onPress={editLocation} /></View>}
+    </View> : <PlaceTile space={plan.place} detail onEdit={canEdit ? editLocation : undefined} />}
+    <View style={[ui.card, plan.invitePending && ui.planInviteCard]}>
+      <Text style={groupFont.label}>Who's joining?</Text>
+      {attendees.map((friend, index) => (
+        <View key={friend.id} style={[styles.attendeeRow, index > 0 && styles.attendeeDivider]}>
+          <View style={styles.detailValue}><InviteeTag friend={friend} /></View>
+          <InviteStatus label={responseLabels[plan.attendeeResponses?.[friend.id] ?? "invited"]} />
+        </View>
+      ))}
+      {canEdit && <InviteFriendButton onPress={() => setInviting(true)} />}
+      {plan.invitePending && <PlanInviteActions accept={() => acceptPlanInvite(id)} decline={() => {
+        removePlan(id);
+        returnToCalendar();
+      }} />}
     </View>
-    {added && <View style={styles.confirmation}>
-      <Text accessibilityLiveRegion="polite" style={font.label}>Plan added to calendar!</Text>
-      <SparkMark size={84} />
+    <View style={[ui.card, ui.mintSurface, canEdit && ui.editableContent]}>
+      <Text style={groupFont.label}>My notes</Text>
+      {canEdit && <View style={ui.cornerEdit}><EditButton label="Edit notes" onPress={() => setDraft({ kind: "notes", notes: plan.notes })} /></View>}
+      <Text style={plan.notes ? groupFont.body : groupFont.muted}>{plan.notes || "No notes yet."}</Text>
+    </View>
+    {canEdit && <View style={styles.removeAction}>
+      <View style={styles.removeSparks} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <SparkMark size={128} />
+        <View style={styles.upperLeftSpark}><SparkMark size={32} /></View>
+        <View style={styles.upperRightSpark}><SparkMark size={40} /></View>
+        <View style={styles.lowerLeftSpark}><SparkMark size={40} /></View>
+        <View style={styles.lowerRightSpark}><SparkMark size={32} /></View>
+      </View>
+      <Pill label="Remove Plan" dark onPress={() => setConfirmingRemoval(true)} />
     </View>}
-    {inviting && <InviteDialog selected={plan.attendeeIds} invite={(friendId) => inviteToPlan(id, friendId)} close={() => setInviting(false)} />}
+    {canEdit && confirmingRemoval && <Panel close={() => setConfirmingRemoval(false)}>
+      <PrimaryAction label="Remove Plan" onPress={() => {
+        setConfirmingRemoval(false);
+        removePlan(id);
+        returnToCalendar();
+      }} />
+      <Text style={styles.confirmHint}>Would you like to remove this plan?</Text>
+    </Panel>}
+    {canEdit && inviting && <InviteDialog selected={plan.attendeeIds}
+      statusFor={(friendId) => plan.attendeeIds.includes(friendId) ? responseLabels[plan.attendeeResponses?.[friendId] ?? "invited"] : undefined}
+      invite={(friendId) => inviteToPlan(id, friendId)} close={() => setInviting(false)} />}
   </GroupsScreen>;
 }
 
 const styles = StyleSheet.create({
-  search: { padding: spacing.sm },
-  notes: { ...font.body, minHeight: spacing.xxl, textAlignVertical: "top", padding: 0 },
-  confirmation: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  summaryFields: { gap: spacing.sm },
+  timePicker: { padding: spacing.sm },
+  input: { ...groupFont.body, minHeight: 48, padding: spacing.md, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md },
+  notes: { minHeight: 88, textAlignVertical: "top" },
+  wheel: { flex: 1, height: wheelRowHeight * 3 },
+  wheelContent: { paddingVertical: wheelRowHeight },
+  wheelItem: { height: wheelRowHeight, alignItems: "center", justifyContent: "center", borderRadius: radius.md,
+    borderWidth: 1, borderColor: "transparent" },
+  detailValue: { flexShrink: 1 },
+  confirmHint: { ...groupFont.faint, color: colors.textMuted, textAlign: "center" },
+  attendeeRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
+  attendeeDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: spacing.sm },
+  removeAction: { alignItems: "center", gap: spacing.md, paddingVertical: spacing.lg },
+  removeSparks: { width: 224, maxWidth: "100%", position: "relative", alignItems: "center" },
+  upperLeftSpark: { position: "absolute", top: spacing.sm, left: spacing.lg },
+  upperRightSpark: { position: "absolute", top: 0, right: spacing.md },
+  lowerLeftSpark: { position: "absolute", bottom: spacing.sm, left: 0 },
+  lowerRightSpark: { position: "absolute", bottom: spacing.md, right: 0 },
 });
