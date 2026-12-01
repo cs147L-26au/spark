@@ -25,7 +25,7 @@ export default function FriendsScreen() {
             ))}
           </ListCard>
         ) : (
-          <Text style={styles.empty}>No friends yet. Invite people from a calendar.</Text>
+          <Text style={styles.empty}>No friends yet. Invite people from My Groups.</Text>
         )}
       </ScrollView>
     </SafeAreaView>

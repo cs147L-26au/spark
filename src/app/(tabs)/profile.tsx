@@ -7,6 +7,8 @@ import { colors, radius, spacing } from "../../theme";
 import { ListCard, ListRow } from "../../components/ListRow";
 import { Icon, type IconName } from "../../components/Icon";
 import { ScreenBackground } from "../../components/ScreenBackground";
+import { useTabBarSpace } from "../../components/tabBarLayout";
+import { useTabBarScroll } from "../../components/TabBarVisibility";
 
 const PREFS = [
   { key: "environment", label: "Environment", options: ["Relaxed", "Balanced", "Energetic"] },
@@ -24,6 +26,8 @@ const MORE: { icon: IconName; label: string; href: Href }[] = [
 ];
 
 export default function ProfileScreen() {
+  const tabBarSpace = useTabBarSpace();
+  const onTabScroll = useTabBarScroll();
   const router = useRouter();
   const { onboarding } = useApp();
   const { name, username, city, interests, photoUri, preferences } = onboarding;
@@ -37,7 +41,9 @@ export default function ProfileScreen() {
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <ScreenBackground />
       <ScrollView
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, { paddingBottom: tabBarSpace }]}
+        onScroll={onTabScroll}
+        scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.topRow}>

@@ -8,11 +8,15 @@ import { useApp } from "../../state/AppStore";
 import { colors, radius, shadow, spacing } from "../../theme";
 import { Icon } from "../../components/Icon";
 import { ScreenBackground } from "../../components/ScreenBackground";
+import { useTabBarSpace } from "../../components/tabBarLayout";
+import { useTabBarScroll } from "../../components/TabBarVisibility";
 
 // Fallback center (Stanford area) when we have no location yet.
 const DEFAULT_CENTER = { lat: 37.4275, lng: -122.1697 };
 
 export default function DiscoverScreen() {
+  const tabBarSpace = useTabBarSpace();
+  const onTabScroll = useTabBarScroll();
   const router = useRouter();
   const { spaces, coords, isFavorite, toggleFavorite } = useApp();
   const [query, setQuery] = useState("");
@@ -128,7 +132,9 @@ export default function DiscoverScreen() {
       <FlatList
         data={results}
         keyExtractor={(s) => s.id}
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={[styles.listContent, { paddingBottom: tabBarSpace }]}
+        onScroll={onTabScroll}
+        scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
         renderItem={({ item }) => (
           <SpaceCard

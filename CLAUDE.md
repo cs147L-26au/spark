@@ -147,6 +147,13 @@ user = blue dot, places = spark pins).
 - **StyleSheet + tokens** co-located at the bottom of each screen; every value from `theme`.
 - **SafeAreaView** with explicit `edges` on every top-level screen.
 - **Typecheck green** (`npm run typecheck`) is the definition of "done" for a handoff.
+- **Copy: concise, casual, friendly.** Keep every sentence and instruction short. Split
+  long thoughts into two short sentences instead of chaining clauses with commas.
+  Aim for one idea per sentence. Casual shorthand like "vs." or "collab" is fine. Avoid
+  clipped UI abbreviations that read as jargon ("info", "prefs", "min", "hr", "mi"); write
+  "information", "preferences", "minutes", "hours", "miles". Contractions are encouraged.
+  Example: "Take a quick selfie. Only people you match with will see it."
+- **No emojis in new UI** unless asked. Use the Figma icon set (`components/Icon.tsx`).
 
 ---
 

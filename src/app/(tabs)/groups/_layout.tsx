@@ -11,6 +11,8 @@ import type { Space } from "../../../data/spaces";
 import { useApp } from "../../../state/AppStore";
 import { colors, font, radius, spacing } from "../../../theme";
 import { ScreenBackground } from "../../../components/ScreenBackground";
+import { useTabBarSpace } from "../../../components/tabBarLayout";
+import { useTabBarScroll } from "../../../components/TabBarVisibility";
 
 const groupAccents = {
   skyTint: "#ECF8FF",
@@ -255,12 +257,15 @@ export function GroupsTitle({ children, action }: { children: ReactNode; action?
 export function GroupsScreen({ back, home, onBack, footer, children }: {
   back?: string; home?: boolean; onBack?: () => void; footer?: ReactNode; children: ReactNode;
 }) {
-  return <SafeAreaView edges={["top", "bottom", "left", "right"]} style={ui.screen}>
+  const tabBarSpace = useTabBarSpace();
+  const onTabScroll = useTabBarScroll();
+  return <SafeAreaView edges={["top", "left", "right"]} style={ui.screen}>
     <ScreenBackground />
     <GroupsHeader back={back} home={home} onBack={onBack} />
     <KeyboardAvoidingView style={ui.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={ui.content}>{children}</ScrollView>
-      {footer && <View style={ui.footer}>{footer}</View>}
+      <ScrollView keyboardShouldPersistTaps="handled" onScroll={onTabScroll} scrollEventThrottle={16}
+        contentContainerStyle={[ui.content, !footer && { paddingBottom: tabBarSpace }]}>{children}</ScrollView>
+      {footer && <View style={[ui.footer, { paddingBottom: tabBarSpace }]}>{footer}</View>}
     </KeyboardAvoidingView>
   </SafeAreaView>;
 }

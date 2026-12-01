@@ -16,8 +16,12 @@ import { Toast } from "../../components/Toast";
 import { useApp } from "../../state/AppStore";
 import { colors, radius, spacing } from "../../theme";
 import { ScreenBackground } from "../../components/ScreenBackground";
+import { useTabBarSpace } from "../../components/tabBarLayout";
+import { useTabBarScroll } from "../../components/TabBarVisibility";
 
 export default function HomeScreen() {
+  const tabBarSpace = useTabBarSpace();
+  const onTabScroll = useTabBarScroll();
   const router = useRouter();
   const {
     onboarding,
@@ -58,15 +62,18 @@ export default function HomeScreen() {
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <ScreenBackground />
       <Toast
-        message="Saved! Find it in your Favorites tab."
+        message="Saved to your favorites!"
         visible={toast}
         onHide={() => setToast(false)}
+        bottomOffset={tabBarSpace}
       />
 
       <FlatList
         data={shown}
         keyExtractor={(s) => s.id}
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={[styles.listContent, { paddingBottom: tabBarSpace }]}
+        onScroll={onTabScroll}
+        scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl

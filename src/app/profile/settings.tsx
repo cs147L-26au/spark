@@ -23,7 +23,7 @@ export default function SettingsScreen() {
   const confirmDelete = () =>
     Alert.alert(
       "Delete account?",
-      "This permanently removes your profile, favorites, check-ins, and plans. This can't be undone.",
+      "This deletes your profile, favorites, and plans. You can't undo this.",
       [
         { text: "Cancel", style: "cancel" },
         {

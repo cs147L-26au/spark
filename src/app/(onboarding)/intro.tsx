@@ -25,25 +25,25 @@ const SLIDES: Slide[] = [
     key: "find",
     visual: "connect",
     title: "Find your people",
-    body: "Meet people who are into the same things you are.",
+    body: "Meet people who share your interests.",
   },
   {
     key: "where",
     visual: "place",
     title: "Right where you are",
-    body: "At the cafes, libraries, and parks around you — real third spaces.",
+    body: "Cafes, libraries, and parks near you.",
   },
   {
     key: "checkin",
     visual: "checkin",
     title: "Check in, say hi",
-    body: "See who's around, spark someone, and meet up — all in person.",
+    body: "See who's around and say hi in person.",
   },
   {
     key: "plan",
     visual: "plan",
     title: "Make plans together",
-    body: "Start a group, pick a vibe, and keep every plan on a shared calendar.",
+    body: "Start a group and plan things together.",
   },
 ];
 

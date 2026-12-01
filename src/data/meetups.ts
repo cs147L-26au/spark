@@ -19,7 +19,7 @@ export type MeetupRecord = {
 const IDEAS_BY_TYPE: Record<string, string[]> = {
   cafe: [
     "Give drink recommendations",
-    "Discuss hot versus cold drinks",
+    "Discuss hot vs. cold drinks",
     "Share favorite seasonal drinks",
     "Order each other a surprise drink",
   ],
@@ -39,7 +39,7 @@ const IDEAS_BY_TYPE: Record<string, string[]> = {
     "Show each other what you're working on",
     "Trade one tip from your craft",
     "Sketch each other in 2 minutes",
-    "Plan a small collaboration",
+    "Plan a mini collab",
   ],
 };
 

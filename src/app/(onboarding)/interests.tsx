@@ -28,7 +28,7 @@ export default function InterestsScreen() {
       step={2}
       total={5}
       title="Choose 3 or more interests"
-      subtitle="You'll be able to make edits later."
+      subtitle="You can change these later."
       primaryLabel={isEdit ? "Save" : "Continue"}
       onPrimary={() =>
         isEdit ? router.back() : router.push("/(onboarding)/preferences")

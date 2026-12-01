@@ -38,7 +38,7 @@ export default function MenuScreen() {
     </View>}
     {section === "help" && <View style={ui.card}>
       <Text style={groupFont.section}>Planning with Spark</Text>
-      <Text style={groupFont.body}>Open a group from My Groups, then tap New Plan. Pick an activity and who’s joining to see nearby spaces you can add to your group.</Text>
+      <Text style={groupFont.body}>Open a group and tap New Plan. Pick an activity to see spaces nearby.</Text>
     </View>}
   </GroupsScreen>;
 }

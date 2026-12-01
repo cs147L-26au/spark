@@ -8,15 +8,15 @@ import { ScreenBackground } from "../../components/ScreenBackground";
 const TOPICS = [
   {
     label: "Planning with Spark",
-    body: "Open a calendar from My Groups, then tap New Plan. Pick an activity and who's joining to see nearby spaces you can add to your calendar.",
+    body: "Open a group and tap New Plan. Pick an activity to see spaces nearby.",
   },
   {
     label: "Checking in",
-    body: "Open a space and tap Check in. We verify your location and a quick selfie, then show who else is there.",
+    body: "Open a space and tap Check in. After a quick selfie, you'll see who's there.",
   },
   {
     label: "Sparks",
-    body: "Spark someone who's checked in at the same space. If they spark you back, you can plan a meetup.",
+    body: "Spark someone at the same space. If they spark back, go say hi!",
   },
 ];
 
