@@ -5,7 +5,7 @@ import { EditableTitle } from "../../../../components/EditableTitle";
 import { SOLO_GROUP } from "../../../../data/friends";
 import { DEMO_DATE } from "../../../../data/plans";
 import { useApp } from "../../../../state/AppStore";
-import { colors, spacing } from "../../../../theme";
+import { colors, eventColors, spacing, type EventColor } from "../../../../theme";
 import { groupFont, CalendarGrid, dateFromKey, EditButton, GroupMembers, GroupsScreen, InviteDialog, InviteeTag, Pill, PlanInviteActions, ui, useGroupPlans, useGroups } from "../_layout";
 
 export default function CalendarScreen() {
@@ -36,6 +36,7 @@ export default function CalendarScreen() {
       placeholder="What's your group called?" emptyMessage="Your group needs a name. Type one to continue."
       style={[groupFont.title, ui.groupTitle]}
       edit={(start) => <EditButton label="Rename group" onPress={start} />} />
+    {!!group.description && <Text style={[groupFont.muted, styles.description]}>{group.description}</Text>}
     {isGroupCalendar && <View style={ui.row}>
       <View style={styles.members}><GroupMembers memberIds={group.memberIds} friends={friends} /></View>
       <Pill label="Add friends" trailingIcon="plus" onPress={() => setDialog("invite")} />
@@ -48,7 +49,8 @@ export default function CalendarScreen() {
       <Text style={[groupFont.body, styles.emptyMessage]}>No plans yet. Make a new plan to get started!</Text>
     </View>}
     {dayPlans.map((plan) => (
-      <View key={plan.id} style={[ui.card, plan.invitePending ? ui.planInviteCard : ui.blueSurface]}>
+      <View key={plan.id} style={[ui.card, plan.invitePending ? ui.planInviteCard : ui.blueSurface,
+        plan.color && plan.color in eventColors && { borderLeftWidth: spacing.xs, borderLeftColor: eventColors[plan.color as EventColor] }]}>
         <Pressable accessibilityRole="button" hitSlop={spacing.sm} style={styles.planDetails}
           onPress={() => router.push({ pathname: "/groups/event/[id]", params: { id: plan.id } })}>
           <Text style={groupFont.subtitle} numberOfLines={2} ellipsizeMode="tail">{plan.title}</Text>
@@ -70,6 +72,7 @@ export default function CalendarScreen() {
 
 const styles = StyleSheet.create({
   members: { flexShrink: 1 },
+  description: { marginTop: spacing.xs },
   calendarSpacing: { marginTop: spacing.xl },
   dayRow: { marginTop: spacing.xl },
   planDetails: { gap: spacing.sm },

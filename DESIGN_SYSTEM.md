@@ -47,6 +47,7 @@ Other color groups:
 | `dangerColors` | text `#D92D20`, tint `#FEF3F2` | Destructive actions, `FieldError`, badge dot |
 | `toggleColors` | offTrack `#F1F1F1`, offThumb `#B8B8B8`, onTrack `#FFFFFF`, on `#063ED4` | `Toggle` |
 | `checkinColors` | see theme file | Check-in flow only (`checkin/`) |
+| `eventColors` | royal, sky, mint, sunflower, coral, violet, graphite | Plan color picked in the builder. Shown as a 4 px left strip on calendar plan cards. Stored as the key in `Plan.color`. |
 
 **Screen background:** a radial gradient from white to `#BDE5FC` to `#7ACBF9` to
 `#95B1FF`. Every screen renders `<ScreenBackground />` as its first, lowest child.
@@ -101,7 +102,7 @@ Reuse these. Don't rebuild them in a screen.
 | `SpaceCard` | Place/event card: hero, name + heart, meta line, distance, optional blue highlight. |
 | `Tag` | Colored tag chip (blue/yellow/green). |
 | `InterestCard` | Onboarding interest tile. |
-| `ListRow` / `ListCard` | Settings-style rows inside a card (profile, settings). |
+| `ListRow` / `ListCard` | Settings-style rows inside a card (profile, settings, plan builder). Pass `style` to `ListCard` for a white card on the gradient. |
 | `ScreenHeader` | Back chevron + title for pushed screens. |
 | `ScreenBackground` | The radial gradient background. |
 | `OnboardingScaffold` | Back + progress + title + footer button. Use for any stepped flow. |
@@ -146,6 +147,9 @@ user-circle. Add new ones from Figma as `assets/icons/*.svg`, then regenerate
   own button layout. List `Cancel` first and the destructive action second.
 
 ### Buttons and hierarchy
+- **Primary `Button`:** the onboarding "Get started" style. 52 px tall, filled royal,
+  `radius.md`, 16 px / 700 white text. **Secondary `Button`:** a white fill with a
+  1.5 px `border` outline and ink text.
 - One filled primary action per area. Page-level creates such as "New Group" are
   `<Pill primary trailingIcon="plus" />`.
 - When an add/plus icon is inside a button with text, the text goes on the left and the
@@ -170,6 +174,9 @@ Every pending invite card, for a group or a plan, ends with `InviteActions`:
 - The placeholder is a **short, actionable question** in `colors.textMuted`. Examples:
   "Where to next?", "What's your group called?", "Who do you want to invite?", "What's
   your name?", "Which city are you in?". Never write "Enter your…".
+- **Default-name exception:** when a field has a sensible default, its placeholder
+  shows that default and saving it empty uses the default. Example: the new group name
+  placeholder is "{First name}'s new group" ("Jane's new group" when there's no name).
 - Rename names and headers **in place** with `EditableTitle`. Don't open a separate popup
   to edit one line of text.
 - A blocked submit, such as empty text and then keyboard "Done", shows a `FieldError`
@@ -189,6 +196,35 @@ Every pending invite card, for a group or a plan, ends with `InviteActions`:
 - An image placeholder is a gray (`colors.surface`) tile. It shows a plus when the user
   can upload, and the `image` icon when they can't.
 
+### Forms (calendar-style, e.g. "Let's make some plans!")
+- Follow Google Calendar and Outlook. First comes a title field ("What's the plan?").
+- Then come labeled sections. Each section title is `font.label`, with cards
+  (`ListCard`) of tappable rows below it.
+  - **When:** Date, Starts, Ends, Time zone, Repeat.
+  - **Where:** location, searched from `spaces`.
+  - **Event color**, **Description**, **Who's joining?**, and **Add to other calendars**
+    (toggles, a placeholder until syncing exists).
+- A tappable row opens a list popup (`OptionsPanel`). Tapping a choice picks it and
+  closes the popup, so no confirm button is needed. The selected choice is tinted
+  blue with a check.
+- The end time always stays after the start. Changing the start moves the end to an
+  hour later if needed.
+- **No sticky footers.** The form ends with one full-width primary `Button` ("Save") at
+  the bottom of the scroll content. A missing required field shows a `FieldError`
+  above it.
+- **Primary button** means the `Button` component's `primary` variant: the onboarding
+  "Get started" style. It's 52 px tall, filled royal, `radius.md`, with 16 px / 700
+  white text.
+
+### Create flows (e.g. New group)
+- Ask only for what's needed now. New group asks for a name, friends, and a
+  description. Plans and the calendar come later, on the group's own page.
+- Under the title, say "You can change all of this later."
+- Sections use a `font.label` heading, then white bordered fields (`radius.lg`).
+- End with a full-width primary `Button` whose label names the thing, like
+  "Save group".
+- Saving creates the item and replaces the create page with the item's page.
+
 ### Lists
 - Long lists scroll. Don't paginate them. My Groups is an example.
 - Horizontal card rows pad by `shadowSpace`.
@@ -207,13 +243,56 @@ Every pending invite card, for a group or a plan, ends with `InviteActions`:
   joined …". They're never for errors that need a fix.
 
 ### Tab bar
-- The bar floats as a white card: 64 px high, `radius 24`, 16 px from the screen edges,
-  and above the system nav bar (safe-area insets).
-- A light dark gradient rises from the bottom of the screen behind it.
-- It slides away when the user scrolls down and comes back on scroll up. The slide is
-  about 417 ms with ease-in-out.
-- The active tab shows a filled primary icon and label. Each tab is one icon + label
-  block.
+- **Tabs:** Home, My Groups, Discover, Profile. Favorites is a route but not a tab.
+- **Where it shows:** only on those four main pages. Any deeper page hides it, whether
+  it's pushed inside a tab (a group's calendar, the plan builder, plan details) or
+  opened on top (space detail, explore lists, profile sub-pages, check-in).
+  - `(tabs)/_layout.tsx` checks `useSegments()`.
+  - Detail screens pad their bottom by the safe-area inset plus `spacing.xl`, not
+    `useTabBarSpace()`.
+- **Look:**
+  - A white floating card, about 69 px high: 10 px top padding, 44 px items, 15 px
+    bottom padding.
+  - `radius 24`, 16 px from the screen edges, and above the system nav bar
+    (safe-area insets).
+  - No extra side inset inside the card.
+  - A light dark gradient rises from the bottom of the screen behind it.
+- **Motion:** it slides away when the user scrolls down and comes back on scroll up. The
+  slide is about 417 ms with ease-in-out. Use `useTabBarScroll()` only on the four main
+  pages.
+- **Active tab:** a filled primary icon and label. Each tab is one icon + label block.
+- **Badge:** an 8 px red dot (`dangerColors.text`, white ring) at the icon's top right.
+  It shows while there's something waiting, like a pending group invite on My Groups.
+
+### Headers and navigation
+- **Main tab pages:** the Spark logo is centered at the top. Home greets the user with
+  "Hi there, {name}" (placeholder "Jane").
+- **Detail pages:** a back chevron with the parent page's name (`ScreenHeader`, or
+  `GroupsHeader` with `back`).
+  - No hamburger menu and no profile icon. Those links live in the Profile "More"
+    section.
+- Page titles are `font.h1` in black. No mascot sits next to a title.
+
+### Home
+- Explore sections, each with a short title:
+  - "Picked for you"
+  - "Happening nearby"
+  - "On the rise"
+- Each section shows a horizontal row of 6 `SpaceCard`s, padded by `shadowSpace`.
+- A secondary `Button` sits under each row: "See more {section}". It opens
+  `explore/[section]`, a scrolling list of all 20 cards.
+- Below the sections: "All nearby spaces" with filter chips.
+
+### Brand graphics
+- `SparkMark` draws the mascots at 1.15× inside their box, to trim the PNGs' empty
+  edges.
+- The welcome-screen logo is 1.2× size.
+- Mascots are for onboarding and delight moments only.
+  - Not on page titles.
+  - Not in empty states.
+  - Not as image placeholders.
+- App icon, adaptive icon, and splash come from `assets/` (`app.json`). Never point
+  anything at the deprecated assets folder.
 
 ### Motion
 - Favorite heart: the icon swaps instantly. It springs to 1.12× over 90 ms, then settles.
@@ -238,6 +317,15 @@ Every pending invite card, for a group or a plan, ends with `InviteActions`:
 ## Changelog
 Add a line when you change the system: date, who, and what.
 
+- 2026-12-01: Added a New group create page (`groups/new.tsx`) with name, friends,
+  description, and "Save group". Added the Create flows pattern and the default-name
+  placeholder exception. Added `Group.description`.
+- 2026-12-01: The tab bar shows only on the four main pages and hides on every detail
+  page. Documented the bar's current padding (bottom 15, no side inset) and its badge
+  dot. Added the Headers and navigation, Home, and Brand graphics sections, and the
+  primary and secondary `Button` spec.
+- 2026-12-01: Rebuilt the plan builder as a calendar-style form (Forms pattern,
+  `eventColors`, the `ListCard` style prop). Removed the "Generate plan" sticky footer.
 - 2026-12-01: Created the file. Added the popup CTA rule (lower right, `PopupActions`),
   invite pattern, text field and `EditableTitle`/`FieldError`, text-only empty states,
   `shadowSpace`, day and price labels, and the tab bar spec.

@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
-import { View, Text, Pressable, StyleSheet } from "react-native";
+import { View, Text, Pressable, StyleSheet, type StyleProp, type ViewStyle } from "react-native";
 import { Icon, type IconName } from "./Icon";
 import { colors, radius, spacing } from "../theme";
 
 /** Bordered card that groups ListRows (dividers between rows). */
-export function ListCard({ children }: { children: ReactNode }) {
-  return <View style={styles.card}>{children}</View>;
+export function ListCard({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  return <View style={[styles.card, style]}>{children}</View>;
 }
 
 /**

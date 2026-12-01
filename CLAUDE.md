@@ -125,7 +125,9 @@ sky→mint (see `PlacesMap.tsx` / `logoAssets.ts`).
 **Design system → [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md).** It's the shared source
 of truth for every token, component, and UI pattern. All four roles read it before
 building UI, and **update it in the same change** whenever you add or change a token,
-component, or pattern. Add a line to its Changelog.
+component, or pattern. Add a line to its Changelog. If a request would **contradict** a
+documented pattern in a major way, ask the user before changing anything. Make
+consistent changes directly.
 
 Key rules (full detail in `DESIGN_SYSTEM.md`):
 - **Popups:** the confirming CTA is always in the **lower right corner**. Use
@@ -136,7 +138,10 @@ Key rules (full detail in `DESIGN_SYSTEM.md`):
 - **Names and headers:** 2 lines max with "...". The pencil goes right after the text.
 - **Invites:** use the shared `InviteActions` footer. Page-level creates are
   `<Pill primary />`.
+- **Tab bar:** only on the four main tab pages. It's hidden on every detail page.
 - **Empty states:** text only, no graphics.
+- **Forms:** calendar-style sections of `ListCard` rows, with no sticky footers. End with
+  a full-width primary `Button` (the onboarding "Get started" style).
 - **Cards:** "Today", "Tomorrow", or the full weekday, plus a `Space.price`. Pad scroll
   rows by `shadowSpace`.
 

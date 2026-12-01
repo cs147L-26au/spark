@@ -1,4 +1,4 @@
-import { Tabs } from "expo-router";
+import { Tabs, useSegments } from "expo-router";
 import { StyleSheet, Text, View, type ColorValue } from "react-native";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { colors, dangerColors, shadow } from "../../theme";
@@ -78,6 +78,10 @@ function FloatingBarBackground({ bottomOffset }: { bottomOffset: number }) {
 function TabsNavigator() {
   const bottomOffset = useTabBarBottomOffset();
   const { hidden, setVisible } = useTabBarVisibility();
+  // The bar shows only on the four main tab pages. Deeper pages pushed inside a
+  // tab (e.g. a group's calendar) hide it: segments are ["(tabs)", "<tab>", ...].
+  const segments = useSegments();
+  const onDetailPage = segments[0] === "(tabs)" && segments.length > 2;
 
   // The bar is a full-width transparent strip (gradient + card drawn by
   // tabBarBackground); padding lines the tab items up inside the card.
@@ -103,6 +107,7 @@ function TabsNavigator() {
           elevation: 0,
           shadowOpacity: 0,
           transform: [{ translateY }],
+          ...(onDetailPage ? { display: "none" as const } : null),
         },
         tabBarBackground: () => <FloatingBarBackground bottomOffset={bottomOffset} />,
         // Built-in label off: our TabItem draws icon + label together, centered

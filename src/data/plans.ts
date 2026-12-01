@@ -20,7 +20,7 @@ export const PLAN_MOOD_CHOICES: ReadonlyArray<readonly [Mood, string]> = [
   ["Meal", "🍽️"], ["Party", "🎉"], ["Other", "✨"],
 ];
 export type AttendeeResponse = "invited" | "accepted" | "rejected";
-export type Group = { id: string; name: string; memberIds: string[]; calendarId: string };
+export type Group = { id: string; name: string; memberIds: string[]; calendarId: string; description?: string };
 
 export type PlanInput = {
   groupId: string;
@@ -30,7 +30,49 @@ export type PlanInput = {
   joining: "Solo" | "Group";
   attendeeIds: string[];
   activity?: string;
+  /** Calendar-style fields from the plan builder. All optional so older plans still work. */
+  title?: string;
+  /** e.g. "10:00 AM" */
+  startTime?: string;
+  endTime?: string;
+  /** IANA zone, e.g. "America/Los_Angeles". */
+  timeZone?: string;
+  repeat?: PlanRepeat;
+  /** Key of `eventColors` in the theme. */
+  color?: string;
+  description?: string;
+  /** Placeholder: other calendars to sync to (no real sync yet). */
+  syncTo?: ExternalCalendar[];
 };
+
+export type PlanRepeat = "none" | "daily" | "weekly" | "monthly" | "yearly";
+export const REPEAT_OPTIONS: ReadonlyArray<readonly [PlanRepeat, string]> = [
+  ["none", "Does not repeat"], ["daily", "Every day"], ["weekly", "Every week"],
+  ["monthly", "Every month"], ["yearly", "Every year"],
+];
+
+export type ExternalCalendar = "google" | "outlook" | "apple";
+export const EXTERNAL_CALENDARS: ReadonlyArray<readonly [ExternalCalendar, string]> = [
+  ["google", "Google Calendar"], ["outlook", "Outlook"], ["apple", "Apple Calendar"],
+];
+
+export const TIME_ZONES: ReadonlyArray<readonly [string, string]> = [
+  ["America/Los_Angeles", "Pacific Time"], ["America/Denver", "Mountain Time"],
+  ["America/Chicago", "Central Time"], ["America/New_York", "Eastern Time"],
+  ["Pacific/Honolulu", "Hawaii Time"], ["Europe/London", "London"], ["Asia/Tokyo", "Tokyo"],
+];
+
+/** Every 15 minutes, "12:00 AM" to "11:45 PM". */
+export const TIME_OPTIONS: string[] = Array.from({ length: 96 }, (_, i) => {
+  const h = Math.floor(i / 4);
+  const m = (i % 4) * 15;
+  return `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+});
+
+function timeOfDayFor(time: string): TimeOfDay {
+  const i = TIME_OPTIONS.indexOf(time);
+  return i < 48 ? "Morning" : i < 68 ? "Afternoon" : "Night";
+}
 
 export type Plan = PlanInput & {
   id: string;
@@ -81,11 +123,14 @@ export const SEED_PLANS: Plan[] = [
 ];
 
 export function planSchedule(input: PlanInput) {
-  const timeOfDay = input.timeOfDay ?? (input.mood === "Meal" ? "Morning" : "Afternoon");
-  const time = { Morning: "8:30 AM", Afternoon: "2:00 PM", Night: "7:00 PM" }[timeOfDay];
-  const title = input.mood === "Meal"
+  const timeOfDay = input.timeOfDay ?? (input.startTime ? timeOfDayFor(input.startTime)
+    : input.mood === "Meal" ? "Morning" : "Afternoon");
+  const time = input.startTime
+    ? input.endTime ? `${input.startTime} – ${input.endTime}` : input.startTime
+    : { Morning: "8:30 AM", Afternoon: "2:00 PM", Night: "7:00 PM" }[timeOfDay];
+  const title = input.title?.trim() || (input.mood === "Meal"
     ? { Morning: "Breakfast", Afternoon: "Lunch", Night: "Dinner" }[timeOfDay]
-    : input.activity || input.mood;
+    : input.activity || input.mood);
   return { timeOfDay, time, title };
 }
 

@@ -2,7 +2,7 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon as AppIcon, type IconName } from "../../../components/Icon";
 import { SELF, type Friend } from "../../../data/friends";
 import { GROUP_INVITES, GROUP_INVITE_RESPONSES, type Group, type PlanDetails } from "../../../data/plans";
@@ -226,20 +226,25 @@ export function GroupsTitle({ children, action, edit }: { children: ReactNode; a
   </View>;
 }
 
-export function GroupsScreen({ back, onBack, footer, overlay, children }: {
+export function GroupsScreen({ back, home = false, onBack, footer, overlay, children }: {
   back?: string; home?: boolean; onBack?: () => void; footer?: ReactNode;
   /** Absolutely positioned extras (e.g. a Toast) drawn above the content. */
   overlay?: ReactNode; children: ReactNode;
 }) {
+  // Only the My Groups page (home) has the floating tab bar; detail pages just
+  // clear the device's bottom inset.
   const tabBarSpace = useTabBarSpace();
-  const onTabScroll = useTabBarScroll();
+  const { bottom } = useSafeAreaInsets();
+  const bottomSpace = home ? tabBarSpace : bottom + spacing.xl;
+  const tabScroll = useTabBarScroll();
+  const onTabScroll = home ? tabScroll : undefined;
   return <SafeAreaView edges={["top", "left", "right"]} style={ui.screen}>
     <ScreenBackground />
     <GroupsHeader back={back} onBack={onBack} />
     <KeyboardAvoidingView style={ui.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <ScrollView keyboardShouldPersistTaps="handled" onScroll={onTabScroll} scrollEventThrottle={16}
-        contentContainerStyle={[ui.content, !footer && { paddingBottom: tabBarSpace }]}>{children}</ScrollView>
-      {footer && <View style={[ui.footer, { paddingBottom: tabBarSpace }]}>{footer}</View>}
+        contentContainerStyle={[ui.content, !footer && { paddingBottom: bottomSpace }]}>{children}</ScrollView>
+      {footer && <View style={[ui.footer, { paddingBottom: bottomSpace }]}>{footer}</View>}
     </KeyboardAvoidingView>
     {overlay}
   </SafeAreaView>;

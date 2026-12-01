@@ -82,7 +82,8 @@ type AppContextValue = {
   groups: Group[];
   friends: Friend[];
   plans: Plan[];
-  createGroup: () => string;
+  /** Adds a group. Details are optional so a bare call still makes "New Group". */
+  createGroup: (details?: { name?: string; memberIds?: string[]; description?: string }) => string;
   renameGroup: (id: string, name: string) => void;
   inviteToGroup: (id: string, friendId: string) => void;
   generatePlan: (input: PlanInput) => Space[];
@@ -272,9 +273,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       groups,
       friends: FRIENDS,
       plans,
-      createGroup: () => {
+      createGroup: (details) => {
         const id = `group-${++nextGroup.current}`;
-        setGroups((current) => [...current, { id, name: "New Group", memberIds: [SELF], calendarId: id }]);
+        const memberIds = [SELF, ...(details?.memberIds ?? []).filter((m) => m !== SELF)];
+        const name = details?.name?.trim() || "New Group";
+        const description = details?.description?.trim() || undefined;
+        setGroups((current) => [...current, { id, name, memberIds, calendarId: id, description }]);
         return id;
       },
       renameGroup: (id, name) => {
@@ -292,7 +296,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       generatePlan: ({ mood }) => suggestSpaces(spaces, mood, onboarding.interests, onboarding.preferences, favorites),
       addPlanToCalendar: (input, place) => {
         const id = `plan-${++nextPlan.current}`;
-        const plan = { ...input, ...planSchedule(input), id, placeId: place.id, place, notes: "" };
+        const plan = { ...input, ...planSchedule(input), id, placeId: place.id, place, notes: input.description ?? "" };
         setPlans((current) => [...current, plan]);
         return id;
       },

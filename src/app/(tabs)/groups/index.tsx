@@ -12,7 +12,7 @@ import { groupFont, EditButton, GroupImage, GroupMembers, GroupsScreen, GroupsTi
 
 export default function MyGroups() {
   const router = useRouter();
-  const { friends, createGroup } = useApp();
+  const { friends } = useApp();
   const { groups, pendingInvites, respondToInvite } = useGroups();
   const { images, setImage } = useGroupImages();
   const [invitePage, setInvitePage] = useState(0);
@@ -98,10 +98,8 @@ export default function MyGroups() {
       onHide={() => setJoinedName(undefined)} bottomOffset={tabBarSpace} />
   }>
     <View style={styles.heading}>
-      <GroupsTitle action={<Pill label="New Group" primary trailingIcon="plus" onPress={() => {
-        const id = createGroup();
-        router.push({ pathname: "/groups/calendar/[id]", params: { id } });
-      }} />}>My Groups</GroupsTitle>
+      <GroupsTitle action={<Pill label="New Group" primary trailingIcon="plus"
+        onPress={() => router.push("/groups/new")} />}>My Groups</GroupsTitle>
     </View>
     {invite && <View style={styles.invites}>
       {groupCard(invite, <InviteActions decline={confirmDecline} accept={() => answerInvite(true)} />, `${inviterName} has invited you to ${invite.name}!`)}

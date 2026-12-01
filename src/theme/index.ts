@@ -127,6 +127,21 @@ export const toggleColors = {
   on: "#063ED4", // outline + thumb
 } as const;
 
+/**
+ * Event colors a user can pick for a plan. The color marks the plan in their
+ * calendar. Keys are stored on the plan (`Plan.color`).
+ */
+export const eventColors = {
+  royal: "#2A4FD6",
+  sky: "#4BA8EB",
+  mint: "#3FA96B",
+  sunflower: "#E8B10C",
+  coral: "#F0644B",
+  violet: "#8B5CF6",
+  graphite: "#6B7280",
+} as const;
+export type EventColor = keyof typeof eventColors;
+
 /** Toast notifications (e.g. "Saved to your favorites!"). Use for every toast. */
 export const toastStyle = {
   paddingVertical: 17,

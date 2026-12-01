@@ -22,7 +22,7 @@ const minutes = Array.from({ length: 60 }, (_, index) => String(index).padStart(
 const periods = ["AM", "PM"];
 
 function timeParts(value: string) {
-  const match = /^(1[0-2]|0?[1-9]):([0-5]\d)\s*(AM|PM)$/i.exec(value.trim());
+  const match = /^(1[0-2]|0?[1-9]):([0-5]\d)\s*(AM|PM)/i.exec(value.trim());
   return match ? { hour: String(Number(match[1])), minute: match[2], period: match[3].toUpperCase() }
     : { hour: "12", minute: "00", period: "AM" };
 }
