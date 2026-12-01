@@ -1,9 +1,11 @@
 import { useEffect, useRef } from "react";
-import { StyleSheet, Text } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { CheckinButton } from "../../components/checkin/CheckinButton";
 import { CheckinScaffold } from "../../components/checkin/CheckinScaffold";
 import { SparkHero } from "../../components/checkin/SparkHero";
+import { Confetti } from "../../components/Confetti";
+import { celebrate } from "../../components/haptics";
 import { useCheckinParams } from "../../components/checkin/useCheckinSpace";
 import { useApp } from "../../state/AppStore";
 import { checkinColors, font } from "../../theme";
@@ -20,29 +22,36 @@ export default function CheckinSuccessScreen() {
     done.current = true;
     // toggleCheckIn flips the flag, so only call it if we aren't already checked in.
     if (!isCheckedIn(spaceId)) toggleCheckIn(spaceId);
+    // Celebrate the moment: success haptic + a confetti burst (both no-op /
+    // skip when the device/OS can't play them — see haptics.ts / Confetti).
+    celebrate();
   }, [spaceId, isCheckedIn, toggleCheckIn]);
 
   return (
-    <CheckinScaffold
-      title="You've successfully checked in!"
-      topSpacing
-      onBack={() => router.dismissTo({ pathname: "/space/[id]", params: { id: spaceId } })}
-      footer={
-        <CheckinButton
-          label="View checked-in users"
-          onPress={() => router.replace({ pathname: "/checkin/users", params: { spaceId } })}
-        />
-      }
-    >
-      <SparkHero decoration="sparkles" size={110} bounce />
-      <Text style={styles.body}>
-        Now that you've checked in to {space?.name ?? "this space"}, you can view and meet with
-        other checked-in users.
-      </Text>
-    </CheckinScaffold>
+    <View style={styles.root}>
+      <CheckinScaffold
+        title="You've successfully checked in!"
+        topSpacing
+        onBack={() => router.dismissTo({ pathname: "/space/[id]", params: { id: spaceId } })}
+        footer={
+          <CheckinButton
+            label="View checked-in users"
+            onPress={() => router.replace({ pathname: "/checkin/users", params: { spaceId } })}
+          />
+        }
+      >
+        <SparkHero decoration="sparkles" size={110} bounce />
+        <Text style={styles.body}>
+          Now that you've checked in to {space?.name ?? "this space"}, you can view and meet with
+          other checked-in users.
+        </Text>
+      </CheckinScaffold>
+      <Confetti />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  root: { flex: 1 },
   body: { ...font.body, fontSize: 17, lineHeight: 25, color: checkinColors.icon },
 });

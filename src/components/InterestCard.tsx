@@ -1,4 +1,5 @@
-import { Pressable, Text, StyleSheet } from "react-native";
+import { Text, StyleSheet } from "react-native";
+import { Bounceable } from "./Bounceable";
 import { colors, radius } from "../theme";
 
 /** A selectable interest tile shown in the onboarding grid. */
@@ -14,17 +15,16 @@ export function InterestCard({
   onPress: () => void;
 }) {
   return (
-    <Pressable
+    <Bounceable
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.card,
-        selected && styles.cardSelected,
-        pressed && styles.pressed,
-      ]}
+      scaleTo={0.93}
+      accessibilityLabel={label}
+      accessibilityState={{ selected }}
+      style={[styles.card, selected && styles.cardSelected]}
     >
       <Text style={styles.icon}>{icon}</Text>
       <Text style={[styles.label, selected && styles.labelSelected]}>{label}</Text>
-    </Pressable>
+    </Bounceable>
   );
 }
 
@@ -44,7 +44,6 @@ const styles = StyleSheet.create({
     borderColor: colors.primary,
     backgroundColor: colors.primaryTint,
   },
-  pressed: { opacity: 0.8 },
   icon: { fontSize: 28 },
   label: { fontSize: 14, fontWeight: "600", color: colors.text },
   labelSelected: { color: colors.primaryDark },
