@@ -5,6 +5,7 @@ import { SparkMark } from "../../../../components/Logo";
 import type { AttendeeResponse } from "../../../../data/plans";
 import { useApp } from "../../../../state/AppStore";
 import { colors, radius, spacing } from "../../../../theme";
+import { PopupActions } from "../../../../components/PopupActions";
 import { groupFont, CalendarGrid, CenteredAction, dateFromKey, EditButton, GroupsScreen, GroupsTitle, InviteDialog, InviteeTag, InviteFriendButton, InviteStatus, Panel, Pill, PlaceTile, PlanInviteActions, ui, useGroupPlans, useGroups } from "../_layout";
 
 type PlanDraft = { kind: "summary"; title: string; date: string; time: string } | { kind: "notes"; notes: string };
@@ -84,11 +85,12 @@ export default function PlanEvent() {
   return <GroupsScreen back={group.name} onBack={added ? returnToCalendar : undefined}>
     {draft && canEdit && <Panel close={() => setDraft(undefined)} field={draft.kind === "notes" ?
       <TextInput accessibilityLabel="Notes" autoFocus value={draft.notes}
+        placeholder="Anything to remember?" placeholderTextColor={colors.textMuted}
         onChangeText={(notes) => setDraft({ kind: "notes", notes })} multiline
         style={[styles.input, styles.notes, ui.neutralSurface]} /> : undefined
     }>
       {draft.kind === "summary" && <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.summaryFields}>
-        <TextInput accessibilityLabel="Plan name" value={draft.title} onChangeText={(title) => editSummary({ title })} style={styles.input} />
+        <TextInput accessibilityLabel="Plan name" placeholder="What's the plan?" placeholderTextColor={colors.textMuted} value={draft.title} onChangeText={(title) => editSummary({ title })} style={styles.input} />
         <CalendarGrid selected={draft.date} choose={(date) => editSummary({ date })} />
         <View style={[ui.card, ui.row, styles.timePicker]}>
           <TimeWheel label="Hour" options={hours} selected={time.hour} choose={(value) => updateTime("hour", value)} />
@@ -97,16 +99,17 @@ export default function PlanEvent() {
           <TimeWheel label="AM or PM" options={periods} selected={time.period} choose={(value) => updateTime("period", value)} />
         </View>
       </ScrollView>}
-      <CenteredAction label="Confirm changes?"
-        disabled={!valid}
-        onPress={() => {
+      <Text style={styles.confirmHint}>Other attendees will be notified.</Text>
+      <PopupActions>
+        <Pill label="Cancel" onPress={() => setDraft(undefined)} />
+        <Pill label="Save changes" primary disabled={!valid} onPress={() => {
           if (!valid) return;
           updatePlanDetails(id, draft.kind === "notes" ? { notes: draft.notes } : {
             title: draft.title.trim(), date: draft.date, time: draft.time,
           });
           setDraft(undefined);
         }} />
-      <Text style={styles.confirmHint}>Other attendees will be notified.</Text>
+      </PopupActions>
     </Panel>}
     <GroupsTitle>Plan Details</GroupsTitle>
     <View style={[ui.card, ui.blueSurface, canEdit && ui.editableContent]}>
@@ -152,12 +155,15 @@ export default function PlanEvent() {
       <Pill label="Remove Plan" onPress={() => setConfirmingRemoval(true)} />
     </View>}
     {canEdit && confirmingRemoval && <Panel close={() => setConfirmingRemoval(false)}>
-      <CenteredAction label="Remove Plan" onPress={() => {
-        setConfirmingRemoval(false);
-        removePlan(id);
-        returnToCalendar();
-      }} />
       <Text style={styles.confirmHint}>Would you like to remove this plan?</Text>
+      <PopupActions>
+        <Pill label="Cancel" onPress={() => setConfirmingRemoval(false)} />
+        <Pill label="Yes, remove" primary onPress={() => {
+          setConfirmingRemoval(false);
+          removePlan(id);
+          returnToCalendar();
+        }} />
+      </PopupActions>
     </Panel>}
     {canEdit && inviting && <InviteDialog selected={plan.attendeeIds}
       statusFor={(friendId) => plan.attendeeIds.includes(friendId) ? responseLabels[plan.attendeeResponses?.[friendId] ?? "invited"] : undefined}
@@ -175,7 +181,7 @@ const styles = StyleSheet.create({
   wheelItem: { height: wheelRowHeight, alignItems: "center", justifyContent: "center", borderRadius: radius.md,
     borderWidth: 1, borderColor: "transparent" },
   detailValue: { flexShrink: 1 },
-  confirmHint: { ...groupFont.faint, color: colors.textMuted, textAlign: "center" },
+  confirmHint: { ...groupFont.muted },
   attendeeRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
   attendeeDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: spacing.sm },
   removeAction: { alignItems: "center", gap: spacing.md, paddingVertical: spacing.lg },

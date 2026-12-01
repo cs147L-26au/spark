@@ -93,7 +93,7 @@ export default function PlanBuilder() {
     </View>
     {dialog === "date" && <Panel close={() => setDialog(undefined)}><CalendarGrid selected={date} choose={(value) => { setDate(value); setDialog(undefined); }} /></Panel>}
     {dialog === "invite" && <InviteDialog selected={attendeeIds} invite={toggleAttendee} close={() => setDialog(undefined)} addedLabel="Added to plan!" />}
-    {dialog === "activity" && <TextDialog placeholder="What would you like to do?" initial={activity}
+    {dialog === "activity" && <TextDialog placeholder="What do you want to do?" initial={activity}
       save={(value) => { setActivity(value); setMood("Other"); }} close={() => setDialog(undefined)} />}
   </GroupsScreen>;
 }

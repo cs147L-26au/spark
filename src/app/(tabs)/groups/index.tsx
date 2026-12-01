@@ -3,12 +3,12 @@ import { useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { Icon } from "../../../components/Icon";
-import { Button } from "../../../components/Button";
 import { Toast } from "../../../components/Toast";
 import { useTabBarSpace } from "../../../components/tabBarLayout";
+import { PopupActions } from "../../../components/PopupActions";
 import { useApp } from "../../../state/AppStore";
 import { colors, radius, spacing } from "../../../theme";
-import { groupFont, EditButton, GroupImage, GroupMembers, GroupsScreen, GroupsTitle, Pager, Panel, Pill, ui, useGroupImages, useGroups } from "./_layout";
+import { groupFont, EditButton, GroupImage, GroupMembers, GroupsScreen, GroupsTitle, InviteActions, Pager, Panel, Pill, ui, useGroupImages, useGroups } from "./_layout";
 
 export default function MyGroups() {
   const router = useRouter();
@@ -69,7 +69,7 @@ export default function MyGroups() {
           <View style={styles.members}><GroupMembers memberIds={group.memberIds} friends={friends} /></View>
         </View>
       </View>
-      {actions && <View style={[ui.row, ui.inviteFooter, styles.inviteActions]}>{actions}</View>}
+      {actions}
     </View>;
   }
 
@@ -98,29 +98,26 @@ export default function MyGroups() {
       onHide={() => setJoinedName(undefined)} bottomOffset={tabBarSpace} />
   }>
     <View style={styles.heading}>
-      <GroupsTitle action={<Pill label="New Group" trailingIcon="plus" onPress={() => {
+      <GroupsTitle action={<Pill label="New Group" primary trailingIcon="plus" onPress={() => {
         const id = createGroup();
         router.push({ pathname: "/groups/calendar/[id]", params: { id } });
       }} />}>My Groups</GroupsTitle>
     </View>
     {invite && <View style={styles.invites}>
-      {groupCard(invite, <>
-        <Button label="Decline invite" variant="secondary" style={styles.inviteButton} onPress={confirmDecline} />
-        <Button label="Accept invite" style={styles.inviteButton} onPress={() => answerInvite(true)} />
-      </>, `${inviterName} has invited you to ${invite.name}!`)}
+      {groupCard(invite, <InviteActions decline={confirmDecline} accept={() => answerInvite(true)} />, `${inviterName} has invited you to ${invite.name}!`)}
       <Pager page={currentInvitePage} count={pendingInvites.length} onChange={setInvitePage} />
     </View>}
     {groups.map((group) => groupCard(group))}
-    {editingImage && <Panel close={() => { if (!pickingImage) closeImageEditor(); }} field={
-      <View style={[ui.row, ui.wrap]}>
-        <Pill label="Choose photo" disabled={pickingImage} onPress={() => chooseImage(editingImage)} />
-        {images[editingImage] && <Pill label="Remove image" disabled={pickingImage} onPress={() => {
+    {editingImage && <Panel close={() => { if (!pickingImage) closeImageEditor(); }}>
+      <Text style={groupFont.subtitle}>Group photo</Text>
+      {imageError && <Text accessibilityLiveRegion="polite" style={groupFont.muted}>Couldn’t open your photo library. Try again.</Text>}
+      <PopupActions>
+        {images[editingImage] && <Pill label="Remove photo" disabled={pickingImage} onPress={() => {
           setImage(editingImage);
           closeImageEditor();
         }} />}
-      </View>
-    }>
-      {imageError && <Text accessibilityLiveRegion="polite" style={groupFont.muted}>Couldn’t open your photo library. Try again.</Text>}
+        <Pill label="Choose photo" primary disabled={pickingImage} onPress={() => chooseImage(editingImage)} />
+      </PopupActions>
     </Panel>}
   </GroupsScreen>;
 }
@@ -135,6 +132,4 @@ const styles = StyleSheet.create({
   info: { flex: 1, justifyContent: "center", gap: spacing.xs },
   members: { marginTop: spacing.sm },
   invites: { marginBottom: spacing.xl, gap: spacing.md },
-  inviteActions: { gap: spacing.md },
-  inviteButton: { flex: 1 },
 });

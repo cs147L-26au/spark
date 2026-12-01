@@ -117,5 +117,6 @@ const styles = StyleSheet.create({
   body: { ...font.body, color: checkinColors.textSubtle, lineHeight: 21 },
   row: { flexDirection: "row", gap: spacing.md, alignItems: "flex-start" },
   rowText: { ...font.caption, color: colors.text, flex: 1, lineHeight: 19 },
-  button: { marginTop: spacing.sm },
+  // Popup CTAs sit in the lower right corner (see DESIGN_SYSTEM.md).
+  button: { marginTop: spacing.sm, alignSelf: "flex-end", minWidth: 120 },
 });

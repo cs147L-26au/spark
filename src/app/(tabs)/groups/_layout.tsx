@@ -8,6 +8,7 @@ import { SELF, type Friend } from "../../../data/friends";
 import { GROUP_INVITES, GROUP_INVITE_RESPONSES, type Group, type PlanDetails } from "../../../data/plans";
 import type { Space } from "../../../data/spaces";
 import { useApp } from "../../../state/AppStore";
+import { PopupActions } from "../../../components/PopupActions";
 import { colors, font, radius, spacing } from "../../../theme";
 import { ScreenBackground } from "../../../components/ScreenBackground";
 import { useTabBarSpace } from "../../../components/tabBarLayout";
@@ -259,23 +260,42 @@ export function EditButton({ label, onPress }: { label: string; onPress: () => v
   </Pressable>;
 }
 
-export function Pill({ label, accessibilityLabel, onPress, selected = false, disabled = false, prominent = false, trailingIcon }: {
+export function Pill({ label, accessibilityLabel, onPress, selected = false, disabled = false, prominent = false, primary = false, trailingIcon }: {
   label: string; accessibilityLabel?: string; onPress: () => void; selected?: boolean; disabled?: boolean; prominent?: boolean;
+  /** Filled primary-color action (e.g. "New Group"). Not a selection state. */
+  primary?: boolean;
   /** Icon shown to the right of the label (e.g. "plus" for add actions). */
   trailingIcon?: IconName;
 }) {
   return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={{ selected, disabled }} disabled={disabled}
-    hitSlop={spacing.xs} onPress={onPress} style={[ui.pill, trailingIcon && ui.pillWithIcon, selected && ui.pillActive, disabled && ui.disabled]}>
-    <Text style={[ui.pillLabel, prominent && ui.classifierLabel, selected && ui.onPrimary]}>{label}</Text>
-    {trailingIcon && <AppIcon name={trailingIcon} size={16} color={selected ? colors.textOnPrimary : undefined} />}
+    hitSlop={spacing.xs} onPress={onPress} style={({ pressed }) => [ui.pill, trailingIcon && ui.pillWithIcon, (selected || primary) && ui.pillActive, disabled && ui.disabled, pressed && primary && ui.pressed]}>
+    <Text style={[ui.pillLabel, prominent && ui.classifierLabel, (selected || primary) && ui.onPrimary]}>{label}</Text>
+    {trailingIcon && <AppIcon name={trailingIcon} size={16} color={selected || primary ? colors.textOnPrimary : undefined} />}
   </Pressable>;
 }
 
-export function PlanInviteActions({ accept, decline }: { accept: () => void; decline: () => void }) {
-  return <View style={[ui.row, ui.inviteFooter, ui.planInviteFooter]}>
-    <Pill label="Accept Invite" onPress={accept} />
-    <Pill label="Decline Invite" onPress={decline} />
+/**
+ * Footer strip for any pending invite card (groups and plans), so every invite
+ * looks the same. Compact, secondary-weight buttons: Decline (outline) on the
+ * left, Accept (soft blue) on the right. `bleed` stretches the strip to the
+ * edges of a padded card.
+ */
+export function InviteActions({ accept, decline, bleed = false }: { accept: () => void; decline: () => void; bleed?: boolean }) {
+  return <View style={[ui.row, ui.inviteFooter, ui.inviteActions, bleed && ui.planInviteFooter]}>
+    <Pressable accessibilityRole="button" onPress={decline} hitSlop={spacing.xs}
+      style={({ pressed }) => [ui.inviteButton, ui.inviteDecline, pressed && ui.pressed]}>
+      <Text style={ui.inviteButtonLabel}>Decline invite</Text>
+    </Pressable>
+    <Pressable accessibilityRole="button" onPress={accept} hitSlop={spacing.xs}
+      style={({ pressed }) => [ui.inviteButton, ui.inviteAccept, pressed && ui.pressed]}>
+      <Text style={[ui.inviteButtonLabel, ui.inviteAcceptLabel]}>Accept invite</Text>
+    </Pressable>
   </View>;
+}
+
+/** Plan invite footer. Same look as group invites. */
+export function PlanInviteActions({ accept, decline }: { accept: () => void; decline: () => void }) {
+  return <InviteActions accept={accept} decline={decline} bleed />;
 }
 
 export function Panel({ children, close, field, saveAndClose, hideCloseButton = false }: {
@@ -309,7 +329,9 @@ export function TextDialog({ placeholder, initial = "", save, close }: {
     <TextInput accessibilityLabel={placeholder} value={value} onChangeText={setValue} placeholder={placeholder}
       placeholderTextColor={colors.textMuted} autoFocus maxLength={60} onSubmitEditing={saveAndClose}
       style={[ui.inviteField, groupFont.body]} />
-  } />;
+  }>
+    <PopupActions><Pill label="Done" primary onPress={saveAndClose} /></PopupActions>
+  </Panel>;
 }
 
 export function InviteStatus({ label }: { label: string }) {
@@ -340,7 +362,7 @@ export function InviteDialog({ selected, invite, close, addedLabel, statusFor }:
   return <Panel close={close} hideCloseButton field={
     <View style={[ui.inviteField, ui.inviteSearchOutline]}>
       <SearchIcon />
-      <TextInput accessibilityLabel="Invite a friend" placeholder="Invite a friend" placeholderTextColor={colors.textMuted}
+      <TextInput accessibilityLabel="Who do you want to invite?" placeholder="Who do you want to invite?" placeholderTextColor={colors.textMuted}
         value={query} onChangeText={setQuery} autoCorrect={false} style={ui.inviteInput} />
     </View>
   }>
@@ -348,7 +370,7 @@ export function InviteDialog({ selected, invite, close, addedLabel, statusFor }:
       {matches.map(({ id }) => <FriendRow key={id} id={id} added={selected.includes(id)} onPress={() => invite(id)} addedLabel={addedLabel} status={statusFor?.(id)} />)}
       {!matches.length && <Text style={groupFont.muted}>No friends found.</Text>}
     </ScrollView>
-    <View style={ui.row}><Pill label="Done" onPress={close} /></View>
+    <PopupActions><Pill label="Done" primary onPress={close} /></PopupActions>
   </Panel>;
 }
 
@@ -358,7 +380,7 @@ function SearchIcon() {
 
 export function InviteFriendButton({ onPress }: { onPress: () => void }) {
   return <Pressable accessibilityRole="button" style={[ui.inviteField, ui.inviteSearchOutline]} onPress={onPress}>
-    <SearchIcon /><Text style={[groupFont.muted, ui.darkText]}>Invite a friend</Text>
+    <SearchIcon /><Text style={groupFont.muted}>Who do you want to invite?</Text>
   </Pressable>;
 }
 
@@ -495,6 +517,13 @@ export const ui = StyleSheet.create({
   inviteFooter: { justifyContent: "center", padding: spacing.md, backgroundColor: groupAccents.skyTint,
     borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   planInviteCard: { overflow: "hidden" },
+  inviteActions: { gap: spacing.md },
+  inviteButton: { flex: 1, minHeight: 36, borderRadius: radius.pill, alignItems: "center", justifyContent: "center",
+    paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderWidth: 1.5 },
+  inviteDecline: { backgroundColor: colors.card, borderColor: colors.border },
+  inviteAccept: { backgroundColor: colors.primaryTint, borderColor: colors.primaryTintBorder },
+  inviteButtonLabel: { ...font.caption, fontWeight: "600", color: colors.text },
+  inviteAcceptLabel: { color: colors.primaryDark },
   planInviteFooter: { marginHorizontal: -spacing.lg, marginBottom: -spacing.lg },
   pillWithIcon: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   pill: { borderWidth: 1.5, borderColor: colors.border, borderRadius: radius.pill, paddingHorizontal: spacing.lg,

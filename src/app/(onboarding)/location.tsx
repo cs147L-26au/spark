@@ -7,6 +7,7 @@ import { Button } from "../../components/Button";
 import { useApp } from "../../state/AppStore";
 import { searchCities, type CitySuggestion } from "../../services/citySearch";
 import { colors, radius, spacing } from "../../theme";
+import { PopupActions } from "../../components/PopupActions";
 
 const INFO_POINTS = [
   { icon: "📍", text: "We use your area to suggest spaces nearby." },
@@ -157,7 +158,7 @@ export default function LocationScreen() {
           label="City"
           value={city}
           onChangeText={onChangeCity}
-          placeholder="Enter city"
+          placeholder="Which city are you in?"
           autoCapitalize="words"
           autoCorrect={false}
         />
@@ -213,7 +214,9 @@ export default function LocationScreen() {
                 </View>
               ))}
             </View>
-            <Button label="Got it" onPress={() => setShowInfo(false)} />
+            <PopupActions>
+              <Button label="Got it" style={styles.popupButton} onPress={() => setShowInfo(false)} />
+            </PopupActions>
           </Pressable>
         </Pressable>
       </Modal>
@@ -222,6 +225,7 @@ export default function LocationScreen() {
 }
 
 const styles = StyleSheet.create({
+  popupButton: { minWidth: 120 },
   link: { fontSize: 15, fontWeight: "600", color: colors.primary },
   statusBox: {
     backgroundColor: colors.primaryTint,

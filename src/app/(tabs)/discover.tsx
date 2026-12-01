@@ -72,7 +72,7 @@ export default function DiscoverScreen() {
               onChangeText={setQuery}
               onFocus={() => setFocused(true)}
               onBlur={() => setFocused(false)}
-              placeholder="Search spaces, types, or vibes"
+              placeholder="Where to next?"
               placeholderTextColor={colors.textMuted}
               style={styles.searchInput}
               autoCapitalize="none"

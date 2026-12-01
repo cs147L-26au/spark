@@ -1,12 +1,12 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { SparkMark } from "../../../../components/Logo";
+import { EditableTitle } from "../../../../components/EditableTitle";
 import { SOLO_GROUP } from "../../../../data/friends";
 import { DEMO_DATE } from "../../../../data/plans";
 import { useApp } from "../../../../state/AppStore";
 import { colors, spacing } from "../../../../theme";
-import { groupFont, CalendarGrid, dateFromKey, EditButton, GroupMembers, GroupsScreen, GroupsTitle, InviteDialog, InviteeTag, Pill, PlanInviteActions, TextDialog, ui, useGroupPlans, useGroups } from "../_layout";
+import { groupFont, CalendarGrid, dateFromKey, EditButton, GroupMembers, GroupsScreen, InviteDialog, InviteeTag, Pill, PlanInviteActions, ui, useGroupPlans, useGroups } from "../_layout";
 
 export default function CalendarScreen() {
   const { id, date } = useLocalSearchParams<{ id: string; date?: string }>();
@@ -16,7 +16,7 @@ export default function CalendarScreen() {
   const { plans, acceptPlanInvite, removePlan } = useGroupPlans();
   const group = groups.find((entry) => entry.id === id);
   const [selected, setSelected] = useState(date ?? DEMO_DATE);
-  const [dialog, setDialog] = useState<"name" | "invite">();
+  const [dialog, setDialog] = useState<"invite">();
   useEffect(() => { if (date) setSelected(date); }, [date]);
 
   if (!group) return <GroupsScreen back="My Groups"><Text style={groupFont.body}>Group unavailable.</Text></GroupsScreen>;
@@ -32,21 +32,20 @@ export default function CalendarScreen() {
   const planCounts = new Map<string, number>();
   for (const plan of groupPlans) planCounts.set(plan.date, (planCounts.get(plan.date) ?? 0) + 1);
   return <GroupsScreen back="My Groups">
-    <GroupsTitle edit={<EditButton label="Rename group" onPress={() => setDialog("name")} />}>{group.name}</GroupsTitle>
+    <EditableTitle value={group.name} onSave={(name) => renameGroup(id, name)}
+      placeholder="What's your group called?" emptyMessage="Your group needs a name. Type one to continue."
+      style={[groupFont.title, ui.groupTitle]}
+      edit={(start) => <EditButton label="Rename group" onPress={start} />} />
     {isGroupCalendar && <View style={ui.row}>
       <View style={styles.members}><GroupMembers memberIds={group.memberIds} friends={friends} /></View>
-      <Pill label="+" accessibilityLabel="Invite to group" onPress={() => setDialog("invite")} />
+      <Pill label="Add friends" trailingIcon="plus" onPress={() => setDialog("invite")} />
     </View>}
     <View style={[ui.row, styles.dayRow]}>
       <Text accessibilityRole="header" style={[groupFont.subtitle, ui.flex, styles.dayHeading]}>{dateFromKey(selected).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}</Text>
       <Pill label="New Plan" trailingIcon="plus" onPress={() => router.push({ pathname: "/groups/builder", params: { id, date: selected } })} />
     </View>
     {dayPlans.length === 0 && <View style={[ui.card, ui.tealSurface, styles.emptyDay]}>
-      <Text style={[groupFont.subtitle, styles.emptyMessage]}>No plans yet</Text>
-      <View style={styles.sparks} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <SparkMark size={64} />
-        <View style={styles.sparkUpper}><SparkMark size={40} variant="yellow" /></View>
-      </View>
+      <Text style={[groupFont.body, styles.emptyMessage]}>No plans yet. Make a new plan to get started!</Text>
     </View>}
     {dayPlans.map((plan) => (
       <View key={plan.id} style={[ui.card, plan.invitePending ? ui.planInviteCard : ui.blueSurface]}>
@@ -64,9 +63,6 @@ export default function CalendarScreen() {
     <View style={styles.calendarSpacing}>
       <CalendarGrid selected={selected} choose={setSelected} planCounts={planCounts} />
     </View>
-    {dialog === "name" && <TextDialog placeholder={group.name === "New Group" ? "Name your new group" : "Group name"}
-      initial={group.name}
-      save={(name) => renameGroup(id, name)} close={() => setDialog(undefined)} />}
     {isGroupCalendar && dialog === "invite" && <InviteDialog selected={group.memberIds} statusFor={inviteStatus}
       invite={(friendId) => inviteToGroup(id, friendId)} close={() => setDialog(undefined)} />}
   </GroupsScreen>;
@@ -79,7 +75,5 @@ const styles = StyleSheet.create({
   planDetails: { gap: spacing.sm },
   emptyDay: { alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.lg },
   emptyMessage: { color: colors.textSecondary, textAlign: "center" },
-  sparks: { flexDirection: "row", alignItems: "center" },
-  sparkUpper: { marginBottom: spacing.xl, marginLeft: -spacing.sm },
   dayHeading: { color: colors.primaryDark },
 });
