@@ -80,6 +80,12 @@ export const shadow = {
 } as const;
 
 /**
+ * Room a scroll container needs around `shadow.card` so the shadow isn't
+ * clipped (offset 4 + blur 12). Pad horizontal carousels by these.
+ */
+export const shadowSpace = { top: spacing.sm, bottom: spacing.lg + spacing.xs } as const;
+
+/**
  * Complex-flow palette (check-in → spark → meetup), taken from the Figma
  * "A8- [HE edits] complex task med-fi" page. Used only by src/app/checkin/ and
  * src/components/checkin/.

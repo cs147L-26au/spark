@@ -86,8 +86,16 @@ const EVENT_POOL: { name: string; type: string; venue: string }[] = [
   { name: "Baking Swap", type: "Food", venue: "Sunny Side Bakery" },
 ];
 
-const DAYS = ["Today", "Tomorrow", "Fri", "Sat", "Sun", "Mon", "Tue"];
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const TIMES = ["9 AM", "11 AM", "1 PM", "4 PM", "6 PM", "7:30 PM"];
+const PRICES = ["Free", "Free", "$", "$$"];
+
+/** "Today", "Tomorrow", or the full weekday name for `offset` days from now. */
+export function dayLabel(offset: number, from: Date = new Date()): string {
+  if (offset === 0) return "Today";
+  if (offset === 1) return "Tomorrow";
+  return WEEKDAYS[(from.getDay() + offset) % 7];
+}
 
 function distanceFor(seed: string): string {
   const tenths = 2 + (hash(seed) % 28); // 0.2 to 2.9 miles
@@ -107,7 +115,9 @@ function placeholder(section: HomeSectionId, i: number): Space {
       name: ev.name,
       type: ev.type,
       distance: distanceFor(id),
-      hours: `${DAYS[h % DAYS.length]} · ${TIMES[(h >> 3) % TIMES.length]}`,
+      // >>> keeps the shifted hash unsigned, so the index is never negative.
+      hours: `${dayLabel(h % 7)}, ${TIMES[(h >>> 3) % TIMES.length]}`,
+      price: PRICES[(h >>> 6) % PRICES.length],
       heroColor,
       emoji: "",
       tags: [{ label: ev.type, tone: "blue" }],
@@ -151,7 +161,8 @@ export function getSectionItems(
     Array.from({ length: count }, (_, k) => placeholder(id, start + k));
 
   if (id === "events") {
-    return fill(0, SECTION_SIZE).map((space) => ({ space, highlight: space.hours }));
+    // Day, time, and price already show on the card's meta line.
+    return fill(0, SECTION_SIZE).map((space) => ({ space }));
   }
 
   if (id === "rising") {

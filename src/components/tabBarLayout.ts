@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 export const TAB_BAR = {
   itemHeight: 44,
   paddingTop: 10,
-  paddingBottom: 10,
+  paddingBottom: 15,
   /** Gap between the bar and the screen's left/right edges. */
   sideMargin: 16,
   /** Minimum gap between the bar and the bottom of the screen. */

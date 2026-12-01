@@ -22,7 +22,7 @@ import { Logo } from "../../components/Logo";
 import { SpaceCard } from "../../components/SpaceCard";
 import { Toast } from "../../components/Toast";
 import { useApp } from "../../state/AppStore";
-import { colors, radius, spacing } from "../../theme";
+import { colors, radius, shadowSpace, spacing } from "../../theme";
 import { ScreenBackground } from "../../components/ScreenBackground";
 import { useTabBarSpace } from "../../components/tabBarLayout";
 import { useTabBarScroll } from "../../components/TabBarVisibility";
@@ -246,8 +246,9 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: 20, fontWeight: "700", color: colors.text },
   allTitle: { marginTop: spacing.xxl },
   // Bleed the carousel to the screen edges; pad its content back in.
-  carousel: { marginHorizontal: -spacing.xl },
-  carouselContent: { paddingHorizontal: spacing.xl },
+  // Vertical padding keeps the cards' drop shadow from being clipped.
+  carousel: { marginHorizontal: -spacing.xl, marginTop: -shadowSpace.top, marginBottom: -spacing.sm },
+  carouselContent: { paddingHorizontal: spacing.xl, paddingTop: shadowSpace.top, paddingBottom: shadowSpace.bottom },
   filterRow: {
     flexDirection: "row",
     flexWrap: "wrap",

@@ -1,4 +1,4 @@
-﻿import { Stack, useRouter, type Href } from "expo-router";
+﻿import { Stack, useRouter } from "expo-router";
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
@@ -63,7 +63,8 @@ type GroupsContextValue = {
 
 const GroupsContext = createContext<GroupsContextValue | null>(null);
 
-export default function GroupsLayout() {
+/** Groups state. Mounted around the tab navigator so the tab bar can show the invite dot. */
+export function GroupsProvider({ children }: { children: ReactNode }) {
   const [groupInvites, setGroupInvites] = useState<GroupsContextValue["groupInvites"]>({});
   const [sentGroupInvites, setSentGroupInvites] = useState(GROUP_INVITE_RESPONSES);
   const [edits, setEdits] = useState<Record<string, Partial<PlanDetails>>>({});
@@ -78,8 +79,12 @@ export default function GroupsLayout() {
     save: (id, details) => setEdits((current) => ({ ...current, [id]: { ...current[id], ...details } })),
     setImage: (id, uri) => setImages((current) => ({ ...current, [id]: uri })),
   }}>
-    <Stack screenOptions={{ headerShown: false }} />
+    {children}
   </GroupsContext.Provider>;
+}
+
+export default function GroupsLayout() {
+  return <Stack screenOptions={{ headerShown: false }} />;
 }
 
 export function useGroups() {
@@ -181,92 +186,41 @@ export function GroupMembers({ memberIds, friends }: { memberIds: string[]; frie
   </View>;
 }
 
-export function GroupsHeader({ back, home = false, onBack }: { back?: string; home?: boolean; onBack?: () => void }) {
+export function GroupsHeader({ back, onBack }: { back?: string; onBack?: () => void }) {
   const router = useRouter();
+  if (!back) return null;
   return <View style={ui.header}>
-    {home && <Pressable accessibilityRole="button" accessibilityLabel="My Profile" hitSlop={spacing.sm}
-      onPress={() => router.navigate("/(tabs)/profile")} style={ui.iconButton}>
-      <AppIcon name="user-circle" size={20} />
-    </Pressable>}
-    {back && (
-      <Pressable accessibilityRole="button" hitSlop={spacing.md}
-        onPress={onBack ?? (() => router.canGoBack() ? router.back() : router.replace("/groups"))} style={[ui.row, ui.headerBack]}>
-        <View style={ui.iconButton}><AppIcon name="chevron-left" size={18} /></View>
-        <Text numberOfLines={1} style={ui.headerBackText}>{back}</Text>
-      </Pressable>
-    )}
-    <View style={ui.headerMenu}><GroupsMenu activeGroups={home} /></View>
+    <Pressable accessibilityRole="button" hitSlop={spacing.md}
+      onPress={onBack ?? (() => router.canGoBack() ? router.back() : router.replace("/groups"))} style={[ui.row, ui.headerBack]}>
+      <View style={ui.iconButton}><AppIcon name="chevron-left" size={18} /></View>
+      <Text numberOfLines={1} style={ui.headerBackText}>{back}</Text>
+    </Pressable>
   </View>;
-}
-
-export function GroupsMenu({ activeGroups = false }: { activeGroups?: boolean }) {
-  const router = useRouter();
-  const { spaces, checkedIn } = useApp();
-  const [open, setOpen] = useState(false);
-  const checkInId = checkedIn[0] ?? spaces[0]?.id;
-  const checkIn: Href = checkInId ? { pathname: "/space/[id]", params: { id: checkInId } } : "/(tabs)/discover";
-  const sections: { label: string; items: [IconName, string, Href][] }[] = [
-    { label: "Main", items: [
-      ["calendar", "My Groups", "/groups"], ["profile", "My Profile", { pathname: "/groups/[section]", params: { section: "profile" } }],
-      ["friends", "My Friends", { pathname: "/groups/[section]", params: { section: "friends" } }], ["map-pin", "Check In", checkIn],
-    ] },
-    { label: "Explore", items: [["heart", "My Favorites", "/(tabs)/favorites"], ["sparkle", "Discover", "/(tabs)/discover"]] },
-    { label: "Settings", items: [
-      ["bell", "Notifications", { pathname: "/groups/[section]", params: { section: "notifications" } }],
-      ["settings", "Settings", { pathname: "/groups/[section]", params: { section: "settings" } }],
-    ] },
-    { label: "Support", items: [["help", "Help & Feedback", { pathname: "/groups/[section]", params: { section: "help" } }]] },
-  ];
-  return <>
-    <Icon label="Open menu" glyph="menu" onPress={() => setOpen(true)} />
-    <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-      <View style={[ui.overlay, ui.drawerOverlay]}>
-        <Pressable accessibilityLabel="Dismiss menu" onPress={() => setOpen(false)} style={StyleSheet.absoluteFill} />
-        <SafeAreaView edges={["top", "bottom", "left"]} style={ui.drawer}>
-          <View style={ui.close}><Icon label="Close menu" glyph="close" onPress={() => setOpen(false)} /></View>
-          <ScrollView>
-            {sections.map(({ label, items }, index) => <View key={label} style={[ui.section, index >= 2 && ui.divider]}>
-              <Text style={groupFont.faint}>{label.toUpperCase()}</Text>
-              {items.map(([glyph, name, href]) => {
-                const active = activeGroups && name === "My Groups";
-                return <Pressable key={name} accessibilityRole="button" accessibilityState={{ selected: active }}
-                  onPress={() => { setOpen(false); if (!active) router.navigate(href); }}
-                  style={[ui.navItem, active && ui.darkPill]}>
-                  <AppIcon name={glyph} size={20} color={active ? colors.textOnPrimary : undefined} />
-                  <Text style={[groupFont.body, active && ui.onPrimary]}>{name}</Text>
-                </Pressable>;
-              })}
-            </View>)}
-          </ScrollView>
-        </SafeAreaView>
-      </View>
-    </Modal>
-  </>;
 }
 
 export function GroupsTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return <View style={ui.row}>
-    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <SparkMark size={spacing.xxl} />
-    </View>
     <Text accessibilityRole="header" style={[groupFont.title, ui.flex, ui.groupTitle]}>{children}</Text>
     {action}
   </View>;
 }
 
-export function GroupsScreen({ back, home, onBack, footer, children }: {
-  back?: string; home?: boolean; onBack?: () => void; footer?: ReactNode; children: ReactNode;
+export function GroupsScreen({ back, onBack, footer, overlay, children }: {
+  back?: string; home?: boolean; onBack?: () => void; footer?: ReactNode;
+  /** Absolutely positioned extras (e.g. a Toast) drawn above the content. */
+  overlay?: ReactNode; children: ReactNode;
 }) {
   const tabBarSpace = useTabBarSpace();
   const onTabScroll = useTabBarScroll();
   return <SafeAreaView edges={["top", "left", "right"]} style={ui.screen}>
     <ScreenBackground />
-    <GroupsHeader back={back} home={home} onBack={onBack} />
+    <GroupsHeader back={back} onBack={onBack} />
     <KeyboardAvoidingView style={ui.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <ScrollView keyboardShouldPersistTaps="handled" onScroll={onTabScroll} scrollEventThrottle={16}
         contentContainerStyle={[ui.content, !footer && { paddingBottom: tabBarSpace }]}>{children}</ScrollView>
       {footer && <View style={[ui.footer, { paddingBottom: tabBarSpace }]}>{footer}</View>}
     </KeyboardAvoidingView>
+    {overlay}
   </SafeAreaView>;
 }
 
@@ -492,7 +446,7 @@ export const ui = StyleSheet.create({
   headerBack: { flexShrink: 1, marginRight: spacing.md },
   headerBackText: { ...font.title, flexShrink: 1, fontWeight: "700" },
   headerMenu: { marginLeft: "auto" },
-  groupTitle: { color: colors.primaryDark },
+  groupTitle: { color: colors.text },
   blueSurface: { backgroundColor: colors.primaryTint },
   skySurface: { backgroundColor: groupAccents.skyTint },
   tealSurface: { backgroundColor: groupAccents.tealTint },

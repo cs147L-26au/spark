@@ -126,6 +126,15 @@ sky→mint (see `PlacesMap.tsx` / `logoAssets.ts`).
 (17px vertical padding, 16px horizontal, `radius.lg` corners, ink background). Don't
 build one-off toasts; pass `bottomOffset` when a toast must clear the floating tab bar.
 
+**Card shadows in scroll rows:** a horizontal `FlatList`/`ScrollView` clips its content,
+so pad `contentContainerStyle` by the `shadowSpace` token (top/bottom) around any card
+using `shadow.card`.
+
+**Dates & prices on cards:** say "Today", "Tomorrow", or the full weekday ("Tuesday"),
+never "Tue". Use `dayLabel(offset)` from `data/homeSections.ts`. Event cost goes in
+`Space.price`: "Free" or "$"–"$$$". Show it on the card's meta line, and never render a
+field that might be `undefined`.
+
 ### Components (reuse these)
 `Button` (`variant`, `loading`, `disabled`), `TextField`, `Toast`, `ProgressBar`,
 `OnboardingScaffold` (back + progress + title + footer button — use it for any stepped

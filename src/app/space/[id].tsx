@@ -109,7 +109,7 @@ export default function SpaceDetailScreen() {
         <View style={styles.body}>
           <Text style={styles.name}>{space.name}</Text>
           <Text style={styles.meta}>
-            {[space.type, space.distance, space.hours].filter(Boolean).join(" · ")}
+            {[space.type, space.distance, space.hours, space.price].filter(Boolean).join(" · ")}
           </Text>
 
           <View style={styles.tags}>

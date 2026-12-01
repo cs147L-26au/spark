@@ -55,7 +55,7 @@ export function SpaceCard({
           </View>
         </View>
         <Text style={styles.meta} numberOfLines={1}>
-          {[space.type, space.hours].filter(Boolean).join(" · ")}
+          {[space.type, space.hours, space.price].filter(Boolean).join(" · ")}
         </Text>
         <Text style={styles.distance}>{space.distance}</Text>
         {highlight ? (

@@ -19,6 +19,8 @@ export type Space = {
   tags: SpaceTag[];
   description: string;
   checkins: number;
+  /** Event cost: "Free", or "$" to "$$$" for paid events. */
+  price?: string;
   /** Geo coordinates (from Google Places) for map markers. */
   lat?: number;
   lng?: number;

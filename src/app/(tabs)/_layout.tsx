@@ -1,19 +1,20 @@
 import { Tabs } from "expo-router";
 import { StyleSheet, Text, View, type ColorValue } from "react-native";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
-import { colors, shadow } from "../../theme";
+import { colors, dangerColors, shadow } from "../../theme";
 import { Icon, type IconName } from "../../components/Icon";
 import { TAB_BAR, TAB_BAR_HEIGHT, useTabBarBottomOffset } from "../../components/tabBarLayout";
 import { TabBarVisibilityProvider, useTabBarVisibility } from "../../components/TabBarVisibility";
+import { GroupsProvider, useGroups } from "./groups/_layout";
 
 // One tab = icon + label in a single centered block.
 const ICON_SIZE = 24;
 const LABEL_GAP = 2;
 const LABEL_LINE = 14;
 const TAB_CONTENT = ICON_SIZE + LABEL_GAP + LABEL_LINE;
-// Extra inset inside the bar on each side: narrows every tab by 5px, so the
-// gap between neighboring icons shrinks by 5px.
-const TAB_ROW_INSET = 10;
+// Extra inset inside the bar on each side.
+const TAB_ROW_INSET = 0;
+const BADGE_SIZE = 8;
 
 /**
  * Tab icon + label as one block. Solid icon in the primary color on the current
@@ -25,20 +26,32 @@ function TabItem({
   label,
   color,
   focused,
+  badge = false,
 }: {
   name: IconName;
   label: string;
   color: ColorValue;
   focused: boolean;
+  /** Small red dot on the icon's top-right corner. */
+  badge?: boolean;
 }) {
   return (
     <View style={styles.item}>
-      <Icon name={name} size={ICON_SIZE} color={String(color)} filled={focused} />
+      <View>
+        <Icon name={name} size={ICON_SIZE} color={String(color)} filled={focused} />
+        {badge && <View style={styles.badge} />}
+      </View>
       <Text style={[styles.label, { color }]} numberOfLines={1}>
         {label}
       </Text>
     </View>
   );
+}
+
+/** My Groups tab: shows the red dot while any group invite is pending. */
+function GroupsTabItem({ color, focused }: { color: ColorValue; focused: boolean }) {
+  const { pendingInvites } = useGroups();
+  return <TabItem name="calendar" label="My Groups" color={color} focused={focused} badge={pendingInvites.length > 0} />;
 }
 
 /**
@@ -110,7 +123,7 @@ function TabsNavigator() {
         name="groups"
         options={{
           title: "My Groups",
-          tabBarIcon: ({ color, focused }) => <TabItem name="calendar" label="My Groups" color={color} focused={focused} />,
+          tabBarIcon: ({ color, focused }) => <GroupsTabItem color={color} focused={focused} />,
         }}
       />
       <Tabs.Screen
@@ -136,13 +149,26 @@ function TabsNavigator() {
 export default function TabsLayout() {
   return (
     <TabBarVisibilityProvider>
-      <TabsNavigator />
+      <GroupsProvider>
+        <TabsNavigator />
+      </GroupsProvider>
     </TabBarVisibilityProvider>
   );
 }
 
 const styles = StyleSheet.create({
   item: { height: TAB_CONTENT, alignItems: "center", justifyContent: "center", gap: LABEL_GAP },
+  badge: {
+    position: "absolute",
+    top: -1,
+    right: -2,
+    width: BADGE_SIZE,
+    height: BADGE_SIZE,
+    borderRadius: BADGE_SIZE / 2,
+    backgroundColor: dangerColors.text,
+    borderWidth: 1.5,
+    borderColor: colors.card,
+  },
   label: { fontSize: 11, lineHeight: LABEL_LINE, fontWeight: "600" },
   card: {
     position: "absolute",

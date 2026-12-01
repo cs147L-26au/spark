@@ -19,7 +19,8 @@ export function TabBarVisibilityProvider({ children }: { children: ReactNode }) 
       toValue: visible ? 0 : 1,
       // 0.6x of the original 250ms, so the slide feels relaxed.
       duration: Math.round(250 / 0.6),
-      easing: Easing.out(Easing.cubic),
+      // Ease in and out: slow start, quick middle, soft landing.
+      easing: Easing.inOut(Easing.cubic),
       useNativeDriver: true,
     }).start();
   }, [visible, hidden]);
