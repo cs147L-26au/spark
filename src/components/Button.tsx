@@ -1,4 +1,5 @@
-import { Pressable, Text, StyleSheet, ActivityIndicator, ViewStyle } from "react-native";
+import { Text, StyleSheet, ActivityIndicator, ViewStyle } from "react-native";
+import { Bounceable } from "./Bounceable";
 import { colors, radius, spacing } from "../theme";
 
 type Props = {
@@ -22,14 +23,14 @@ export function Button({
   const isDisabled = disabled || loading;
 
   return (
-    <Pressable
+    <Bounceable
       onPress={onPress}
       disabled={isDisabled}
-      style={({ pressed }) => [
+      accessibilityLabel={label}
+      style={[
         styles.base,
         isPrimary ? styles.primary : styles.secondary,
         isDisabled && styles.disabled,
-        pressed && !isDisabled && styles.pressed,
         style,
       ]}
     >
@@ -42,7 +43,7 @@ export function Button({
           {label}
         </Text>
       )}
-    </Pressable>
+    </Bounceable>
   );
 }
 
@@ -61,7 +62,6 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   disabled: { backgroundColor: "#B9C2DA" },
-  pressed: { opacity: 0.85 },
   label: { fontSize: 16, fontWeight: "700" },
   labelPrimary: { color: colors.textOnPrimary },
   labelSecondary: { color: colors.text },

@@ -15,6 +15,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Button } from "../../components/Button";
+import { SparkMark } from "../../components/Logo";
 import { Tag } from "../../components/Tag";
 import { useApp } from "../../state/AppStore";
 import { getPeopleHere, minutesAgoLabel } from "../../data/people";
@@ -197,9 +198,13 @@ export default function SpaceDetailScreen() {
               ))}
 
               {people.length === 0 && !checkedIn ? (
-                <Text style={styles.emptyHere}>
-                  No one's checked in yet — be the first!
-                </Text>
+                <View style={styles.emptyHereBox}>
+                  <SparkMark size={84} variant="confused" />
+                  <Text style={styles.emptyHereTitle}>Nobody's here yet</Text>
+                  <Text style={styles.emptyHere}>
+                    Be the first to check in and spark a connection.
+                  </Text>
+                </View>
               ) : null}
             </ScrollView>
 
@@ -304,11 +309,17 @@ const styles = StyleSheet.create({
   personText: { flex: 1 },
   personName: { fontSize: 15, fontWeight: "600", color: colors.text },
   personMeta: { fontSize: 13, color: colors.textSecondary, marginTop: 1 },
+  emptyHereBox: { alignItems: "center", gap: 4, paddingVertical: spacing.lg },
+  emptyHereTitle: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: colors.text,
+    marginTop: spacing.sm,
+  },
   emptyHere: {
     textAlign: "center",
     color: colors.textMuted,
     fontSize: 14,
-    paddingVertical: spacing.xl,
   },
   footer: {
     paddingHorizontal: spacing.xl,

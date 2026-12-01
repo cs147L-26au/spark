@@ -14,13 +14,15 @@ import {
   Pressable,
   StyleSheet,
   RefreshControl,
-  ActivityIndicator,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { Logo } from "../../components/Logo";
+import { Logo, SparkMark } from "../../components/Logo";
+import { SparkHero } from "../../components/checkin/SparkHero";
+import { AnimatedIn } from "../../components/AnimatedIn";
 import { SpaceCard } from "../../components/SpaceCard";
 import { Toast } from "../../components/Toast";
+import { tapLight } from "../../components/haptics";
 import { useApp } from "../../state/AppStore";
 import { colors, radius, spacing } from "../../theme";
 import { ScreenBackground } from "../../components/ScreenBackground";
@@ -123,7 +125,10 @@ export default function HomeScreen() {
   const onFavorite = (id: string) => {
     const wasFav = isFavorite(id);
     toggleFavorite(id);
-    if (!wasFav) setToast(true);
+    if (!wasFav) {
+      tapLight();
+      setToast(true);
+    }
   };
 
   return (
@@ -200,23 +205,28 @@ export default function HomeScreen() {
             </View>
           </View>
         }
-        renderItem={({ item }) => (
-          <SpaceCard
-            space={item}
-            isFavorite={isFavorite(item.id)}
-            onPress={() => router.push(`/space/${item.id}`)}
-            onToggleFavorite={() => onFavorite(item.id)}
-          />
+        renderItem={({ item, index }) => (
+          <AnimatedIn index={index}>
+            <SpaceCard
+              space={item}
+              isFavorite={isFavorite(item.id)}
+              onPress={() => router.push(`/space/${item.id}`)}
+              onToggleFavorite={() => onFavorite(item.id)}
+            />
+          </AnimatedIn>
         )}
         ItemSeparatorComponent={() => <View style={{ height: spacing.lg }} />}
         ListEmptyComponent={
           spacesLoading ? (
             <View style={styles.loadingBox}>
-              <ActivityIndicator color={colors.primary} />
+              <SparkHero decoration="notes" size={72} bounce />
               <Text style={styles.loadingText}>Finding spaces nearby…</Text>
             </View>
           ) : (
-            <Text style={styles.loadingText}>No spaces found in this area.</Text>
+            <View style={styles.loadingBox}>
+              <SparkMark size={84} variant="confused" />
+              <Text style={styles.loadingText}>No spaces found in this area.</Text>
+            </View>
           )
         }
       />

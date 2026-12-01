@@ -1,6 +1,7 @@
-import { View, Text, Pressable, Image, StyleSheet } from "react-native";
+import { View, Text, Image, StyleSheet } from "react-native";
 import { colors, radius, shadow, spacing } from "../theme";
 import type { Space } from "../data/spaces";
+import { Bounceable } from "./Bounceable";
 import { FavoriteButton } from "./FavoriteButton";
 import { Icon } from "./Icon";
 
@@ -23,9 +24,10 @@ export function SpaceCard({
   width?: number;
 }) {
   return (
-    <Pressable
+    <Bounceable
       onPress={onPress}
-      style={({ pressed }) => [styles.card, width != null && { width }, pressed && styles.pressed]}
+      accessibilityLabel={space.name}
+      style={[styles.card, width != null && { width }]}
     >
       <View style={[styles.hero, { backgroundColor: space.heroColor }]}>
         {space.photoUrl ? (
@@ -64,7 +66,7 @@ export function SpaceCard({
           </Text>
         ) : null}
       </View>
-    </Pressable>
+    </Bounceable>
   );
 }
 
@@ -77,7 +79,6 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     ...shadow.card,
   },
-  pressed: { opacity: 0.95 },
   hero: {
     height: 108,
     alignItems: "center",
