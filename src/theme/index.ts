@@ -117,6 +117,8 @@ export const iconColors = {
 export const dangerColors = {
   text: "#D92D20",
   tint: "#FEF3F2",
+  /** Pastel red outline on a field that needs fixing. */
+  border: "#F4A9A1",
 } as const;
 
 /** Toggle colors from the Figma "Toggle" component (1033:400). */
@@ -135,12 +137,13 @@ export const toggleColors = {
  * plan (`Plan.color`).
  */
 export const eventColors = {
-  blue: colors.tagBlueBg, // #E3ECFF
-  periwinkle: "#C9D6FF", // space hero color
-  lavender: "#E7CDFB", // space hero color
-  green: colors.tagGreenBg, // #E2F5E8
-  sage: "#BFE6C8", // space hero color
-  butter: colors.tagYellowBg, // #FDECC2
+  // One per hue, in rainbow order (left to right in the picker).
+  red: "#FAD0CB",
+  orange: "#FDD9B8",
+  yellow: colors.tagYellowBg, // #FDECC2
+  green: "#BFE6C8", // space hero color
+  blue: "#C9D6FF", // space hero color
+  purple: "#E7CDFB", // space hero color
 } as const;
 export type EventColor = keyof typeof eventColors;
 

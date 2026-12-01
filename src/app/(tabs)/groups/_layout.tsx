@@ -303,14 +303,19 @@ export function PlanInviteActions({ accept, decline }: { accept: () => void; dec
   return <InviteActions accept={accept} decline={decline} bleed />;
 }
 
-export function Panel({ children, close, field, saveAndClose, hideCloseButton = false }: {
-  children?: ReactNode; close: () => void; field?: ReactNode; saveAndClose?: () => void; hideCloseButton?: boolean;
+/**
+ * Popup shell. `title` sits in the same row as the close X (never a separate
+ * row above it). `field` (e.g. a search input) can take the title's place.
+ */
+export function Panel({ children, close, title, field, saveAndClose, hideCloseButton = false }: {
+  children?: ReactNode; close: () => void; title?: string; field?: ReactNode; saveAndClose?: () => void; hideCloseButton?: boolean;
 }) {
   return <Modal visible transparent animationType="fade" onRequestClose={close}>
     <KeyboardAvoidingView style={ui.overlay} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <Pressable accessibilityLabel="Dismiss dialog" onPress={close} style={StyleSheet.absoluteFill} />
       <View accessibilityViewIsModal style={ui.panel}>
-        {(field || !hideCloseButton) && <View style={field ? ui.row : ui.close}>
+        {(title || field || !hideCloseButton) && <View style={title || field ? ui.row : ui.close}>
+          {title && <Text accessibilityRole="header" style={[groupFont.subtitle, ui.flex]}>{title}</Text>}
           {field && <View style={ui.flex}>{field}</View>}
           {!hideCloseButton && <Icon label={saveAndClose ? "Save and close" : "Close dialog"} glyph="close" onPress={saveAndClose ?? close} />}
         </View>}

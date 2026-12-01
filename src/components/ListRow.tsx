@@ -20,6 +20,7 @@ export function ListRow({
   right,
   first = false,
   color,
+  chevron = true,
 }: {
   icon?: IconName;
   label: string;
@@ -30,6 +31,8 @@ export function ListRow({
   first?: boolean;
   /** Overrides icon + label color (e.g. danger). */
   color?: string;
+  /** Show the trailing chevron on tappable rows (default true). */
+  chevron?: boolean;
 }) {
   const content = (
     <>
@@ -38,7 +41,7 @@ export function ListRow({
         <Text style={[styles.label, color ? { color } : null]}>{label}</Text>
         {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
       </View>
-      {right ?? (onPress ? <Icon name="chevron-right" size={20} color={colors.textMuted} /> : null)}
+      {right ?? (onPress && chevron ? <Icon name="chevron-right" size={20} color={colors.textMuted} /> : null)}
     </>
   );
   const style = [styles.row, !first && styles.divider];

@@ -106,8 +106,7 @@ export default function MyGroups() {
       <Pager page={currentInvitePage} count={pendingInvites.length} onChange={setInvitePage} />
     </View>}
     {groups.map((group) => groupCard(group))}
-    {editingImage && <Panel close={() => { if (!pickingImage) closeImageEditor(); }}>
-      <Text style={groupFont.subtitle}>Group photo</Text>
+    {editingImage && <Panel title="Group photo" close={() => { if (!pickingImage) closeImageEditor(); }}>
       {imageError && <Text accessibilityLiveRegion="polite" style={groupFont.muted}>Couldn’t open your photo library. Try again.</Text>}
       <PopupActions>
         {images[editingImage] && <Pill label="Remove photo" disabled={pickingImage} onPress={() => {

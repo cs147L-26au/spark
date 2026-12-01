@@ -44,10 +44,10 @@ Other color groups:
 | Group | Values | Use |
 |---|---|---|
 | `iconColors` | default `#141414`, active `#063ED4`, activeSubtle `#95B1FF` | Icons, heart states |
-| `dangerColors` | text `#D92D20`, tint `#FEF3F2` | Destructive actions, `FieldError`, badge dot |
+| `dangerColors` | text `#D92D20`, tint `#FEF3F2`, border `#F4A9A1` (pastel red) | Destructive actions, `FieldError`, badge dot, error outline on fields |
 | `toggleColors` | offTrack `#F1F1F1`, offThumb `#B8B8B8`, onTrack `#FFFFFF`, on `#063ED4` | `Toggle` |
 | `checkinColors` | see theme file | Check-in flow only (`checkin/`) |
-| `eventColors` | blue `#E3ECFF`, periwinkle `#C9D6FF`, lavender `#E7CDFB`, green `#E2F5E8`, sage `#BFE6C8`, butter `#FDECC2` | Plan color picked in the builder. It **fills** the plan's card in the calendar, with ink text. Pastels only, reused from tag tokens and space hero colors. **Never** use primary, accent (spark/sky/mint), or disabled colors for events. All pass contrast with black text. Stored as the key in `Plan.color`. |
+| `eventColors` | red `#FAD0CB`, orange `#FDD9B8`, yellow `#FDECC2`, green `#BFE6C8`, blue `#C9D6FF`, purple `#E7CDFB`: one pastel per hue, **in rainbow order** | Plan color picked in the builder. It **fills** the plan's card in the calendar, with ink text. Pastels only, reused from tag tokens and space hero colors. **Never** use primary, accent (spark/sky/mint), or disabled colors for events. All pass contrast with black text. Stored as the key in `Plan.color`. |
 
 **Screen background:** a radial gradient from white to `#BDE5FC` to `#7ACBF9` to
 `#95B1FF`. Every screen renders `<ScreenBackground />` as its first, lowest child.
@@ -95,6 +95,8 @@ Reuse these. Don't rebuild them in a screen.
 | `EditableTitle` | Header or name that is renamed **in place**. Shows 2 lines + "..."; tap it or its pencil to type. Blocks empty saves with `FieldError`. |
 | `FieldError` | Red-tinted inline error under a field. Stays until fixed. |
 | `PopupActions` | Bottom button row of every popup. Right-aligned. |
+| `PlaceSearchField` | **The** location input. A plan-name-style field with the onboarding dropdown under it: matching places (name + type · distance), divider lines, `radius.md`. Use it everywhere a location is set or edited. |
+| `ClockTimePicker` | Time picker. Type the hour and minutes in boxes, or tap a circular clock face (hours, then minutes in 5s), with an AM/PM switch. No helper text. Never a vertical scroll wheel. |
 | `Toast` | The only toast. Pass `bottomOffset={useTabBarSpace()}` on tab screens. |
 | `Toggle` | Animated on/off switch (Figma toggle 1033:400). |
 | `FavoriteButton` | Heart save toggle: instant swap, 1.12× spring, light blue while pressed. |
@@ -102,7 +104,7 @@ Reuse these. Don't rebuild them in a screen.
 | `SpaceCard` | Place/event card: hero, name + heart, meta line, distance, optional blue highlight. |
 | `Tag` | Colored tag chip (blue/yellow/green). |
 | `InterestCard` | Onboarding interest tile. |
-| `ListRow` / `ListCard` | Settings-style rows inside a card (profile, settings, plan builder). Pass `style` to `ListCard` for a white card on the gradient. |
+| `ListRow` / `ListCard` | Settings-style rows inside a card (profile, settings, plan builder). Pass `style` to `ListCard` for a white card on the gradient. Pass `chevron={false}` to hide the right caret on a tappable row. |
 | `ScreenHeader` | Back chevron + title for pushed screens. |
 | `ScreenBackground` | The radial gradient background. |
 | `OnboardingScaffold` | Back + progress + title + footer button. Use for any stepped flow. |
@@ -116,16 +118,19 @@ Groups-only building blocks live in `src/app/(tabs)/groups/_layout.tsx`:
 
 - **`Pill`**: compact rounded action. `primary` gives a filled blue pill for page-level
   creates. `selected` is a toggle state. `trailingIcon` takes an icon such as "plus".
-- **`Panel`**: popup shell.
+- **`Panel`**: popup shell. Pass `title` so the header and the close X share one row.
 - **`InviteActions`**: shared invite footer.
 - **`InviteDialog`**: friend search popup.
 - **`GroupsTitle`**, **`GroupImage`**, **`GroupMembers`**, **`EditButton`**: page title,
   group photo, member avatars, and pencil button.
 
 **Icons:** basketball, bell, calendar, check, chevron-down/left/right/up, close, coffee,
-cooking, dance, friends, heart (+ hover/pressed), help, hiking, home, image, info,
-map-pin, menu, plus, profile, reading, search, settings, sparkle, toggle-on/off,
-user-circle. Add new ones from Figma as `assets/icons/*.svg`, then regenerate
+clock, cooking, dance, friends, globe, heart (+ hover/pressed), help, hiking, home,
+image, info, map-pin, menu, plus, profile, reading, repeat, search, settings, sparkle,
+toggle-on/off, user-circle.
+
+clock, globe, and repeat aren't from Figma yet. They were drawn to match the set:
+24 px, 1.75 stroke, round caps and joins, ink. Add new ones from Figma as `assets/icons/*.svg`, then regenerate
 `iconXml.ts`.
 
 ---
@@ -133,6 +138,9 @@ user-circle. Add new ones from Figma as `assets/icons/*.svg`, then regenerate
 ## 3. Patterns
 
 ### Popups (all modals, sheets, and dialogs)
+- **The close X sits in the same row as the popup header**, on the right. Never put it
+  in a row of its own above the header. With `Panel`, pass `title`. A search field can
+  take the header's place in that row.
 - **The confirming CTA always sits in the lower right corner.** Wrap the buttons in
   `PopupActions`.
 - Order buttons from least to most important. The confirm goes last, on the right.
@@ -197,28 +205,55 @@ Every pending invite card, for a group or a plan, ends with `InviteActions`:
   can upload, and the `image` icon when they can't.
 
 ### Forms (calendar-style, e.g. "Let's make some plans!")
-- Follow Google Calendar and Outlook. First comes a title field ("What's the plan?").
-- Then come labeled sections. Each section title is `font.label`, with cards
-  (`ListCard`) of tappable rows below it.
-  - **When:** Date, Starts, Ends, Time zone, Repeat.
-  - **Where:** location, searched from `spaces`.
-  - **Event color**, **Description**, and **Who's joining?**. Who's joining is
-    **hidden on the solo calendar**, where plans are always solo.
-  - **Add to other calendars:** one full-width secondary `Button` per calendar (Google
-    Calendar, Outlook, Apple Calendar).
-    - Tapping one opens a popup: "{Event name} was added successfully", then Done.
-    - It's a placeholder. Nothing really syncs yet.
-- A tappable row opens a list popup (`OptionsPanel`). Tapping a choice picks it and
-  closes the popup, so no confirm button is needed. The selected choice is tinted
-  blue with a check.
-- The end time always stays after the start. Changing the start moves the end to an
-  hour later if needed.
-- **No sticky footers.** The form ends with one full-width primary `Button` ("Save") at
-  the bottom of the scroll content. A missing required field shows a `FieldError`
-  above it.
+- Follow Google Calendar and Outlook.
+- **Self-explanatory inputs get no header.** The plan name ("What's the plan
+  called?") and location ("Where's the plan?") have no section header.
+- **Other sections** take a `font.label` header phrased as a question: "When's the
+  plan?", "What are you in the mood for?".
+- **Order:**
+  1. **Name:** a white bordered field (`radius.lg`, `font.title`).
+  2. **When's the plan?** A `ListCard` where every row has an icon and none has a
+     right caret.
+     - Date (calendar).
+     - Time (clock). One row holds the start and end pills: "10:00 AM to 11:00 AM".
+     - Time zone (globe).
+     - Repeat (repeat arrows).
+  3. **Location:** `PlaceSearchField`. Places that match the picked moods come first.
+  4. **What are you in the mood for?** A **multi-select** of verb-phrase pills:
+     Getting work done, Creating art, Working out, Grabbing a bite, Partying,
+     Something else (`MOOD_LABELS`). "Something else" asks what you want to do.
+  5. **Event color:** a plain row of swatches with no border and no subtext.
+  6. **Description** (optional).
+  7. **Add to other calendars** (optional): one secondary `Button` per calendar.
+     Tapping one opens a popup titled "{Event name} was added successfully". It's a
+     placeholder, and nothing really syncs yet.
+- **No "Who's joining?"** Everyone in the group joins the plan, and the solo calendar is
+  always just you.
+- **Pickers:** a tappable row opens a list popup (`OptionsPanel`). Tapping a choice
+  picks it and closes the popup. The selected choice is tinted blue with a check.
+- **Times:** tapping a time pill opens a popup with `ClockTimePicker`, plus Cancel ·
+  Save in the lower right.
+  - The end must be after the start. Otherwise a `FieldError` shows and Save is
+    disabled.
+  - Moving the start past the end pushes the end to an hour later.
+- **Required:** everything except Description and Add to other calendars. When and
+  Event color always have defaults.
+  - On a save attempt, each incomplete field gets a pastel red outline
+    (`dangerColors.border`) and a `FieldError` under it that says how to fix it:
+    "Give your plan a name.", "Pick where you're meeting.", "Pick at least one thing
+    you're in the mood for."
+  - A summary sits above Save: "Fill in the fields marked in red to save."
+  - Each error clears as soon as its field is filled.
+- **No sticky footers.** The form ends with one full-width primary `Button` ("Save").
 - **Primary button** means the `Button` component's `primary` variant: the onboarding
   "Get started" style. It's 52 px tall, filled royal, `radius.md`, with 16 px / 700
   white text.
+
+### Locations
+- Every place a user sets or edits a location uses `PlaceSearchField`, the same
+  dropdown search as onboarding's city field. That includes the plan builder and the
+  plan details edit popup.
+- City entry in onboarding and profile uses the onboarding dropdown with city results.
 
 ### Create flows (e.g. New group)
 - Ask only for what's needed now. New group asks for a name, friends, and a
@@ -230,8 +265,8 @@ Every pending invite card, for a group or a plan, ends with `InviteActions`:
 - Saving creates the item and replaces the create page with the item's page.
 
 ### Solo calendar
-- The solo calendar never involves other people. There's no Who's joining question in
-  the builder, no Who's joining card on its plans, and no Add friends button.
+- The solo calendar never involves other people. There's no Who's joining card on its
+  plans and no Add friends button.
 - Its seed plans are solo only. Plans with friends live on group calendars.
 
 ### Lists
@@ -326,6 +361,19 @@ Every pending invite card, for a group or a plan, ends with `InviteActions`:
 ## Changelog
 Add a line when you change the system: date, who, and what.
 
+- 2026-12-01: Added pastel red and orange event colors, for a 6-hue rainbow. A popup's
+  close X now shares the header row (`Panel title`). Removed the time-popup helper text,
+  the builder's Who's joining (the whole group joins), the When row carets, and the
+  Name and Where headers. Moods are multi-select. Added `PlaceSearchField` for every
+  location edit. Deleted the old Choose a location page (`groups/details.tsx`).
+- 2026-12-01: The builder's section titles are now questions, and mood choices are verb
+  phrases. Event colors are 4 distinct hues in rainbow order, with no border or
+  subtext. Required fields get a red outline and message. Added
+  `dangerColors.border`.
+- 2026-12-01: The plan builder has a Name section header. The When rows all have icons
+  (clock, globe, repeat). Start and end are combined into one Time row. Times are
+  edited with the new `ClockTimePicker` (typed, or tapped on a circular clock) instead
+  of a scroll list.
 - 2026-12-01: Event colors are now pastel card fills from existing tokens and hero
   colors, with no primary, accent, or disabled colors. Add to other calendars uses
   secondary buttons and a success popup. The solo calendar hides Who's joining, and its

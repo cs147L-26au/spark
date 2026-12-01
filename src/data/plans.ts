@@ -15,6 +15,16 @@ export type TimeOfDay = "Morning" | "Afternoon" | "Night";
 export const PLAN_TIME_CHOICES: ReadonlyArray<readonly [TimeOfDay, string]> = [
   ["Morning", "☀️"], ["Afternoon", "⛅"], ["Night", "🌙"],
 ];
+/** What each mood reads as in the plan builder: always a verb phrase. */
+export const MOOD_LABELS: Record<Mood, string> = {
+  Work: "Getting work done",
+  Creative: "Creating art",
+  Exercise: "Working out",
+  Meal: "Grabbing a bite",
+  Party: "Partying",
+  Other: "Something else",
+};
+
 export const PLAN_MOOD_CHOICES: ReadonlyArray<readonly [Mood, string]> = [
   ["Work", "📚"], ["Creative", "🎨"], ["Exercise", "🏃"],
   ["Meal", "🍽️"], ["Party", "🎉"], ["Other", "✨"],
@@ -30,6 +40,8 @@ export type PlanInput = {
   joining: "Solo" | "Group";
   attendeeIds: string[];
   activity?: string;
+  /** Every mood picked in the builder (multi-select). `mood` is the first one. */
+  moods?: Mood[];
   /** Calendar-style fields from the plan builder. All optional so older plans still work. */
   title?: string;
   /** e.g. "10:00 AM" */
@@ -69,9 +81,25 @@ export const TIME_OPTIONS: string[] = Array.from({ length: 96 }, (_, i) => {
   return `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
 });
 
+/** "10:30 AM" → minutes after midnight (630). Undefined if it isn't a valid time. */
+export function parseTime(value: string): number | undefined {
+  const match = /^(1[0-2]|0?[1-9]):([0-5]\d)\s*(AM|PM)/i.exec(value.trim());
+  if (!match) return undefined;
+  const hour = Number(match[1]) % 12 + (match[3].toUpperCase() === "PM" ? 12 : 0);
+  return hour * 60 + Number(match[2]);
+}
+
+/** Minutes after midnight → "10:30 AM". Wraps past midnight. */
+export function formatTime(minutes: number): string {
+  const total = ((Math.round(minutes) % 1440) + 1440) % 1440;
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  return `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+}
+
 function timeOfDayFor(time: string): TimeOfDay {
-  const i = TIME_OPTIONS.indexOf(time);
-  return i < 48 ? "Morning" : i < 68 ? "Afternoon" : "Night";
+  const minutes = parseTime(time) ?? 12 * 60;
+  return minutes < 12 * 60 ? "Morning" : minutes < 17 * 60 ? "Afternoon" : "Night";
 }
 
 export type Plan = PlanInput & {

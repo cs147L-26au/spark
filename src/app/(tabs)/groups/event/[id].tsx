@@ -7,6 +7,7 @@ import { SOLO_GROUP } from "../../../../data/friends";
 import { useApp } from "../../../../state/AppStore";
 import { colors, radius, spacing } from "../../../../theme";
 import { PopupActions } from "../../../../components/PopupActions";
+import { PlaceSearchField } from "../../../../components/PlaceSearchField";
 import { groupFont, CalendarGrid, CenteredAction, dateFromKey, EditButton, GroupsScreen, GroupsTitle, InviteDialog, InviteeTag, InviteFriendButton, InviteStatus, Panel, Pill, PlaceTile, PlanInviteActions, ui, useGroupPlans, useGroups } from "../_layout";
 
 type PlanDraft = { kind: "summary"; title: string; date: string; time: string } | { kind: "notes"; notes: string };
@@ -55,11 +56,12 @@ function TimeWheel({ label, options, selected, choose }: {
 export default function PlanEvent() {
   const { id, added } = useLocalSearchParams<{ id: string; added?: string }>();
   const router = useRouter();
-  const { friends, inviteToPlan } = useApp();
+  const { friends, inviteToPlan, spaces, generatePlan } = useApp();
   const { groups } = useGroups();
   const { plans, updatePlanDetails, acceptPlanInvite, removePlan } = useGroupPlans();
   const [inviting, setInviting] = useState(false);
   const [confirmingRemoval, setConfirmingRemoval] = useState(false);
+  const [editingLocation, setEditingLocation] = useState(false);
   const [draft, setDraft] = useState<PlanDraft>();
   const plan = plans.find((entry) => entry.id === id);
   const group = groups.find((entry) => entry.id === plan?.groupId);
@@ -67,7 +69,13 @@ export default function PlanEvent() {
 
   const location = plan.location ?? plan.place.name;
   const attendees = friends.filter((friend) => plan.attendeeIds.includes(friend.id));
-  const editLocation = () => router.push({ pathname: "/groups/details", params: { planId: id } });
+  const editLocation = () => setEditingLocation(true);
+  // Same ranking as the plan builder: mood matches first, then every other space.
+  const locationOptions = (() => {
+    const seen = new Set<string>();
+    const suggested = (plan.moods ?? [plan.mood]).flatMap((mood) => generatePlan({ ...plan, mood }));
+    return [...suggested, ...spaces].filter(({ id: spaceId }) => !seen.has(spaceId) && !!seen.add(spaceId));
+  })();
   const canEdit = !plan.invitePending;
   const valid = draft && (draft.kind === "notes" || !!draft.title.trim());
   const editSummary = (changes: Partial<Pick<Extract<PlanDraft, { kind: "summary" }>, "title" | "date">>) => {
@@ -84,12 +92,11 @@ export default function PlanEvent() {
   });
 
   return <GroupsScreen back={group.name} onBack={added ? returnToCalendar : undefined}>
-    {draft && canEdit && <Panel close={() => setDraft(undefined)} field={draft.kind === "notes" ?
-      <TextInput accessibilityLabel="Notes" autoFocus value={draft.notes}
+    {draft && canEdit && <Panel title={draft.kind === "notes" ? "My notes" : "Edit plan"} close={() => setDraft(undefined)}>
+      {draft.kind === "notes" && <TextInput accessibilityLabel="Notes" autoFocus value={draft.notes}
         placeholder="Anything to remember?" placeholderTextColor={colors.textMuted}
         onChangeText={(notes) => setDraft({ kind: "notes", notes })} multiline
-        style={[styles.input, styles.notes, ui.neutralSurface]} /> : undefined
-    }>
+        style={[styles.input, styles.notes, ui.neutralSurface]} />}
       {draft.kind === "summary" && <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.summaryFields}>
         <TextInput accessibilityLabel="Plan name" placeholder="What's the plan?" placeholderTextColor={colors.textMuted} value={draft.title} onChangeText={(title) => editSummary({ title })} style={styles.input} />
         <CalendarGrid selected={draft.date} choose={(date) => editSummary({ date })} />
@@ -155,8 +162,17 @@ export default function PlanEvent() {
       </View>
       <Pill label="Remove Plan" onPress={() => setConfirmingRemoval(true)} />
     </View>}
-    {canEdit && confirmingRemoval && <Panel close={() => setConfirmingRemoval(false)}>
-      <Text style={styles.confirmHint}>Would you like to remove this plan?</Text>
+    {canEdit && editingLocation && <Panel title="Where's the plan?" close={() => setEditingLocation(false)}>
+      <PlaceSearchField autoFocus value={plan.location ? undefined : plan.place} options={locationOptions}
+        placeholder="Where's the plan?"
+        onPick={(space) => {
+          if (!space) return;
+          updatePlanDetails(id, { place: space, placeId: space.id, location: undefined });
+          setEditingLocation(false);
+        }} />
+    </Panel>}
+    {canEdit && confirmingRemoval && <Panel title="Remove this plan?" close={() => setConfirmingRemoval(false)}>
+      <Text style={styles.confirmHint}>It'll come off your calendar.</Text>
       <PopupActions>
         <Pill label="Cancel" onPress={() => setConfirmingRemoval(false)} />
         <Pill label="Yes, remove" primary onPress={() => {
