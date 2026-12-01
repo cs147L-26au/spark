@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Animated, StyleSheet, Text } from "react-native";
-import { colors, radius, shadow } from "../theme";
+import { colors, shadow, toastStyle } from "../theme";
 
 /** Transient message that fades in at the bottom (above the tab bar) and auto-dismisses. */
 export function Toast({
@@ -49,9 +49,9 @@ const styles = StyleSheet.create({
     left: 16,
     right: 16,
     backgroundColor: colors.text,
-    borderRadius: radius.md,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
+    borderRadius: toastStyle.radius,
+    paddingVertical: toastStyle.paddingVertical,
+    paddingHorizontal: toastStyle.paddingHorizontal,
     zIndex: 100,
     ...shadow.card,
   },

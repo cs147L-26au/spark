@@ -17,7 +17,8 @@ export function TabBarVisibilityProvider({ children }: { children: ReactNode }) 
   useEffect(() => {
     Animated.timing(hidden, {
       toValue: visible ? 0 : 1,
-      duration: 250,
+      // 0.6x of the original 250ms, so the slide feels relaxed.
+      duration: Math.round(250 / 0.6),
       easing: Easing.out(Easing.cubic),
       useNativeDriver: true,
     }).start();

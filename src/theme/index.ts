@@ -120,3 +120,10 @@ export const toggleColors = {
   onTrack: "#FFFFFF",
   on: "#063ED4", // outline + thumb
 } as const;
+
+/** Toast notifications (e.g. "Saved to your favorites!"). Use for every toast. */
+export const toastStyle = {
+  paddingVertical: 17,
+  paddingHorizontal: 16,
+  radius: radius.lg,
+} as const;

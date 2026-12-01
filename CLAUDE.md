@@ -122,6 +122,10 @@ async-safe `useRef` pattern (`coordsRef`) when an async action needs the freshes
 `sky` `#7CC4F8`, `mint` `#C9F5A8`, `text` ink `#141414`. Spark sparkle gradient is
 sky→mint (see `PlacesMap.tsx` / `logoAssets.ts`).
 
+**Toasts:** every toast uses the `Toast` component, styled by the `toastStyle` token
+(17px vertical padding, 16px horizontal, `radius.lg` corners, ink background). Don't
+build one-off toasts; pass `bottomOffset` when a toast must clear the floating tab bar.
+
 ### Components (reuse these)
 `Button` (`variant`, `loading`, `disabled`), `TextField`, `Toast`, `ProgressBar`,
 `OnboardingScaffold` (back + progress + title + footer button — use it for any stepped
