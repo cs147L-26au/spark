@@ -144,10 +144,10 @@ export default function PlanEvent() {
     {canEdit && <View style={styles.removeAction}>
       <View style={styles.removeSparks} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <SparkMark size={128} />
-        <View style={styles.upperLeftSpark}><SparkMark size={32} /></View>
-        <View style={styles.upperRightSpark}><SparkMark size={40} /></View>
-        <View style={styles.lowerLeftSpark}><SparkMark size={40} /></View>
-        <View style={styles.lowerRightSpark}><SparkMark size={32} /></View>
+        <View style={styles.upperLeftSpark}><SparkMark size={32} variant="yellow" /></View>
+        <View style={styles.upperRightSpark}><SparkMark size={40} variant="purple" /></View>
+        <View style={styles.lowerLeftSpark}><SparkMark size={40} variant="purple" /></View>
+        <View style={styles.lowerRightSpark}><SparkMark size={32} variant="yellow" /></View>
       </View>
       <Pill label="Remove Plan" onPress={() => setConfirmingRemoval(true)} />
     </View>}

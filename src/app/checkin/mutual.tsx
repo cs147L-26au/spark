@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { CheckinButton } from "../../components/checkin/CheckinButton";
+import { SparkMark } from "../../components/Logo";
 import { CheckinScaffold } from "../../components/checkin/CheckinScaffold";
 import { InterestChips, PhotoPlaceholder } from "../../components/checkin/People";
 import { useCheckinPerson } from "../../components/checkin/useCheckinSpace";
@@ -22,6 +23,7 @@ export default function CheckinMutualScreen() {
   return (
     <CheckinScaffold
       title={`You and ${person.name} both sparked each other!`}
+      titleAccessory={<SparkMark size={96} variant="match" />}
       footer={
         <>
           <CheckinButton

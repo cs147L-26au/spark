@@ -66,7 +66,7 @@ export default function FindingScreen() {
     <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
       <View style={styles.center}>
         <Animated.View style={[styles.mascot, { transform: [{ scale: pulse }] }]}>
-          <SparkMark size={88} />
+          <SparkMark size={88} variant="sparkles" />
         </Animated.View>
         <Text style={styles.title}>Finding spaces you'll enjoy…</Text>
         <Text style={styles.subtitle}>

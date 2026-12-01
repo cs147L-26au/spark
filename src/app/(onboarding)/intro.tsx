@@ -1,9 +1,11 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   View,
   Text,
   Pressable,
   FlatList,
+  Animated,
+  Easing,
   useWindowDimensions,
   StyleSheet,
 } from "react-native";
@@ -11,7 +13,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { SparkMark } from "../../components/Logo";
 import { Button } from "../../components/Button";
-import { colors, radius, spacing } from "../../theme";
+import { colors, spacing } from "../../theme";
 import { Icon } from "../../components/Icon";
 
 type Visual = "connect" | "place" | "checkin" | "plan";
@@ -44,31 +46,94 @@ const SLIDES: Slide[] = [
   },
 ];
 
-function SlideVisual({ visual }: { visual: Visual }) {
-  if (visual === "connect") {
-    return (
-      <View style={styles.connectRow}>
-        <View style={[styles.avatar, { backgroundColor: colors.tagBlueBg, marginRight: -12 }]}>
-          <Text style={styles.avatarEmoji}>🙂</Text>
-        </View>
-        <View style={styles.sparkWrap}>
-          <SparkMark size={52} />
-        </View>
-        <View style={[styles.avatar, { backgroundColor: colors.tagGreenBg, marginLeft: -12 }]}>
-          <Text style={styles.avatarEmoji}>😄</Text>
-        </View>
-      </View>
+// Tall enough for the orbiting stars (radius 87 + half a 90px star, each side).
+const VISUAL_HEIGHT = 270;
+
+/** Gently floats its children up and down 10px on a loop. */
+function Float({ children }: { children: ReactNode }) {
+  const y = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(y, { toValue: -10, duration: 1400, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(y, { toValue: 0, duration: 1400, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      ])
     );
-  }
-  const tiles: Record<"place" | "checkin" | "plan", { bg: string; emoji: string }> = {
-    place: { bg: colors.tagBlueBg, emoji: "📍" },
-    checkin: { bg: colors.tagYellowBg, emoji: "👋" },
-    plan: { bg: colors.tagGreenBg, emoji: "📅" },
-  };
-  const tile = tiles[visual];
+    loop.start();
+    return () => loop.stop();
+  }, [y]);
+  return <Animated.View style={{ transform: [{ translateY: y }] }}>{children}</Animated.View>;
+}
+
+const ORBIT_STAR = 90;
+const ORBIT_VARIANTS = ["teal", "purple", "yellow"] as const;
+
+/**
+ * Three stars circling slowly while drifting in toward each other and back out,
+ * so they look like they're meeting. Stars stay upright as the ring turns.
+ */
+function MeetingStars() {
+  const spin = useRef(new Animated.Value(0)).current;
+  const meet = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const spinLoop = Animated.loop(
+      Animated.timing(spin, { toValue: 1, duration: 9000, easing: Easing.linear, useNativeDriver: true })
+    );
+    const meetLoop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(meet, { toValue: 1, duration: 2250, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(meet, { toValue: 0, duration: 2250, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      ])
+    );
+    spinLoop.start();
+    meetLoop.start();
+    return () => {
+      spinLoop.stop();
+      meetLoop.stop();
+    };
+  }, [spin, meet]);
+
+  const ringRotate = spin.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] });
+  const counterRotate = spin.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "-360deg"] });
+  const orbitRadius = meet.interpolate({ inputRange: [0, 1], outputRange: [-87, -45] });
+
   return (
-    <View style={[styles.tile, { backgroundColor: tile.bg }]}>
-      <Text style={styles.tileEmoji}>{tile.emoji}</Text>
+    <Animated.View style={[styles.orbit, { transform: [{ rotate: ringRotate }] }]}>
+      {ORBIT_VARIANTS.map((variant, i) => {
+        const angle = `${i * 120}deg`;
+        const unAngle = `${-i * 120}deg`;
+        return (
+          <Animated.View
+            key={variant}
+            style={[
+              styles.orbitStar,
+              {
+                transform: [
+                  { rotate: angle },
+                  { translateY: orbitRadius },
+                  { rotate: unAngle },
+                  { rotate: counterRotate },
+                ],
+              },
+            ]}
+          >
+            <SparkMark size={ORBIT_STAR} variant={variant} />
+          </Animated.View>
+        );
+      })}
+    </Animated.View>
+  );
+}
+
+function SlideVisual({ visual }: { visual: Visual }) {
+  let art: ReactNode;
+  if (visual === "connect") art = <SparkMark size={220} variant="match" />;
+  else if (visual === "place") art = <SparkMark size={170} variant="energetic" />;
+  else if (visual === "checkin") art = <SparkMark size={180} variant="sparkles" />;
+  else art = <MeetingStars />;
+  return (
+    <View style={styles.visual}>
+      <Float>{art}</Float>
     </View>
   );
 }
@@ -166,26 +231,9 @@ const styles = StyleSheet.create({
     marginTop: -spacing.sm,
   },
 
-  connectRow: { flexDirection: "row", alignItems: "center" },
-  avatar: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 3,
-    borderColor: colors.bg,
-  },
-  avatarEmoji: { fontSize: 30 },
-  sparkWrap: { zIndex: 2 },
-  tile: {
-    width: 96,
-    height: 96,
-    borderRadius: radius.xl,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  tileEmoji: { fontSize: 46 },
+  visual: { height: VISUAL_HEIGHT, alignItems: "center", justifyContent: "center" },
+  orbit: { width: VISUAL_HEIGHT, height: VISUAL_HEIGHT, alignItems: "center", justifyContent: "center" },
+  orbitStar: { position: "absolute" },
 
   footer: { paddingHorizontal: spacing.xl, paddingBottom: spacing.md, gap: spacing.lg },
   dots: { flexDirection: "row", justifyContent: "center", gap: 6 },

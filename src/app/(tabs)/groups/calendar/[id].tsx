@@ -48,7 +48,7 @@ export default function CalendarScreen() {
       <Text style={[groupFont.subtitle, styles.emptyMessage]}>No plans yet</Text>
       <View style={styles.sparks} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <SparkMark size={64} />
-        <View style={styles.sparkUpper}><SparkMark size={40} /></View>
+        <View style={styles.sparkUpper}><SparkMark size={40} variant="yellow" /></View>
       </View>
     </View>}
     {dayPlans.map((plan) => (

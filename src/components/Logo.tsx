@@ -1,17 +1,37 @@
-import { SvgXml } from "react-native-svg";
-import {
-  SPARK_LOGO_SVG,
-  SPARK_MARK_SVG,
-  LOGO_RATIO,
-  MARK_RATIO,
-} from "./logoAssets";
+import { Image } from "react-native";
+import { MASCOTS, type MascotVariant } from "./mascots";
 
-/** The official "spark" wordmark (royal letters, sky→mint sparkle). */
+const MAIN_LOGO = require("../../assets/splash-icon.png");
+const MAIN_LOGO_RATIO = 368 / 687; // height / width of the PNG
+
+/** The "spark" main logo (wordmark with the star character). */
 export function Logo({ width = 150 }: { width?: number }) {
-  return <SvgXml xml={SPARK_LOGO_SVG} width={width} height={width * LOGO_RATIO} />;
+  return (
+    <Image
+      source={MAIN_LOGO}
+      style={{ width, height: width * MAIN_LOGO_RATIO }}
+      resizeMode="contain"
+      accessibilityRole="image"
+      accessibilityLabel="Spark"
+    />
+  );
 }
 
-/** The sparkle mark with its happy face — used on splash/loading moments. */
-export function SparkMark({ size = 96 }: { size?: number }) {
-  return <SvgXml xml={SPARK_MARK_SVG} width={size} height={size * MARK_RATIO} />;
+/** The Spark star mascot. `variant` picks the expression/color (default teal). */
+export function SparkMark({
+  size = 96,
+  variant = "teal",
+}: {
+  size?: number;
+  variant?: MascotVariant;
+}) {
+  const m = MASCOTS[variant];
+  return (
+    <Image
+      source={m.source}
+      style={{ width: size, height: size * m.ratio }}
+      resizeMode="contain"
+      accessibilityIgnoresInvertColors
+    />
+  );
 }

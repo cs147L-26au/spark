@@ -1,8 +1,9 @@
-import { View, Text, Switch, ScrollView, Alert, StyleSheet } from "react-native";
+import { View, Text, ScrollView, Alert, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { ScreenHeader } from "../../components/ScreenHeader";
 import { ListCard, ListRow } from "../../components/ListRow";
+import { Toggle } from "../../components/Toggle";
 import { useApp, type NotificationKey } from "../../state/AppStore";
 import { colors, dangerColors, spacing } from "../../theme";
 
@@ -50,10 +51,9 @@ export default function SettingsScreen() {
                 label={n.label}
                 subtitle={n.subtitle}
                 right={
-                  <Switch
+                  <Toggle
                     value={notificationPrefs[n.key]}
                     onValueChange={(on) => setNotificationPref(n.key, on)}
-                    trackColor={{ true: colors.primary, false: colors.border }}
                     accessibilityLabel={n.label}
                   />
                 }
