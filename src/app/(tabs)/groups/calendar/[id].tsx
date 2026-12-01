@@ -32,15 +32,12 @@ export default function CalendarScreen() {
   const planCounts = new Map<string, number>();
   for (const plan of groupPlans) planCounts.set(plan.date, (planCounts.get(plan.date) ?? 0) + 1);
   return <GroupsScreen back="My Groups">
-    <GroupsTitle action={<EditButton label="Rename group" onPress={() => setDialog("name")} />}>{group.name}</GroupsTitle>
+    <GroupsTitle edit={<EditButton label="Rename group" onPress={() => setDialog("name")} />}>{group.name}</GroupsTitle>
     {isGroupCalendar && <View style={ui.row}>
       <View style={styles.members}><GroupMembers memberIds={group.memberIds} friends={friends} /></View>
       <Pill label="+" accessibilityLabel="Invite to group" onPress={() => setDialog("invite")} />
     </View>}
-    <View style={styles.calendarSpacing}>
-      <CalendarGrid selected={selected} choose={setSelected} planCounts={planCounts} />
-    </View>
-    <View style={ui.row}>
+    <View style={[ui.row, styles.dayRow]}>
       <Text accessibilityRole="header" style={[groupFont.subtitle, ui.flex, styles.dayHeading]}>{dateFromKey(selected).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}</Text>
       <Pill label="New Plan" trailingIcon="plus" onPress={() => router.push({ pathname: "/groups/builder", params: { id, date: selected } })} />
     </View>
@@ -55,7 +52,7 @@ export default function CalendarScreen() {
       <View key={plan.id} style={[ui.card, plan.invitePending ? ui.planInviteCard : ui.blueSurface]}>
         <Pressable accessibilityRole="button" hitSlop={spacing.sm} style={styles.planDetails}
           onPress={() => router.push({ pathname: "/groups/event/[id]", params: { id: plan.id } })}>
-          <Text style={groupFont.subtitle}>{plan.title}</Text>
+          <Text style={groupFont.subtitle} numberOfLines={2} ellipsizeMode="tail">{plan.title}</Text>
           <Text style={groupFont.muted}>{plan.time} · {plan.location ?? plan.place.name}</Text>
           {plan.attendeeIds.length > 0 && <View style={[ui.row, ui.wrap]}>
             {friends.filter((friend) => plan.attendeeIds.includes(friend.id)).map((friend) => <InviteeTag key={friend.id} friend={friend} />)}
@@ -64,6 +61,9 @@ export default function CalendarScreen() {
         {plan.invitePending && <PlanInviteActions accept={() => acceptPlanInvite(plan.id)} decline={() => removePlan(plan.id)} />}
       </View>
     ))}
+    <View style={styles.calendarSpacing}>
+      <CalendarGrid selected={selected} choose={setSelected} planCounts={planCounts} />
+    </View>
     {dialog === "name" && <TextDialog placeholder={group.name === "New Group" ? "Name your new group" : "Group name"}
       initial={group.name}
       save={(name) => renameGroup(id, name)} close={() => setDialog(undefined)} />}
@@ -74,7 +74,8 @@ export default function CalendarScreen() {
 
 const styles = StyleSheet.create({
   members: { flexShrink: 1 },
-  calendarSpacing: { marginVertical: spacing.xl },
+  calendarSpacing: { marginTop: spacing.xl },
+  dayRow: { marginTop: spacing.xl },
   planDetails: { gap: spacing.sm },
   emptyDay: { alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.lg },
   emptyMessage: { color: colors.textSecondary, textAlign: "center" },

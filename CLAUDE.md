@@ -130,6 +130,10 @@ build one-off toasts; pass `bottomOffset` when a toast must clear the floating t
 so pad `contentContainerStyle` by the `shadowSpace` token (top/bottom) around any card
 using `shadow.card`.
 
+**Editable names & headers:** any user-editable name or title (group names, plan
+titles, profile name, page titles) gets `numberOfLines={2}` + `ellipsizeMode="tail"`.
+Put its pencil `EditButton` right after the text in the same row, not at the far edge.
+
 **Dates & prices on cards:** say "Today", "Tomorrow", or the full weekday ("Tuesday"),
 never "Tue". Use `dayLabel(offset)` from `data/homeSections.ts`. Event cost goes in
 `Space.price`: "Free" or "$"–"$$$". Show it on the card's meta line, and never render a

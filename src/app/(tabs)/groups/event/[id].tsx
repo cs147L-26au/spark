@@ -111,7 +111,7 @@ export default function PlanEvent() {
     <GroupsTitle>Plan Details</GroupsTitle>
     <View style={[ui.card, ui.blueSurface, canEdit && ui.editableContent]}>
       <View style={styles.summaryFields}>
-        <Text style={groupFont.section}>{plan.title}</Text>
+        <Text style={groupFont.section} numberOfLines={2} ellipsizeMode="tail">{plan.title}</Text>
         <Text style={groupFont.muted}>{dateFromKey(plan.date).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })} · {plan.time}</Text>
       </View>
       {canEdit && <View style={ui.cornerEdit}><EditButton label="Edit plan name, date, and time" onPress={() => setDraft({

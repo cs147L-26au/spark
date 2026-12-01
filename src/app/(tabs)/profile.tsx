@@ -66,7 +66,7 @@ export default function ProfileScreen() {
               <Text style={styles.avatarInitial}>{initial}</Text>
             )}
           </View>
-          <Text style={styles.name}>{name.trim() || PLACEHOLDER_NAME}</Text>
+          <Text style={styles.name} numberOfLines={2} ellipsizeMode="tail">{name.trim() || PLACEHOLDER_NAME}</Text>
           {username ? <Text style={styles.username}>@{username}</Text> : null}
           <Pressable
             hitSlop={12}

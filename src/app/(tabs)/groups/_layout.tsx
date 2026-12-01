@@ -4,7 +4,6 @@ import { Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, St
 import Svg, { Path } from "react-native-svg";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Icon as AppIcon, type IconName } from "../../../components/Icon";
-import { SparkMark } from "../../../components/Logo";
 import { SELF, type Friend } from "../../../data/friends";
 import { GROUP_INVITES, GROUP_INVITE_RESPONSES, type Group, type PlanDetails } from "../../../data/plans";
 import type { Space } from "../../../data/spaces";
@@ -125,13 +124,26 @@ export function useGroupImages() {
   return { images: context.images, setImage: context.setImage };
 }
 
-export function GroupImage({ uri }: { uri?: string }) {
+/**
+ * Group photo. With no photo it's a gray placeholder: a plus to upload one
+ * when `onAdd` is given, otherwise a plain image icon.
+ */
+export function GroupImage({ uri, onAdd, label }: { uri?: string; onAdd?: () => void; label?: string }) {
   const [failedUri, setFailedUri] = useState<string>();
-  return <View style={ui.groupImage}>
-    {uri && uri !== failedUri
-      ? <Image source={{ uri }} style={ui.avatarImage} onError={() => setFailedUri(uri)} />
-      : <View style={ui.groupImageHalo}><SparkMark size={spacing.xxl + spacing.lg} /></View>}
-  </View>;
+  if (uri && uri !== failedUri) {
+    return <View style={ui.groupImage}>
+      <Image source={{ uri }} style={ui.avatarImage} onError={() => setFailedUri(uri)} />
+    </View>;
+  }
+  if (!onAdd) {
+    return <View style={[ui.groupImage, ui.groupImageEmpty]}>
+      <AppIcon name="image" size={spacing.xxl} color={colors.textMuted} />
+    </View>;
+  }
+  return <Pressable accessibilityRole="button" accessibilityLabel={label ?? "Add a photo"} onPress={onAdd}
+    style={({ pressed }) => [ui.groupImage, ui.groupImageEmpty, pressed && ui.pressed]}>
+    <AppIcon name="plus" size={spacing.xxl} color={colors.textMuted} />
+  </Pressable>;
 }
 
 export function useGroupPlans() {
@@ -198,9 +210,17 @@ export function GroupsHeader({ back, onBack }: { back?: string; onBack?: () => v
   </View>;
 }
 
-export function GroupsTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
+/**
+ * Page title. `edit` (e.g. a pencil) sits right after the text; `action` is
+ * pushed to the far right. Long titles stop at two lines with "...".
+ */
+export function GroupsTitle({ children, action, edit }: { children: ReactNode; action?: ReactNode; edit?: ReactNode }) {
   return <View style={ui.row}>
-    <Text accessibilityRole="header" style={[groupFont.title, ui.flex, ui.groupTitle]}>{children}</Text>
+    <View style={[ui.flex, ui.titleWithEdit]}>
+      <Text accessibilityRole="header" numberOfLines={2} ellipsizeMode="tail"
+        style={[groupFont.title, ui.groupTitle, ui.titleText]}>{children}</Text>
+      {edit}
+    </View>
     {action}
   </View>;
 }
@@ -447,6 +467,8 @@ export const ui = StyleSheet.create({
   headerBackText: { ...font.title, flexShrink: 1, fontWeight: "700" },
   headerMenu: { marginLeft: "auto" },
   groupTitle: { color: colors.text },
+  titleWithEdit: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
+  titleText: { flexShrink: 1 },
   blueSurface: { backgroundColor: colors.primaryTint },
   skySurface: { backgroundColor: groupAccents.skyTint },
   tealSurface: { backgroundColor: groupAccents.tealTint },
@@ -466,7 +488,7 @@ export const ui = StyleSheet.create({
   groupMembers: { flexDirection: "row", flexWrap: "wrap" },
   groupImage: { flex: 1, borderRadius: radius.lg, overflow: "hidden", borderWidth: spacing.xs,
     borderColor: colors.primaryTintBorder, backgroundColor: colors.primaryTint, alignItems: "center", justifyContent: "center" },
-  groupImageHalo: { width: 64, height: 64, borderRadius: radius.pill, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center" },
+  groupImageEmpty: { borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
   memberPortrait: { borderRadius: radius.pill, borderWidth: 2, borderColor: colors.bg, marginRight: -spacing.xs },
   wrap: { flexWrap: "wrap" },
   card: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.sm, backgroundColor: colors.card },

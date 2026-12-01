@@ -10,14 +10,11 @@ import { useApp } from "../../../state/AppStore";
 import { colors, radius, spacing } from "../../../theme";
 import { groupFont, EditButton, GroupImage, GroupMembers, GroupsScreen, GroupsTitle, Pager, Panel, Pill, ui, useGroupImages, useGroups } from "./_layout";
 
-const PAGE_SIZE = 3;
-
 export default function MyGroups() {
   const router = useRouter();
   const { friends, createGroup } = useApp();
   const { groups, pendingInvites, respondToInvite } = useGroups();
   const { images, setImage } = useGroupImages();
-  const [page, setPage] = useState(0);
   const [invitePage, setInvitePage] = useState(0);
   const [editingImage, setEditingImage] = useState<string>();
   const [pickingImage, setPickingImage] = useState(false);
@@ -43,6 +40,7 @@ export default function MyGroups() {
       }
     } catch {
       setImageError(true);
+      setEditingImage(id);
     } finally {
       setPickingImage(false);
     }
@@ -55,14 +53,16 @@ export default function MyGroups() {
         style={({ pressed }) => [StyleSheet.absoluteFill, pressed && styles.cardPressed]} />}
       <View style={[styles.group, actions ? styles.invitedHeader : undefined]} pointerEvents={actions ? "auto" : "box-none"}>
         <View style={styles.thumbnail} pointerEvents={actions ? "auto" : "box-none"}>
-          <View style={ui.flex} pointerEvents="none"><GroupImage key={images[group.id]} uri={images[group.id]} /></View>
-          {!actions && <View style={ui.cornerEdit}>
+          {images[group.id] || actions
+            ? <View style={ui.flex} pointerEvents="none"><GroupImage key={images[group.id]} uri={images[group.id]} /></View>
+            : <GroupImage label={`Add a photo for ${group.name}`} onAdd={() => { if (!pickingImage) chooseImage(group.id); }} />}
+          {!actions && images[group.id] && <View style={ui.cornerEdit}>
             <EditButton label={`Edit group image for ${group.name}`} onPress={() => setEditingImage(group.id)} />
           </View>}
         </View>
         <View style={styles.info} pointerEvents={actions ? "auto" : "none"}>
           <View style={ui.row}>
-            <Text style={[groupFont.label, ui.flex]}>{title}</Text>
+            <Text style={[groupFont.label, ui.flex]} numberOfLines={2} ellipsizeMode="tail">{title}</Text>
             {!actions && <Icon name="chevron-right" size={16} color={colors.primaryDark} />}
           </View>
           <Text style={groupFont.muted}>{group.memberIds.length} {group.memberIds.length === 1 ? "member" : "members"}</Text>
@@ -77,10 +77,7 @@ export default function MyGroups() {
     if (!invite) return;
     respondToInvite(invite, accept);
     setInvitePage(Math.min(currentInvitePage, Math.max(0, pendingInvites.length - 2)));
-    if (accept) {
-      setPage(0);
-      setJoinedName(invite.name);
-    }
+    if (accept) setJoinedName(invite.name);
   }
 
   function confirmDecline() {
@@ -103,7 +100,6 @@ export default function MyGroups() {
     <View style={styles.heading}>
       <GroupsTitle action={<Pill label="New Group" trailingIcon="plus" onPress={() => {
         const id = createGroup();
-        setPage(Math.floor(groups.length / PAGE_SIZE));
         router.push({ pathname: "/groups/calendar/[id]", params: { id } });
       }} />}>My Groups</GroupsTitle>
     </View>
@@ -114,8 +110,7 @@ export default function MyGroups() {
       </>, `${inviterName} has invited you to ${invite.name}!`)}
       <Pager page={currentInvitePage} count={pendingInvites.length} onChange={setInvitePage} />
     </View>}
-    {groups.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map((group) => groupCard(group))}
-    <Pager page={page} count={Math.max(1, Math.ceil(groups.length / PAGE_SIZE))} onChange={setPage} />
+    {groups.map((group) => groupCard(group))}
     {editingImage && <Panel close={() => { if (!pickingImage) closeImageEditor(); }} field={
       <View style={[ui.row, ui.wrap]}>
         <Pill label="Choose photo" disabled={pickingImage} onPress={() => chooseImage(editingImage)} />
