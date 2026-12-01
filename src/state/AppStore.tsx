@@ -13,6 +13,7 @@ import { getUserLocation, geocodeCity, type Coords, type LocationResult } from "
 import { fetchNearbySpaces, hasPlacesKey } from "../services/places";
 import { FRIENDS, SELF, type Friend } from "../data/friends";
 import { GROUPS, SEED_PLANS, planSchedule, suggestSpaces, type Group, type Plan, type PlanInput } from "../data/plans";
+import { getPlaceholderSpace } from "../data/homeSections";
 
 /**
  * Lightweight in-memory store for the prototype. Holds onboarding answers,
@@ -199,7 +200,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const findSpace = useCallback(
-    (id: string) => spaces.find((s) => s.id === id) ?? SPACES.find((s) => s.id === id),
+    (id: string) =>
+      spaces.find((s) => s.id === id) ??
+      SPACES.find((s) => s.id === id) ??
+      // Home section placeholder cards ("ph-events-3"), so they open normally.
+      getPlaceholderSpace(id),
     [spaces]
   );
 
