@@ -104,13 +104,14 @@ export const GROUP_INVITE_RESPONSES: Record<string, Record<string, "invited" | "
 };
 
 export const SEED_PLANS: Plan[] = [
+  // Plans with friends live on group calendars. The solo calendar only has solo plans.
   {
-    id: "coffee-invite", groupId: SOLO_GROUP, date: DEMO_DATE, title: "Coffee with Rebecca",
+    id: "coffee-invite", groupId: "rebecca", date: DEMO_DATE, title: "Coffee with Rebecca",
     timeOfDay: "Afternoon", time: "2:00 PM", mood: "Meal", joining: "Group",
     attendeeIds: [FRIENDS[0].id], placeId: SPACES[0].id, place: SPACES[0], notes: "", invitePending: true,
   },
   {
-    id: "volleyball", groupId: SOLO_GROUP, date: DEMO_DATE, title: "Volleyball Practice",
+    id: "volleyball", groupId: "cs147", date: DEMO_DATE, title: "Volleyball Practice",
     timeOfDay: "Morning", time: "10:00 AM", mood: "Exercise", joining: "Group",
     attendeeIds: FRIENDS.map(({ id }) => id), placeId: SPACES[2].id, place: SPACES[2], notes: "",
     attendeeResponses: { [FRIENDS[0].id]: "accepted", [FRIENDS[2].id]: "rejected" },
@@ -119,6 +120,11 @@ export const SEED_PLANS: Plan[] = [
     id: "study", groupId: SOLO_GROUP, date: DEMO_DATE, title: "Study",
     timeOfDay: "Afternoon", time: "5:30 PM", mood: "Work", joining: "Solo",
     attendeeIds: [], placeId: SPACES[1].id, place: SPACES[1], notes: "",
+  },
+  {
+    id: "morning-walk", groupId: SOLO_GROUP, date: DEMO_DATE, title: "Morning Walk",
+    timeOfDay: "Morning", time: "8:30 AM", mood: "Exercise", joining: "Solo",
+    attendeeIds: [], placeId: SPACES[2].id, place: SPACES[2], notes: "",
   },
 ];
 

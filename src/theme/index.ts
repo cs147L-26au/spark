@@ -128,17 +128,19 @@ export const toggleColors = {
 } as const;
 
 /**
- * Event colors a user can pick for a plan. The color marks the plan in their
- * calendar. Keys are stored on the plan (`Plan.color`).
+ * Event colors a user can pick for a plan. Each one fills the plan's card in
+ * the calendar, with ink text on top (all pass AA contrast with `colors.text`).
+ * Pastels only, reused from existing tokens and space hero colors. Never the
+ * primary, accent (spark/sky/mint), or disabled colors. Keys are stored on the
+ * plan (`Plan.color`).
  */
 export const eventColors = {
-  royal: "#2A4FD6",
-  sky: "#4BA8EB",
-  mint: "#3FA96B",
-  sunflower: "#E8B10C",
-  coral: "#F0644B",
-  violet: "#8B5CF6",
-  graphite: "#6B7280",
+  blue: colors.tagBlueBg, // #E3ECFF
+  periwinkle: "#C9D6FF", // space hero color
+  lavender: "#E7CDFB", // space hero color
+  green: colors.tagGreenBg, // #E2F5E8
+  sage: "#BFE6C8", // space hero color
+  butter: colors.tagYellowBg, // #FDECC2
 } as const;
 export type EventColor = keyof typeof eventColors;
 

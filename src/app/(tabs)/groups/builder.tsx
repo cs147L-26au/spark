@@ -5,7 +5,7 @@ import { Button } from "../../../components/Button";
 import { FieldError } from "../../../components/FieldError";
 import { Icon } from "../../../components/Icon";
 import { ListCard, ListRow } from "../../../components/ListRow";
-import { Toggle } from "../../../components/Toggle";
+import { PopupActions } from "../../../components/PopupActions";
 import { SELF, SOLO_GROUP } from "../../../data/friends";
 import {
   DEMO_DATE, EXTERNAL_CALENDARS, PLAN_MOOD_CHOICES, REPEAT_OPTIONS, TIME_OPTIONS, TIME_ZONES,
@@ -49,7 +49,7 @@ export default function PlanBuilder() {
   const [zone, setZone] = useState(deviceZone);
   const [repeat, setRepeat] = useState<PlanRepeat>("none");
   const [place, setPlace] = useState<Space>();
-  const [color, setColor] = useState<EventColor>("royal");
+  const [color, setColor] = useState<EventColor>("blue");
   const [description, setDescription] = useState("");
   const [mood, setMood] = useState<Mood>();
   const [activity, setActivity] = useState("");
@@ -57,6 +57,7 @@ export default function PlanBuilder() {
   const [attendeeIds, setAttendees] = useState<string[]>([]);
   const [inviteGroup, setInviteGroup] = useState(false);
   const [syncTo, setSyncTo] = useState<ExternalCalendar[]>([]);
+  const [addedTo, setAddedTo] = useState<string>();
   const [picker, setPicker] = useState<Picker>();
   const [showError, setShowError] = useState(false);
 
@@ -75,7 +76,9 @@ export default function PlanBuilder() {
   const isGroupCalendar = group.id !== SOLO_GROUP;
   const groupInvitees = group.memberIds.filter((id) => id !== SELF);
   const inviteGroupLabel = inviteGroup ? `${group.name} added to plan!` : `Invite ${group.name}`;
-  const joining = isGroupCalendar ? "Group" : joiningChoice;
+  const isSolo = group.id === SOLO_GROUP;
+  // Solo calendar: plans are always solo, so there's no "Who's joining?" question.
+  const joining = isSolo ? "Solo" : isGroupCalendar ? "Group" : joiningChoice;
   const missing = !title.trim() || !place;
 
   function chooseStart(value: string) {
@@ -149,9 +152,9 @@ export default function PlanBuilder() {
           const active = key === color;
           return <Pressable key={key} accessibilityRole="radio" accessibilityLabel={key}
             accessibilityState={{ selected: active }} hitSlop={spacing.xs} onPress={() => setColor(key)}
-            style={[styles.swatchRing, active && { borderColor: eventColors[key] }]}>
+            style={[styles.swatchRing, active && styles.swatchRingActive]}>
             <View style={[styles.swatch, { backgroundColor: eventColors[key] }]}>
-              {active && <Icon name="check" size={16} color={colors.textOnPrimary} />}
+              {active && <Icon name="check" size={16} />}
             </View>
           </Pressable>;
         })}
@@ -165,7 +168,7 @@ export default function PlanBuilder() {
         cursorColor={colors.primary} selectionColor={colors.primary} style={[styles.card, styles.description]} />
     </Section>
 
-    <Section title="Who's joining?">
+    {!isSolo && <Section title="Who's joining?">
       {isGroupCalendar ? <Pressable accessibilityRole="button" accessibilityLabel={inviteGroupLabel}
         accessibilityState={{ selected: inviteGroup, disabled: groupInvitees.length === 0 }}
         disabled={groupInvitees.length === 0} onPress={() => setInviteGroup((selected) => !selected)}
@@ -183,15 +186,17 @@ export default function PlanBuilder() {
             addedLabel="Added to plan!" onPress={() => toggleAttendee(id)} />
         ))}
       </>}
-    </Section>
+    </Section>}
 
     <Section title="Add to other calendars">
-      <ListCard style={styles.card}>
-        {EXTERNAL_CALENDARS.map(([id, label], index) => <ListRow key={id} first={index === 0} label={label}
-          right={<Toggle accessibilityLabel={`Add to ${label}`} value={syncTo.includes(id)}
-            onValueChange={(on) => setSyncTo((current) => on ? [...current, id] : current.filter((entry) => entry !== id))} />} />)}
-      </ListCard>
-      <Text style={groupFont.muted}>Calendar syncing is coming soon. We'll remember your picks.</Text>
+      <View style={styles.calendarButtons}>
+        {EXTERNAL_CALENDARS.map(([id, label]) => <Button key={id} label={label} variant="secondary"
+          onPress={() => {
+            // Placeholder: no real sync yet, just remember the pick and confirm.
+            setSyncTo((current) => current.includes(id) ? current : [...current, id]);
+            setAddedTo(label);
+          }} />)}
+      </View>
     </Section>
 
     <View style={styles.saveArea}>
@@ -201,6 +206,13 @@ export default function PlanBuilder() {
       <Button label="Save" onPress={save} />
     </View>
 
+    {addedTo && <Panel close={() => setAddedTo(undefined)}>
+      <Text accessibilityLiveRegion="polite" style={groupFont.subtitle}>
+        {title.trim() || "Your event"} was added successfully
+      </Text>
+      <Text style={groupFont.muted}>It's on your {addedTo} now.</Text>
+      <PopupActions><Pill label="Done" primary onPress={() => setAddedTo(undefined)} /></PopupActions>
+    </Panel>}
     {picker === "date" && <Panel close={() => setPicker(undefined)}>
       <Text style={groupFont.subtitle}>Date</Text>
       <CalendarGrid selected={date} choose={(value) => { setDate(value); setPicker(undefined); }} />
@@ -295,7 +307,10 @@ const styles = StyleSheet.create({
   section: { gap: spacing.sm, marginTop: spacing.xl },
   swatches: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", padding: spacing.md },
   swatchRing: { padding: 2, borderRadius: radius.pill, borderWidth: 2, borderColor: "transparent" },
-  swatch: { width: SWATCH, height: SWATCH, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
+  swatchRingActive: { borderColor: colors.text },
+  swatch: { width: SWATCH, height: SWATCH, borderRadius: radius.pill, alignItems: "center", justifyContent: "center",
+    borderWidth: 1, borderColor: colors.border },
+  calendarButtons: { gap: spacing.sm },
   description: { ...groupFont.body, minHeight: 96, padding: spacing.lg, textAlignVertical: "top" },
   inviteMembers: { maxWidth: "50%" },
   saveArea: { marginTop: spacing.xxl, gap: spacing.sm },

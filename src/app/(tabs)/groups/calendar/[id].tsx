@@ -50,7 +50,7 @@ export default function CalendarScreen() {
     </View>}
     {dayPlans.map((plan) => (
       <View key={plan.id} style={[ui.card, plan.invitePending ? ui.planInviteCard : ui.blueSurface,
-        plan.color && plan.color in eventColors && { borderLeftWidth: spacing.xs, borderLeftColor: eventColors[plan.color as EventColor] }]}>
+        !plan.invitePending && plan.color && plan.color in eventColors && { backgroundColor: eventColors[plan.color as EventColor] }]}>
         <Pressable accessibilityRole="button" hitSlop={spacing.sm} style={styles.planDetails}
           onPress={() => router.push({ pathname: "/groups/event/[id]", params: { id: plan.id } })}>
           <Text style={groupFont.subtitle} numberOfLines={2} ellipsizeMode="tail">{plan.title}</Text>

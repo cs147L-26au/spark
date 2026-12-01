@@ -47,7 +47,7 @@ Other color groups:
 | `dangerColors` | text `#D92D20`, tint `#FEF3F2` | Destructive actions, `FieldError`, badge dot |
 | `toggleColors` | offTrack `#F1F1F1`, offThumb `#B8B8B8`, onTrack `#FFFFFF`, on `#063ED4` | `Toggle` |
 | `checkinColors` | see theme file | Check-in flow only (`checkin/`) |
-| `eventColors` | royal, sky, mint, sunflower, coral, violet, graphite | Plan color picked in the builder. Shown as a 4 px left strip on calendar plan cards. Stored as the key in `Plan.color`. |
+| `eventColors` | blue `#E3ECFF`, periwinkle `#C9D6FF`, lavender `#E7CDFB`, green `#E2F5E8`, sage `#BFE6C8`, butter `#FDECC2` | Plan color picked in the builder. It **fills** the plan's card in the calendar, with ink text. Pastels only, reused from tag tokens and space hero colors. **Never** use primary, accent (spark/sky/mint), or disabled colors for events. All pass contrast with black text. Stored as the key in `Plan.color`. |
 
 **Screen background:** a radial gradient from white to `#BDE5FC` to `#7ACBF9` to
 `#95B1FF`. Every screen renders `<ScreenBackground />` as its first, lowest child.
@@ -202,8 +202,12 @@ Every pending invite card, for a group or a plan, ends with `InviteActions`:
   (`ListCard`) of tappable rows below it.
   - **When:** Date, Starts, Ends, Time zone, Repeat.
   - **Where:** location, searched from `spaces`.
-  - **Event color**, **Description**, **Who's joining?**, and **Add to other calendars**
-    (toggles, a placeholder until syncing exists).
+  - **Event color**, **Description**, and **Who's joining?**. Who's joining is
+    **hidden on the solo calendar**, where plans are always solo.
+  - **Add to other calendars:** one full-width secondary `Button` per calendar (Google
+    Calendar, Outlook, Apple Calendar).
+    - Tapping one opens a popup: "{Event name} was added successfully", then Done.
+    - It's a placeholder. Nothing really syncs yet.
 - A tappable row opens a list popup (`OptionsPanel`). Tapping a choice picks it and
   closes the popup, so no confirm button is needed. The selected choice is tinted
   blue with a check.
@@ -224,6 +228,11 @@ Every pending invite card, for a group or a plan, ends with `InviteActions`:
 - End with a full-width primary `Button` whose label names the thing, like
   "Save group".
 - Saving creates the item and replaces the create page with the item's page.
+
+### Solo calendar
+- The solo calendar never involves other people. There's no Who's joining question in
+  the builder, no Who's joining card on its plans, and no Add friends button.
+- Its seed plans are solo only. Plans with friends live on group calendars.
 
 ### Lists
 - Long lists scroll. Don't paginate them. My Groups is an example.
@@ -317,6 +326,10 @@ Every pending invite card, for a group or a plan, ends with `InviteActions`:
 ## Changelog
 Add a line when you change the system: date, who, and what.
 
+- 2026-12-01: Event colors are now pastel card fills from existing tokens and hero
+  colors, with no primary, accent, or disabled colors. Add to other calendars uses
+  secondary buttons and a success popup. The solo calendar hides Who's joining, and its
+  seed plans are solo only.
 - 2026-12-01: Added a New group create page (`groups/new.tsx`) with name, friends,
   description, and "Save group". Added the Create flows pattern and the default-name
   placeholder exception. Added `Group.description`.

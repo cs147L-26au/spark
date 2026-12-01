@@ -3,6 +3,7 @@ import { useRef, useState, type ComponentRef } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SparkMark } from "../../../../components/Logo";
 import type { AttendeeResponse } from "../../../../data/plans";
+import { SOLO_GROUP } from "../../../../data/friends";
 import { useApp } from "../../../../state/AppStore";
 import { colors, radius, spacing } from "../../../../theme";
 import { PopupActions } from "../../../../components/PopupActions";
@@ -125,7 +126,7 @@ export default function PlanEvent() {
       <Text style={groupFont.body}>{location}</Text>
       {canEdit && <View style={ui.cornerEdit}><EditButton label="Edit location" onPress={editLocation} /></View>}
     </View> : <PlaceTile space={plan.place} detail onEdit={canEdit ? editLocation : undefined} />}
-    <View style={[ui.card, plan.invitePending && ui.planInviteCard]}>
+    {plan.groupId !== SOLO_GROUP && <View style={[ui.card, plan.invitePending && ui.planInviteCard]}>
       <Text style={groupFont.label}>Who's joining?</Text>
       {attendees.map((friend, index) => (
         <View key={friend.id} style={[styles.attendeeRow, index > 0 && styles.attendeeDivider]}>
@@ -138,7 +139,7 @@ export default function PlanEvent() {
         removePlan(id);
         returnToCalendar();
       }} />}
-    </View>
+    </View>}
     <View style={[ui.card, ui.neutralSurface, canEdit && ui.editableContent]}>
       <Text style={groupFont.label}>My notes</Text>
       {canEdit && <View style={ui.cornerEdit}><EditButton label="Edit notes" onPress={() => setDraft({ kind: "notes", notes: plan.notes })} /></View>}
