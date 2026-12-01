@@ -6,6 +6,7 @@ import type { Space } from "../../data/spaces";
 import { useApp } from "../../state/AppStore";
 import { colors, spacing } from "../../theme";
 import { Icon } from "../../components/Icon";
+import { ScreenBackground } from "../../components/ScreenBackground";
 
 export default function FavoritesScreen() {
   const router = useRouter();
@@ -17,6 +18,7 @@ export default function FavoritesScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
+      <ScreenBackground />
       <View style={styles.header}>
         <Text style={styles.h1}>My favorites</Text>
         <Text style={styles.sub}>

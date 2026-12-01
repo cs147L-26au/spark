@@ -77,7 +77,7 @@ export default function MyGroups() {
 
   return <GroupsScreen home>
     <View style={styles.heading}>
-      <GroupsTitle action={<Pill label="+ New Group" onPress={() => {
+      <GroupsTitle action={<Pill label="New Group" trailingIcon="plus" onPress={() => {
         const id = createGroup();
         setPage(Math.floor(groups.length / PAGE_SIZE));
         router.push({ pathname: "/groups/calendar/[id]", params: { id } });

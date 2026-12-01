@@ -20,6 +20,7 @@ import { INTERESTS } from "../../data/interests";
 import { useApp } from "../../state/AppStore";
 import { colors, radius, spacing } from "../../theme";
 import { Icon } from "../../components/Icon";
+import { ScreenBackground } from "../../components/ScreenBackground";
 
 const USERNAME_RE = /^[a-z0-9_]+$/;
 
@@ -92,6 +93,7 @@ export default function EditProfileScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
+      <ScreenBackground />
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === "ios" ? "padding" : undefined}

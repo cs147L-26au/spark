@@ -1,4 +1,4 @@
-import { Image } from "react-native";
+import { Image, View } from "react-native";
 import { MASCOTS, type MascotVariant } from "./mascots";
 
 const MAIN_LOGO = require("../../assets/splash-icon.png");
@@ -17,6 +17,11 @@ export function Logo({ width = 150 }: { width?: number }) {
   );
 }
 
+// The mascot PNGs have transparent padding around the art. Draw them 1.15×
+// larger inside the same layout box so the padding is cropped visually
+// and the star itself fills the space.
+const MASCOT_SCALE = 1.15;
+
 /** The Spark star mascot. `variant` picks the expression/color (default teal). */
 export function SparkMark({
   size = 96,
@@ -26,12 +31,15 @@ export function SparkMark({
   variant?: MascotVariant;
 }) {
   const m = MASCOTS[variant];
+  const width = size * MASCOT_SCALE;
   return (
-    <Image
-      source={m.source}
-      style={{ width: size, height: size * m.ratio }}
-      resizeMode="contain"
-      accessibilityIgnoresInvertColors
-    />
+    <View style={{ width: size, height: size * m.ratio, alignItems: "center", justifyContent: "center" }}>
+      <Image
+        source={m.source}
+        style={{ width, height: width * m.ratio }}
+        resizeMode="contain"
+        accessibilityIgnoresInvertColors
+      />
+    </View>
   );
 }

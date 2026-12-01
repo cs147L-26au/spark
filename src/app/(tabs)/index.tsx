@@ -15,6 +15,7 @@ import { SpaceCard } from "../../components/SpaceCard";
 import { Toast } from "../../components/Toast";
 import { useApp } from "../../state/AppStore";
 import { colors, radius, spacing } from "../../theme";
+import { ScreenBackground } from "../../components/ScreenBackground";
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -55,6 +56,7 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
+      <ScreenBackground />
       <Toast
         message="Saved! Find it in your Favorites tab."
         visible={toast}
@@ -138,7 +140,7 @@ const styles = StyleSheet.create({
   topBar: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
+    justifyContent: "center",
     paddingTop: spacing.sm,
     paddingBottom: spacing.lg,
   },

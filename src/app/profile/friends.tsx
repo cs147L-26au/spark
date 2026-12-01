@@ -4,11 +4,13 @@ import { ScreenHeader } from "../../components/ScreenHeader";
 import { ListCard, ListRow } from "../../components/ListRow";
 import { useApp } from "../../state/AppStore";
 import { colors, spacing } from "../../theme";
+import { ScreenBackground } from "../../components/ScreenBackground";
 
 export default function FriendsScreen() {
   const { friends } = useApp();
   return (
     <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
+      <ScreenBackground />
       <ScreenHeader title="My Friends" />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {friends.length > 0 ? (

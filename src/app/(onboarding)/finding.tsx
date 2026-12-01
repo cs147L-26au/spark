@@ -5,6 +5,7 @@ import { useRouter } from "expo-router";
 import { useApp } from "../../state/AppStore";
 import { SparkMark } from "../../components/Logo";
 import { colors, radius, spacing } from "../../theme";
+import { ScreenBackground } from "../../components/ScreenBackground";
 
 export default function FindingScreen() {
   const router = useRouter();
@@ -64,6 +65,7 @@ export default function FindingScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
+      <ScreenBackground />
       <View style={styles.center}>
         <Animated.View style={[styles.mascot, { transform: [{ scale: pulse }] }]}>
           <SparkMark size={88} variant="sparkles" />

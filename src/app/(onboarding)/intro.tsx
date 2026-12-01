@@ -15,6 +15,7 @@ import { SparkMark } from "../../components/Logo";
 import { Button } from "../../components/Button";
 import { colors, spacing } from "../../theme";
 import { Icon } from "../../components/Icon";
+import { ScreenBackground } from "../../components/ScreenBackground";
 
 type Visual = "connect" | "place" | "checkin" | "plan";
 type Slide = { key: string; visual: Visual; title: string; body: string };
@@ -158,6 +159,7 @@ export default function IntroScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
+      <ScreenBackground />
       <View style={styles.topBar}>
         <Pressable hitSlop={12} onPress={() => router.back()} style={styles.backBtn}>
           <Icon name="chevron-left" />

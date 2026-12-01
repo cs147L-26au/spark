@@ -4,6 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { Icon } from "./Icon";
 import { checkinColors, colors, font, spacing } from "../../theme";
+import { ScreenBackground } from "../ScreenBackground";
 
 /**
  * Stepped layout for the check-in flow. Mirrors OnboardingScaffold (same back
@@ -39,6 +40,7 @@ export function CheckinScaffold({
 
   return (
     <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
+      <ScreenBackground />
       <View style={styles.header}>
         {showBack ? (
           <Pressable

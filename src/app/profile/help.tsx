@@ -3,6 +3,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { ScreenHeader } from "../../components/ScreenHeader";
 import { ListCard, ListRow } from "../../components/ListRow";
 import { colors, spacing } from "../../theme";
+import { ScreenBackground } from "../../components/ScreenBackground";
 
 const TOPICS = [
   {
@@ -22,6 +23,7 @@ const TOPICS = [
 export default function HelpScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
+      <ScreenBackground />
       <ScreenHeader title="Help & Feedback" />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <ListCard>

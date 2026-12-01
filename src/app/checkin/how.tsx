@@ -22,12 +22,12 @@ const STEPS: { text: string; link: string; info: InfoKey }[] = [
     info: "location",
   },
   {
-    text: "Snap a selfie of yourself in the shared space. We'll only share this picture of you to users you spark and receive a spark from so that people know who they're meeting with.",
+    text: "Take a selfie in the shared space. We'll only share this picture with people you spark who also spark you back, so you both know who you're meeting.",
     link: "How is my picture used?",
     info: "picture",
   },
   {
-    text: "Now, you can view other checked-in users and send sparks (meet up requests) based on your visibility settings.",
+    text: "Now, you can view other checked-in users and send sparks (meetup requests) based on your visibility settings.",
     link: "About hidden users & visibility settings",
     info: "hidden",
   },

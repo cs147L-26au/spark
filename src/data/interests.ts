@@ -24,7 +24,7 @@ export const INTERESTS: Interest[] = [
   { id: "cycling", label: "Cycling", icon: "🚴" },
   { id: "foodie", label: "Foodie", icon: "🍜" },
   { id: "fashion", label: "Fashion", icon: "👗" },
-  { id: "tech", label: "Tech", icon: "💻" },
+  { id: "tech", label: "Technology", icon: "💻" },
   { id: "nature", label: "Nature", icon: "🌲" },
   { id: "dogs", label: "Dogs", icon: "🐶" },
   { id: "fitness", label: "Fitness", icon: "🏋️" },

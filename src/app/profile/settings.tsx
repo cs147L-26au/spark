@@ -6,6 +6,7 @@ import { ListCard, ListRow } from "../../components/ListRow";
 import { Toggle } from "../../components/Toggle";
 import { useApp, type NotificationKey } from "../../state/AppStore";
 import { colors, dangerColors, spacing } from "../../theme";
+import { ScreenBackground } from "../../components/ScreenBackground";
 
 const NOTIFICATIONS: { key: NotificationKey; label: string; subtitle: string }[] = [
   { key: "sparks", label: "Spark requests", subtitle: "When someone checked in nearby sparks you" },
@@ -39,6 +40,7 @@ export default function SettingsScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
+      <ScreenBackground />
       <ScreenHeader title="Settings" />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.section}>

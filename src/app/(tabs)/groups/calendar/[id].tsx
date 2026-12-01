@@ -42,7 +42,7 @@ export default function CalendarScreen() {
     </View>
     <View style={ui.row}>
       <Text accessibilityRole="header" style={[groupFont.subtitle, ui.flex, styles.dayHeading]}>{dateFromKey(selected).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}</Text>
-      <Pill label="+ New Plan" onPress={() => router.push({ pathname: "/groups/builder", params: { id, date: selected } })} />
+      <Pill label="New Plan" trailingIcon="plus" onPress={() => router.push({ pathname: "/groups/builder", params: { id, date: selected } })} />
     </View>
     {dayPlans.length === 0 && <View style={[ui.card, ui.tealSurface, styles.emptyDay]}>
       <Text style={[groupFont.subtitle, styles.emptyMessage]}>No plans yet</Text>

@@ -1,4 +1,4 @@
-import { Stack, useRouter, type Href } from "expo-router";
+﻿import { Stack, useRouter, type Href } from "expo-router";
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
@@ -10,6 +10,7 @@ import { GROUP_INVITES, GROUP_INVITE_RESPONSES, type Group, type PlanDetails } f
 import type { Space } from "../../../data/spaces";
 import { useApp } from "../../../state/AppStore";
 import { colors, font, radius, spacing } from "../../../theme";
+import { ScreenBackground } from "../../../components/ScreenBackground";
 
 const groupAccents = {
   skyTint: "#ECF8FF",
@@ -255,6 +256,7 @@ export function GroupsScreen({ back, home, onBack, footer, children }: {
   back?: string; home?: boolean; onBack?: () => void; footer?: ReactNode; children: ReactNode;
 }) {
   return <SafeAreaView edges={["top", "bottom", "left", "right"]} style={ui.screen}>
+    <ScreenBackground />
     <GroupsHeader back={back} home={home} onBack={onBack} />
     <KeyboardAvoidingView style={ui.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={ui.content}>{children}</ScrollView>
@@ -278,12 +280,15 @@ export function EditButton({ label, onPress }: { label: string; onPress: () => v
   </Pressable>;
 }
 
-export function Pill({ label, accessibilityLabel, onPress, selected = false, disabled = false, prominent = false }: {
+export function Pill({ label, accessibilityLabel, onPress, selected = false, disabled = false, prominent = false, trailingIcon }: {
   label: string; accessibilityLabel?: string; onPress: () => void; selected?: boolean; disabled?: boolean; prominent?: boolean;
+  /** Icon shown to the right of the label (e.g. "plus" for add actions). */
+  trailingIcon?: IconName;
 }) {
   return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={{ selected, disabled }} disabled={disabled}
-    hitSlop={spacing.xs} onPress={onPress} style={[ui.pill, selected && ui.pillActive, disabled && ui.disabled]}>
+    hitSlop={spacing.xs} onPress={onPress} style={[ui.pill, trailingIcon && ui.pillWithIcon, selected && ui.pillActive, disabled && ui.disabled]}>
     <Text style={[ui.pillLabel, prominent && ui.classifierLabel, selected && ui.onPrimary]}>{label}</Text>
+    {trailingIcon && <AppIcon name={trailingIcon} size={16} color={selected ? colors.textOnPrimary : undefined} />}
   </Pressable>;
 }
 
@@ -344,7 +349,7 @@ export function FriendRow({ id, added, onPress, recommended, addedLabel = "Invit
       <InviteeTag friend={friend} recommended={recommended} />
     </View>
     {status ? <InviteStatus label={status} />
-      : <Pill label={added ? addedLabel : "+ Invite"} selected={added} onPress={onPress} />}
+      : <Pill label={added ? addedLabel : "Invite"} trailingIcon={added ? undefined : "plus"} selected={added} onPress={onPress} />}
   </View>;
 }
 
@@ -478,7 +483,7 @@ export const ui = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   flex: { flex: 1 },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.xl,
-    paddingTop: spacing.sm, paddingBottom: spacing.md, minHeight: 48, backgroundColor: colors.bg },
+    paddingTop: spacing.sm, paddingBottom: spacing.md, minHeight: 48 },
   headerBack: { flexShrink: 1, marginRight: spacing.md },
   headerBackText: { ...font.title, flexShrink: 1, fontWeight: "700" },
   headerMenu: { marginLeft: "auto" },
@@ -494,7 +499,7 @@ export const ui = StyleSheet.create({
     borderRadius: radius.pill, paddingHorizontal: spacing.md, paddingVertical: spacing.xs, overflow: "hidden" },
   classifierTag: { ...font.body, fontWeight: "600", color: colors.text, backgroundColor: colors.surface, borderRadius: radius.sm },
   content: { gap: spacing.md, paddingHorizontal: spacing.xl, paddingBottom: spacing.xl, paddingTop: spacing.md },
-  footer: { paddingHorizontal: spacing.xl, paddingVertical: spacing.sm, backgroundColor: colors.bg },
+  footer: { paddingHorizontal: spacing.xl, paddingVertical: spacing.sm },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   iconButton: { width: 28, height: 28, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   cornerEdit: { position: "absolute", top: spacing.sm, right: spacing.sm },
@@ -510,6 +515,7 @@ export const ui = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   planInviteCard: { overflow: "hidden" },
   planInviteFooter: { marginHorizontal: -spacing.lg, marginBottom: -spacing.lg },
+  pillWithIcon: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   pill: { borderWidth: 1.5, borderColor: colors.border, borderRadius: radius.pill, paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center" },
   pillActive: { backgroundColor: colors.primary, borderColor: colors.primary },

@@ -17,10 +17,11 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { Button } from "../../components/Button";
 import { Tag } from "../../components/Tag";
 import { useApp } from "../../state/AppStore";
-import { getPeopleHere } from "../../data/people";
+import { getPeopleHere, minutesAgoLabel } from "../../data/people";
 import { colors, radius, spacing } from "../../theme";
 import { Icon } from "../../components/Icon";
 import { FavoriteButton } from "../../components/FavoriteButton";
+import { ScreenBackground } from "../../components/ScreenBackground";
 
 export default function SpaceDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -40,6 +41,7 @@ export default function SpaceDetailScreen() {
   if (!space) {
     return (
       <SafeAreaView style={styles.safe}>
+        <ScreenBackground />
         <View style={styles.notFound}>
           <Text style={styles.notFoundText}>Space not found.</Text>
           <Button label="Go back" variant="secondary" onPress={() => router.back()} />
@@ -69,6 +71,7 @@ export default function SpaceDetailScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
+      <ScreenBackground />
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
         {/* Top controls */}
         <View style={styles.topBar}>
@@ -187,7 +190,7 @@ export default function SpaceDetailScreen() {
                   <View style={styles.personText}>
                     <Text style={styles.personName}>{p.name}</Text>
                     <Text style={styles.personMeta}>
-                      {p.icon} Into {p.interest} · {p.minsAgo}m ago
+                      {p.icon} Into {p.interest} · {minutesAgoLabel(p.minsAgo)}
                     </Text>
                   </View>
                 </View>

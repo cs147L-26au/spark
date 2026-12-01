@@ -6,6 +6,7 @@ import { useApp } from "../../state/AppStore";
 import { colors, radius, spacing } from "../../theme";
 import { ListCard, ListRow } from "../../components/ListRow";
 import { Icon, type IconName } from "../../components/Icon";
+import { ScreenBackground } from "../../components/ScreenBackground";
 
 const PREFS = [
   { key: "environment", label: "Environment", options: ["Relaxed", "Balanced", "Energetic"] },
@@ -34,6 +35,7 @@ export default function ProfileScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
+      <ScreenBackground />
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}

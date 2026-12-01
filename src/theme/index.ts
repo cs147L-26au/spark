@@ -88,7 +88,7 @@ export const checkinColors = {
   primary: "#1B3FCF", // filled pill buttons, shutter, progress fill, checked boxes
   link: "#063ED4", // --color-text-primary / --color-border-primary: links, outline buttons
   ink: "#1F2430", // headings, names, chip labels
-  textSubtle: "#5B6472", // "Checked in 1 min ago", secondary copy
+  textSubtle: "#5B6472", // "Checked in 1 minute ago", secondary copy
   border: "#B9C0CB", // cards, chips, dropdown, progress track
   tint: "#EEF2FF", // shared-interest chips, selected rows, progress track
   avatarBg: "#9DB0F5",
@@ -111,4 +111,12 @@ export const iconColors = {
 export const dangerColors = {
   text: "#D92D20",
   tint: "#FEF3F2",
+} as const;
+
+/** Toggle colors from the Figma "Toggle" component (1033:400). */
+export const toggleColors = {
+  offTrack: "#F1F1F1",
+  offThumb: "#B8B8B8",
+  onTrack: "#FFFFFF",
+  on: "#063ED4", // outline + thumb
 } as const;

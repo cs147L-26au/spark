@@ -31,7 +31,7 @@ export default function CheckinIntroScreen() {
       topSpacing
       footer={
         <>
-          <CheckinButton label="Yes, I want an intro" onPress={() => go("/checkin/how")} />
+          <CheckinButton label="Yes, I want an introduction" onPress={() => go("/checkin/how")} />
           <CheckinButton
             label="No, continue to check-in"
             variant="secondary"

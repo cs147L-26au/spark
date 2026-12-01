@@ -1,12 +1,13 @@
 import { useMemo, useState } from "react";
-import { View, Text, TextInput, FlatList, StyleSheet } from "react-native";
+import { View, Text, TextInput, FlatList, Pressable, Keyboard, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { SpaceCard } from "../../components/SpaceCard";
 import { PlacesMap, type MapMarker } from "../../components/PlacesMap";
 import { useApp } from "../../state/AppStore";
-import { colors, radius, spacing } from "../../theme";
+import { colors, radius, shadow, spacing } from "../../theme";
 import { Icon } from "../../components/Icon";
+import { ScreenBackground } from "../../components/ScreenBackground";
 
 // Fallback center (Stanford area) when we have no location yet.
 const DEFAULT_CENTER = { lat: 37.4275, lng: -122.1697 };
@@ -15,6 +16,7 @@ export default function DiscoverScreen() {
   const router = useRouter();
   const { spaces, coords, isFavorite, toggleFavorite } = useApp();
   const [query, setQuery] = useState("");
+  const [focused, setFocused] = useState(false);
 
   // Map markers: every space that has coordinates (independent of the search
   // box so the WebView doesn't reload on each keystroke).
@@ -42,23 +44,77 @@ export default function DiscoverScreen() {
       )
     : spaces;
 
+  // Autocomplete: top nearby matches while the search box is focused.
+  const suggestions = focused && q ? results.slice(0, 5) : [];
+
+  const openSpace = (id: string) => {
+    Keyboard.dismiss();
+    setFocused(false);
+    router.push(`/space/${id}`);
+  };
+
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
+      <ScreenBackground />
       <View style={styles.header}>
         <Text style={styles.h1}>Discover</Text>
         <Text style={styles.sub}>Shared spaces on the map around you.</Text>
 
-        <View style={styles.searchBox}>
-          <Icon name="search" size={20} color={colors.textMuted} />
-          <TextInput
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Search spaces, types, or vibes"
-            placeholderTextColor={colors.textMuted}
-            style={styles.searchInput}
-            autoCapitalize="none"
-            autoCorrect={false}
-          />
+        <View style={styles.searchWrap}>
+          <View style={styles.searchBox}>
+            <Icon name="search" size={20} color={colors.textMuted} />
+            <TextInput
+              value={query}
+              onChangeText={setQuery}
+              onFocus={() => setFocused(true)}
+              onBlur={() => setFocused(false)}
+              placeholder="Search spaces, types, or vibes"
+              placeholderTextColor={colors.textMuted}
+              style={styles.searchInput}
+              autoCapitalize="none"
+              autoCorrect={false}
+              returnKeyType="search"
+            />
+            {query ? (
+              <Pressable
+                hitSlop={12}
+                onPress={() => setQuery("")}
+                accessibilityRole="button"
+                accessibilityLabel="Clear search"
+              >
+                <Icon name="close" size={18} color={colors.textMuted} />
+              </Pressable>
+            ) : null}
+          </View>
+
+          {focused && q ? (
+            <View style={styles.dropdown} accessibilityRole="menu">
+              {suggestions.length > 0 ? (
+                suggestions.map((s, i) => (
+                  <Pressable
+                    key={s.id}
+                    onPress={() => openSpace(s.id)}
+                    accessibilityRole="menuitem"
+                    accessibilityLabel={`${s.name}, ${s.type}, ${s.distance}`}
+                    style={({ pressed }) => [
+                      styles.option,
+                      i > 0 && styles.optionDivider,
+                      pressed && styles.optionPressed,
+                    ]}
+                  >
+                    <Text style={styles.optionName} numberOfLines={1}>
+                      {s.name}
+                    </Text>
+                    <Text style={styles.optionMeta} numberOfLines={1}>
+                      {[s.type, s.distance].filter(Boolean).join(" · ")}
+                    </Text>
+                  </Pressable>
+                ))
+              ) : (
+                <Text style={styles.noMatch}>No nearby spaces match "{query.trim()}".</Text>
+              )}
+            </View>
+          ) : null}
         </View>
       </View>
 
@@ -96,6 +152,26 @@ const styles = StyleSheet.create({
   header: { paddingHorizontal: spacing.xl, paddingTop: spacing.md },
   h1: { fontSize: 26, fontWeight: "700", color: colors.text },
   sub: { marginTop: 4, fontSize: 14, color: colors.textSecondary },
+  // Sits above the map (a WebView), so it needs zIndex + elevation.
+  searchWrap: { zIndex: 10, elevation: 10 },
+  dropdown: {
+    position: "absolute",
+    top: spacing.lg + 46 + 4,
+    left: 0,
+    right: 0,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    overflow: "hidden",
+    ...shadow.card,
+  },
+  option: { paddingHorizontal: 14, paddingVertical: 10, gap: 2 },
+  optionDivider: { borderTopWidth: 1, borderTopColor: colors.border },
+  optionPressed: { backgroundColor: colors.surface },
+  optionName: { fontSize: 15, fontWeight: "600", color: colors.text },
+  optionMeta: { fontSize: 13, color: colors.textSecondary },
+  noMatch: { paddingHorizontal: 14, paddingVertical: 12, fontSize: 14, color: colors.textMuted },
   searchBox: {
     flexDirection: "row",
     alignItems: "center",
