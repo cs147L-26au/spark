@@ -115,7 +115,7 @@ Reuse these. Don't rebuild them in a screen.
 | `ProgressBar` | Step progress. |
 | `PreferenceSlider` | Continuous preference slider. |
 | `Logo` / `SparkMark` | Wordmark, and mascot stars (`variant`: teal, yellow, purple, sparkles, music, energetic, confused, match). |
-| `PlacesMap` | Leaflet map in a WebView. Blue dot = you (22 px, gently pulsing), spark pins = places. Optional `people` draws placeholder Spark users as 22 px teal/purple/yellow mascots (`mapSparkImages.ts`, not tappable). |
+| `PlacesMap` | Leaflet map in a WebView. Blue dot = you (22 px, gently pulsing), spark pins = places. Optional `people` draws placeholder Spark users as 44 px floating teal/purple/yellow mascots (`mapSparkImages.ts`). `onSelectPerson` fires when one is tapped. |
 | Tab bar (`tabBarLayout.ts`, `TabBarVisibility.tsx`) | Floating bar. Use `useTabBarSpace()` for bottom padding and `useTabBarScroll()` on the main list. |
 
 Groups-only building blocks live in `src/app/(tabs)/groups/_layout.tsx`:
@@ -400,6 +400,14 @@ Every pending invite card, for a group or a plan, ends with `InviteActions`:
     section.
 - Page titles are `font.h1` in black. No mascot sits next to a title.
 
+### Check-in flow
+- Buttons on every check-in step use `CheckinButton`, which renders the shared `Button`.
+  Primary and secondary look exactly like the rest of the app. No pill-shaped or
+  check-in-only button styles.
+- **Other checked-in users:** the footer CTA reads "Spark this user!", or
+  "Spark {name}!" once someone is selected. The "{n} hidden users" row uses secondary
+  text (`font.caption`, `textSecondary`), not a bold title.
+
 ### Space detail
 - Footer: "Get directions" is a secondary `Button` and "Check in" is the primary
   `Button`. Check-in is the page's main action.
@@ -420,7 +428,11 @@ Every pending invite card, for a group or a plan, ends with `InviteActions`:
   search bar. The map fills the rest of the page; there's no list of place cards.
 - The map shows 10 placeholder Spark users nearby (`getNearbySparks`), scattered about a
   kilometer around you by a stable hash. They cycle the spark teal, purple, and yellow
-  mascots, sized to match your blue dot.
+  mascots at 44 px (2x the blue dot), with the standard spark float.
+- **Tapping a spark** opens a `Panel` titled "Someone's nearby!". It never shows a name:
+  "Someone interested in {1 to 2 of your interests} is at {nearest space}! Move closer
+  to {space} to see more." A compact primary "View space" sits in the lower right
+  (`describeNearbySpark`).
 - Your blue location dot gently pulses (scale and halo, 2.4 s loop) to show you're
   active in that area.
 
@@ -457,7 +469,13 @@ Every pending invite card, for a group or a plan, ends with `InviteActions`:
 ### Motion
 - Favorite heart: the icon swaps instantly. It springs to 1.12× over 90 ms, then settles.
 - Toggles animate smoothly between states.
-- Onboarding mascots float 10 px up and down on a loop.
+- **Every spark graphic floats.** All Spark mascots (`SparkMark`, and so `SparkHero`)
+  gently hover up and down on a loop: 1.4 s up, 1.4 s down, sine easing. The lift is
+  8% of the mascot's size, capped at 10 px. This is built into `SparkMark`, so screens
+  don't add their own float (pass `float={false}` only if a parent already animates it).
+  It's off when the phone's Reduce Motion is on. On the Discover map, the spark mascots
+  use the same float in CSS, staggered so they don't bob in sync. The wordmark `Logo`
+  doesn't float.
 
 ### Copy
 - Concise, casual, and friendly. Use one idea per sentence and short sentences.
@@ -480,6 +498,11 @@ Every pending invite card, for a group or a plan, ends with `InviteActions`:
 ## Changelog
 Add a line when you change the system: date, who, and what.
 
+- 2026-12-02: Every spark mascot floats (built into `SparkMark`; replaces the onboarding
+  and check-in-only floats). Discover map sparks are 44 px, float, and open a
+  "Someone's nearby!" popup when tapped.
+- 2026-12-02: `CheckinButton` now renders the shared `Button`. The hidden users row uses
+  secondary text, and the Spark CTA reads "Spark this user!".
 - 2026-12-02: Discover is a full-page map with new subtext, 10 placeholder Spark users,
   and a pulsing location dot. New groups go to the top of Your groups.
 - 2026-12-02: Added `CitySearchField` (every location input uses the onboarding dropdown)

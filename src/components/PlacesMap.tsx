@@ -16,8 +16,10 @@ type Props = {
   center: { lat: number; lng: number };
   markers: MapMarker[];
   onSelect: (id: string) => void;
-  /** Placeholder other users nearby, drawn as small spark mascots. */
+  /** Placeholder other users nearby, drawn as spark mascots. */
   people?: NearbySpark[];
+  /** Tapping one of `people` calls this with its id. */
+  onSelectPerson?: (id: string) => void;
   style?: ViewStyle;
 };
 
@@ -26,7 +28,7 @@ type Props = {
  * Shows the user's location plus a pin per nearby place; tapping a pin calls
  * onSelect with that place's id.
  */
-export function PlacesMap({ center, markers, onSelect, people = [], style }: Props) {
+export function PlacesMap({ center, markers, onSelect, people = [], onSelectPerson, style }: Props) {
   const html = useMemo(() => buildHtml(center, markers, people), [center, markers, people]);
 
   return (
@@ -38,7 +40,8 @@ export function PlacesMap({ center, markers, onSelect, people = [], style }: Pro
         scrollEnabled={false}
         onMessage={(e) => {
           const id = e.nativeEvent.data;
-          if (id) onSelect(id);
+          if (id.startsWith(PERSON_PREFIX)) onSelectPerson?.(id.slice(PERSON_PREFIX.length));
+          else if (id) onSelect(id);
         }}
         // Keep the map readable while tiles load.
         androidLayerType="hardware"
@@ -46,6 +49,10 @@ export function PlacesMap({ center, markers, onSelect, people = [], style }: Pro
     </View>
   );
 }
+
+const PERSON_PREFIX = "person:";
+/** Map sparks are 2x the blue dot (22 px). */
+const PERSON_SIZE = 44;
 
 function buildHtml(
   center: { lat: number; lng: number },
@@ -77,8 +84,16 @@ function buildHtml(
     0%, 100% { transform: scale(1); box-shadow: 0 0 0 4px rgba(26,115,232,0.22); }
     50% { transform: scale(1.12); box-shadow: 0 0 0 10px rgba(26,115,232,0.08); }
   }
-  /* Another Spark user nearby: a mascot the same size as the blue dot. */
-  .person { width: 22px; height: 22px; display: block; }
+  /* Another Spark user nearby: a mascot, 2x the blue dot, with the standard spark float. */
+  .person {
+    width: ${PERSON_SIZE}px; height: ${PERSON_SIZE}px; display: block;
+    animation: float 2.8s ease-in-out infinite;
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-${Math.round(PERSON_SIZE * 0.08)}px); }
+  }
+  @media (prefers-reduced-motion: reduce) { .person, .me { animation: none; } }
   /* A nearby place: the Spark sparkle on a white pin. */
   .spark {
     width: 30px; height: 30px; border-radius: 50%;
@@ -108,13 +123,14 @@ function buildHtml(
     .setView([center.lat, center.lng], 14);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
 
-  // Other Spark users nearby (placeholders). Not tappable.
-  people.forEach(function (p) {
-    L.marker([p.lat, p.lng], {
-      interactive: false,
-      icon: L.divIcon({ className: '', html: '<img class="person" alt="" src="' + images[p.image] + '"/>',
-        iconSize: [22, 22], iconAnchor: [11, 11] })
+  // Other Spark users nearby (placeholders). Tapping one opens a popup in the app.
+  people.forEach(function (p, i) {
+    var mk = L.marker([p.lat, p.lng], {
+      icon: L.divIcon({ className: '', iconSize: [${PERSON_SIZE}, ${PERSON_SIZE}], iconAnchor: [${PERSON_SIZE / 2}, ${PERSON_SIZE / 2}],
+        // Stagger the float so the sparks don't bob in sync.
+        html: '<img class="person" alt="" style="animation-delay:-' + (i * 0.37).toFixed(2) + 's" src="' + images[p.image] + '"/>' })
     }).addTo(map);
+    mk.on('click', function () { send('${"person:"}' + p.id); });
   });
 
   // The user's own location, on top of everything.

@@ -9,7 +9,7 @@ import { Avatar, InterestChips } from "../../components/checkin/People";
 import { useCheckinParams } from "../../components/checkin/useCheckinSpace";
 import { checkedInAgoLabel, getCheckinRoster, type CheckinPerson } from "../../data/people";
 import { useApp } from "../../state/AppStore";
-import { checkinColors, font, radius, spacing } from "../../theme";
+import { checkinColors, colors, font, radius, spacing } from "../../theme";
 
 /** Steps 6 + 7 — other checked-in users, hidden users, and sending a spark. */
 export default function CheckinUsersScreen() {
@@ -68,7 +68,7 @@ export default function CheckinUsersScreen() {
       onBack={backToSpace}
       footer={
         <CheckinButton
-          label={selectedPerson ? `Spark ${selectedPerson.name}` : "Spark"}
+          label={selectedPerson ? `Spark ${selectedPerson.name}!` : "Spark this user!"}
           disabled={!selectedPerson}
           onPress={spark}
         />
@@ -188,7 +188,8 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
   },
   dropdownOpen: { backgroundColor: checkinColors.subtle },
-  dropdownText: { ...font.title, color: checkinColors.ink },
+  // Secondary text: the hidden-users row shouldn't compete with the people list.
+  dropdownText: { ...font.caption, color: colors.textSecondary },
   list: { gap: spacing.md },
   card: {
     flexDirection: "row",
