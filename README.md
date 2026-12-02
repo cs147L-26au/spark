@@ -1,142 +1,40 @@
-# CS 147L final project starter
+# Spark | Final high-fidelity prototype
 
-A minimal Expo SDK 58 + TypeScript app with Expo Router.
+People go to shared spaces like cafés, libraries, and parks to explore and connect, but approaching someone new can be difficult. Spark is a mobile prototype that makes it easier to start a spontaneous conversation with someone who shares your interests. Use it to discover a nearby space, see who's open to meeting while you're there, and make plans to get together again.
 
-## Start with Expo Go
+Spark was built for Stanford's CS 147L course. It uses Google Places to find real spaces near your chosen location, so you can try it in your own neighborhood or on your campus.
 
-Use **Node.js 22.23.3** and npm. In this directory, run:
+## 1. Set up the prototype
 
-```sh
-npm install
-npm start
-```
+1. Install Node.js 22.23.3 (or a later Node 22 release) and an Expo Go version compatible with Expo SDK 58 on an Android or iOS phone.
+2. Clone or download this repository. To test with live places, copy [.env.example](.env.example) to `.env` and set `EXPO_PUBLIC_GOOGLE_PLACES_KEY` to your own restricted key for Google Places API (New), with billing enabled.
+3. From the project folder, run:
 
-Make sure you have an **SDK 58-compatible Expo Go** app installed on your phone.
-Scan the QR code with your phone and edit `src/app/index.tsx`. Keep the computer
-and phone on the same network. If the network blocks local connections, try
-`npm start -- --tunnel` and follow any CLI setup prompts.
+   ```sh
+   npm ci
+   npm start
+   ```
 
-## The two application files
+4. Connect the phone and computer to the same Wi-Fi network and scan the terminal QR code to open Spark in Expo Go. If your network blocks the connection, stop the server and try `npm run start:tunnel`.
+5. Tap **Get started** and complete onboarding with a test name, interests, preferences, and a location. You can choose a city or use your device's location. Allow camera access when testing the check-in selfie.
 
-```text
-src/app/_layout.tsx    Router outlet; replace it with your own navigation layout
-src/app/index.tsx      Initial screen; replace it with your own UI
-```
+Restart Expo if you change the key in `.env`.
 
-Route files go in `src/app/`. Put reusable components, helpers, and API/database
-code outside that directory.
+On Windows, use a folder outside OneDrive if Metro reports a `readlink` error. The current app configuration also references a missing icon file. Expo Go still serves the project, but the icon path needs updating before a standalone native build.
 
-## Move to your group's development build
+## 2. Try the prototype tasks
 
-**Before shared or EAS builds, the teaching team must configure your group.**
-The `com.example.cs147lfinalstarter` identifiers in `app.json` are placeholders
-for local native builds. The teaching team will push a commit that replaces both `ios.bundleIdentifier` and
-`android.package` with your group's unique identifiers and sets the Expo owner,
-EAS project ID (`extra.eas.projectId`), slug, and URL scheme. Do not register the
-placeholder identifiers for your group's app.
+- **Find a space that fits.** Browse recommendations on **Home** or search in **Discover**. Open a space to see its details, use filters on a Home **See more** page, or tap the heart to save a place for later.
+- **Make a solo or group plan.** In **My Groups**, open the solo calendar or tap **New group** to name a group and choose demo friends. Pick a day and tap **New plan**. Set a time, choose one or more moods, and open **Where's the plan?** to browse recommended spaces or search. Save the plan, then open it from the calendar to view or edit it.
+- **Check in and meet someone.** Open a space and tap **Check in**. Continue through location verification and take a selfie. View checked-in users, select someone, and send a **Spark**, which signals interest in meeting. If the simulated Spark is mutual, follow the meetup flow, try the suggested activities, and view the meetup record. Try another demo person if the first Spark is one-way.
 
-After that configuration, one build leader installs the development client:
+## 3. Prototype limitations
 
-```sh
-npx expo install expo-dev-client
-```
+- Spark has no backend or real sign-in. Profile edits, favorites, groups, plans, and meetup records are stored in memory and can reset when the app reloads. Friends, invites, checked-in users, and mutual Sparks are simulated. They do not contact other devices.
+- Spark falls back to built-in places if a key or location is missing, the request fails, or Google Places returns zero results. Some ratings, events, and place attributes, including accessibility amenities, are sample estimates. Live location checks depend on device permissions and accuracy. Fallback places without coordinates skip the proximity comparison. The selfie step demonstrates camera capture and does not verify identity.
+- Repeat and external calendar choices are recorded for the prototype. They do not create recurring events or sync with Google Calendar, Apple Calendar, or Outlook.
 
-Commit both `package.json` and `package-lock.json`. Teammates pull those changes
-and run `npm ci`. Build and install the matching development app as described
-below, then start its server:
+## 4. Accessibility considerations and limitations
 
-```sh
-npm run start:dev
-```
-
-Scan the QR code to open your installed development app. 
-
-## For build leaders: generate builds
-
-After the teaching team configures your EAS project and you have installed
-`expo-dev-client`, sign in with **your own invited Expo account**:
-
-```sh
-npx eas-cli@latest login
-npx eas-cli@latest whoami
-npx eas-cli@latest project:info
-```
-
-Confirm that the owner and project are your assigned group. Run only the command
-for the platform and kind of build you need:
-
-```sh
-# Development app for a physical device; loads code from a development server.
-npx eas-cli@latest build --profile development --platform ios
-npx eas-cli@latest build --profile development --platform android
-
-# Standalone preview; bundles the current code for independent testing.
-npx eas-cli@latest build --profile preview --platform ios
-npx eas-cli@latest build --profile preview --platform android
-```
-
-Share the resulting installation link. Physical iOS devices must be registered
-in the class Apple Developer account's provisioning profile, which the teaching team will contact you about.
-
-**One app identity:** The profiles use the same app identifiers. Installing a
-preview replaces the development app on that device. Reinstall the development
-app before returning to `npm run start:dev`.
-
-### Development builds for simulators
-
-An iPhone build cannot run in an iOS Simulator. For a simulator development app,
-use the separate profile, then install the completed simulator build:
-
-```sh
-npx eas-cli@latest build --profile development-simulator --platform ios
-npx eas-cli@latest build:run --platform ios
-```
-
-Select the simulator build when prompted, then use `npm run start:dev` and press
-`i`. For Android, install the development APK on your emulator and press `a`.
-
-Alternatively, with the native development tools installed and your group's
-configuration ready, build and install locally:
-
-```sh
-npx expo run:ios
-npx expo run:android
-```
-
-These commands compile native apps. They differ from `npm run ios` and
-`npm run android`, which open Expo Go. Rebuild your development app after adding
-native libraries or changing native configuration.
-
-## Replace the placeholder branding
-
-Change `expo.name` in `app.json`. Replace `assets/icon.png`,
-`assets/adaptive-icon.png`, and `assets/splash-icon.png` with your own PNGs. The
-included images are all 1024 x 1024; the app icon is opaque and the adaptive/splash
-images have transparent backgrounds. Adjust the splash plugin's background color
-and image width in `app.json` as needed.
-
-Verify the installed icon and splash screen in a **preview build**. Rebuild after
-changing these native assets.
-
-## Checks and credentials
-
-```sh
-npm run typecheck
-npx expo install --check
-npx expo-doctor@latest
-```
-
-Keep passwords, signing files, and server-side keys out of the repository.
-
-## Reference
-
-- [Expo CLI launch targets](https://docs.expo.dev/more/expo-cli/)
-- [Start developing and Expo Go sign-in](https://docs.expo.dev/get-started/start-developing/)
-- [SDK 58 release notes and tunnels](https://expo.dev/changelog/sdk-58)
-- [Expo Router setup](https://docs.expo.dev/router/installation/)
-- [Development builds](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Build profiles](https://docs.expo.dev/build/eas-json/)
-- [iOS Simulator builds](https://docs.expo.dev/build-reference/simulators/)
-- [Internal distribution](https://docs.expo.dev/build/internal-distribution/)
-- [Splash screen and app icon](https://docs.expo.dev/develop/user-interface/splash-screen-and-app-icon/)
-- [Environment variables](https://docs.expo.dev/guides/environment-variables/)
+- The app uses text labels and accessibility roles on many controls, including icon-only actions. It exposes selected and disabled states on many interactive elements and provides written form errors. Discover offers a searchable list alongside the map, and the time picker supports typing as well as tapping the clock face.
+- Some motion and press effects respect the device's Reduce Motion setting. Full VoiceOver and TalkBack coverage, large-text layouts, and contrast across every screen have not been validated. Map pins, sliders, and the camera workflow may still be difficult to use with assistive technology. The selfie step currently requires a working camera and permission to use it.
