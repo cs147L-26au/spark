@@ -5,7 +5,7 @@ import { spacing } from "../theme";
 /**
  * Button row at the bottom of every popup. Always right-aligned, so the
  * confirming action sits in the lower right corner. Order children
- * least → most important (e.g. Cancel, then Save): the confirm goes last.
+ * least to most important (e.g. Remove photo, then Choose photo).
  */
 export function PopupActions({ children }: { children: ReactNode }) {
   return <View style={styles.row}>{children}</View>;

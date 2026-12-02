@@ -85,7 +85,11 @@ export function GroupsProvider({ children }: { children: ReactNode }) {
 }
 
 export default function GroupsLayout() {
-  return <Stack screenOptions={{ headerShown: false }} />;
+  return <Stack screenOptions={{ headerShown: false }}>
+    <Stack.Screen name="new" options={{
+      presentation: "transparentModal", animation: "none", contentStyle: { backgroundColor: "transparent" },
+    }} />
+  </Stack>;
 }
 
 export function useGroups() {
@@ -292,18 +296,18 @@ export function PlanInviteActions({ accept, decline }: { accept: () => void; dec
  * Popup shell. `title` sits in the same row as the close X (never a separate
  * row above it). `field` (e.g. a search input) can take the title's place.
  */
-export function Panel({ children, close, title, field, saveAndClose, hideCloseButton = false }: {
-  children?: ReactNode; close: () => void; title?: string; field?: ReactNode; saveAndClose?: () => void; hideCloseButton?: boolean;
+export function Panel({ children, close, title, field }: {
+  children?: ReactNode; close: () => void; title?: string; field?: ReactNode;
 }) {
   return <Modal visible transparent animationType="fade" onRequestClose={close}>
     <KeyboardAvoidingView style={ui.overlay} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <Pressable accessibilityLabel="Dismiss dialog" onPress={close} style={StyleSheet.absoluteFill} />
       <View accessibilityViewIsModal style={ui.panel}>
-        {(title || field || !hideCloseButton) && <View style={title || field ? ui.row : ui.close}>
+        <View style={title || field ? ui.row : ui.close}>
           {title && <Text accessibilityRole="header" style={[groupFont.subtitle, ui.flex]}>{title}</Text>}
           {field && <View style={ui.flex}>{field}</View>}
-          {!hideCloseButton && <Icon label={saveAndClose ? "Save and close" : "Close dialog"} glyph="close" onPress={saveAndClose ?? close} />}
-        </View>}
+          <Icon label="Cancel" glyph="close" onPress={close} />
+        </View>
         {children}
       </View>
     </KeyboardAvoidingView>
@@ -328,14 +332,19 @@ export function TextDialog({ title, placeholder, initial = "", save, close }: {
   </Panel>;
 }
 
-export function InviteStatus({ label }: { label: string }) {
-  return <View style={[ui.pill, ui.statusBadge]}>
-    <Text style={[groupFont.captionLabel, ui.darkText, ui.statusBadgeText]}>{label}</Text>
-  </View>;
+export function InviteStatus({ label, onPress }: { label: string; onPress?: () => void }) {
+  const text = <Text style={[groupFont.captionLabel, ui.statusBadgeText]}>{label}</Text>;
+  return onPress ? (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: true }}
+      hitSlop={spacing.sm} onPress={onPress}
+      style={({ pressed }) => [ui.pill, ui.statusBadge, pressed && ui.pressed]}>
+      {text}
+    </Pressable>
+  ) : <View style={[ui.pill, ui.statusBadge]}>{text}</View>;
 }
 
-export function FriendRow({ id, added, onPress, recommended, addedLabel = "Invited!", status }: {
-  id: string; added: boolean; onPress: () => void; recommended?: boolean; addedLabel?: string; status?: string;
+export function FriendRow({ id, added, onPress, recommended, status }: {
+  id: string; added: boolean; onPress: () => void; recommended?: boolean; status?: string;
 }) {
   const friend = useApp().friends.find((entry) => entry.id === id);
   if (!friend) return null;
@@ -344,16 +353,18 @@ export function FriendRow({ id, added, onPress, recommended, addedLabel = "Invit
       <InviteeTag friend={friend} recommended={recommended} />
     </View>
     {status ? <InviteStatus label={status} />
-      : <Button size="compact" label={added ? addedLabel : "Invite"} variant={added ? "primary" : "secondary"} trailingIcon={added ? undefined : "plus"} selected={added} onPress={onPress} />}
+      : added ? <InviteStatus label="Invited" onPress={onPress} />
+        : <Button size="compact" label="Invite" variant="secondary" trailingIcon="plus" onPress={onPress} />}
   </View>;
 }
 
-export function InviteDialog({ selected, invite, close, addedLabel, statusFor }: {
-  selected: string[]; invite: (id: string) => void; close: () => void; addedLabel?: string; statusFor?: (id: string) => string | undefined;
+export function InviteDialog({ selected, invite, close, statusFor }: {
+  selected: string[]; invite: (id: string) => void; close: () => void; statusFor?: (id: string) => string | undefined;
 }) {
   const [query, setQuery] = useState("");
+  const [changes, setChanges] = useState<string[]>([]);
   const matches = useApp().friends.filter(({ name }) => name.toLowerCase().includes(query.trim().toLowerCase()));
-  return <Panel close={close} hideCloseButton field={
+  return <Panel close={close} field={
     <View style={[ui.inviteField, ui.inviteSearchOutline]}>
       <SearchIcon />
       <TextInput accessibilityLabel="Who do you want to invite?" placeholder="Who do you want to invite?" placeholderTextColor={colors.textMuted}
@@ -361,10 +372,19 @@ export function InviteDialog({ selected, invite, close, addedLabel, statusFor }:
     </View>
   }>
     <ScrollView keyboardShouldPersistTaps="handled" style={ui.inviteList} contentContainerStyle={ui.inviteContent}>
-      {matches.map(({ id }) => <FriendRow key={id} id={id} added={selected.includes(id)} onPress={() => invite(id)} addedLabel={addedLabel} status={statusFor?.(id)} />)}
+      {matches.map(({ id }) => {
+        const changed = changes.includes(id);
+        return <FriendRow key={id} id={id} added={selected.includes(id) !== changed}
+          onPress={() => setChanges((current) => current.includes(id)
+            ? current.filter((entry) => entry !== id) : [...current, id])}
+          status={statusFor?.(id)} />;
+      })}
       {!matches.length && <Text style={groupFont.muted}>No friends found.</Text>}
     </ScrollView>
-    <PopupActions><Button size="compact" label="Done" onPress={close} /></PopupActions>
+    <PopupActions><Button size="compact" label="Done" onPress={() => {
+      changes.forEach(invite);
+      close();
+    }} /></PopupActions>
   </Panel>;
 }
 
@@ -446,24 +466,28 @@ export function PlaceTile({ space, selected, favorite, detail, onPress, onEdit }
 }) {
   const [failedPhoto, setFailedPhoto] = useState<string>();
   const photo = space.photoUrl;
-  const style = [ui.card, ui.place, selected && ui.selected];
+  const style = [ui.card, ui.place, detail && ui.placeDetail, selected && ui.selected];
   const content = <>
-    <View style={ui.placeThumbnail}>
+    <View style={[ui.placeThumbnail, detail && ui.placeDetailPhoto, detail && { backgroundColor: space.heroColor }]}>
       {photo && photo !== failedPhoto
         ? <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} resizeMode="cover" onError={() => setFailedPhoto(photo)} />
-        : <Text style={ui.placeEmoji}>{space.emoji || "📍"}</Text>}
+        : detail ? <AppIcon name="image" size={spacing.xxl} color={colors.textSecondary} />
+          : <Text style={ui.placeEmoji}>{space.emoji || "📍"}</Text>}
     </View>
-    <View style={[ui.placeInfo, onEdit ? ui.editableContent : undefined]}>
+    <View style={[ui.placeInfo, detail && ui.placeDetailInfo, onEdit ? ui.editableContent : undefined]}>
       <View style={ui.row}>
         <Text style={[groupFont.subtitle, ui.flex]}>{space.name}</Text>
         {favorite && <AppIcon name="heart-pressed" size={16} />}
       </View>
-      <Text style={groupFont.muted}>{detail ? (space.description || space.distance) : space.distance}</Text>
+      <Text style={groupFont.muted}>
+        {detail ? [space.type, space.distance].filter(Boolean).join(" · ") : space.distance}
+      </Text>
+      {detail && !!space.description && <Text style={groupFont.body}>{space.description}</Text>}
       {space.tags.some(({ label }) => /wheelchair accessible/i.test(label)) && <View accessible accessibilityLabel="Wheelchair accessible">
         <GroupIcon name="wheelchair" size={18} />
       </View>}
     </View>
-    {onEdit && <View style={ui.cornerEdit}><EditButton label="Edit location" onPress={onEdit} /></View>}
+    {onEdit && <View style={ui.cornerEdit}><Icon glyph="map-pin" label="Edit location" onPress={onEdit} /></View>}
   </>;
   return onPress ? <Pressable accessibilityRole="button" accessibilityState={{ selected }}
     style={({ pressed }) => [style, pressed && ui.pressed]} onPress={onPress}>{content}</Pressable>
@@ -540,7 +564,7 @@ export const ui = StyleSheet.create({
   inviteField: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 46,
     paddingHorizontal: spacing.md, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md },
   inviteInput: { ...groupFont.body, flex: 1, minHeight: 44, paddingVertical: spacing.xs },
-  inviteList: { flexGrow: 0 },
+  inviteList: { flexGrow: 0, flexShrink: 1 },
   inviteContent: { gap: spacing.lg, paddingVertical: spacing.xs },
   pager: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.xl, paddingVertical: spacing.sm },
   calendar: { overflow: "hidden" },
@@ -553,6 +577,9 @@ export const ui = StyleSheet.create({
   dayMarker: { width: spacing.xs, height: spacing.xs, borderRadius: radius.pill, backgroundColor: groupAccents.tealInk },
   place: { flexDirection: "row", alignItems: "stretch", overflow: "hidden", gap: 0, padding: 0 },
   placeThumbnail: { width: "30%", minHeight: 96, backgroundColor: colors.primaryTint, alignItems: "center", justifyContent: "center" },
+  placeDetail: { flexDirection: "column" },
+  placeDetailPhoto: { width: "100%", aspectRatio: 2 },
+  placeDetailInfo: { flex: 0, padding: spacing.lg },
   placeEmoji: { fontSize: 30 },
   placeInfo: { flex: 1, justifyContent: "center", padding: spacing.md, gap: spacing.xs },
 });

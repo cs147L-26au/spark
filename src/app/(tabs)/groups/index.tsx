@@ -10,7 +10,7 @@ import { useTabBarSpace } from "../../../components/tabBarLayout";
 import { PopupActions } from "../../../components/PopupActions";
 import { useApp } from "../../../state/AppStore";
 import { colors, font, radius, shadow, spacing } from "../../../theme";
-import { groupFont, EditButton, GroupImage, GroupMembers, GroupsScreen, InviteActions, Panel, useGroupImages, useGroups } from "./_layout";
+import { groupFont, GroupImage, GroupMembers, GroupsScreen, Icon as IconButton, InviteActions, Panel, useGroupImages, useGroups } from "./_layout";
 
 export default function MyGroups() {
   const router = useRouter();
@@ -66,13 +66,11 @@ export default function MyGroups() {
             style={({ pressed }) => [StyleSheet.absoluteFill, pressed && styles.cardPressed]} />
           <View style={styles.photoAction}>
             {photo ? (
-              <EditButton label={"Edit group image for " + group.name} onPress={() => setEditingImage(group.id)} />
+              <IconButton glyph="image" label={"Change group photo for " + group.name}
+                onPress={() => setEditingImage(group.id)} />
             ) : (
-              <Pressable accessibilityRole="button" accessibilityLabel={"Add a photo for " + group.name}
-                disabled={pickingImage} hitSlop={spacing.md} onPress={() => chooseImage(group.id)}
-                style={styles.addPhoto}>
-                <Icon name="plus" size={18} />
-              </Pressable>
+              <IconButton glyph="plus" label={"Add a photo for " + group.name}
+                disabled={pickingImage} onPress={() => chooseImage(group.id)} />
             )}
           </View>
         </View>
@@ -98,7 +96,7 @@ export default function MyGroups() {
     <View style={styles.logo}><Logo width={96} /></View>
     <View style={styles.heading}>
       <Text accessibilityRole="header" style={styles.pageTitle}>My Groups</Text>
-      <Button size="compact" label="New group" trailingIcon="plus" onPress={() => router.push("/groups/new")} />
+      <Button size="compact" variant="secondary" label="New group" trailingIcon="plus" onPress={() => router.push("/groups/new")} />
     </View>
     {pendingInvites.length > 0 && <View style={styles.section}>
       <Text accessibilityRole="header" style={styles.sectionTitle}>Pending invites</Text>
@@ -169,5 +167,4 @@ const styles = StyleSheet.create({
     position: "absolute", top: spacing.sm, right: spacing.sm,
     borderRadius: radius.pill, backgroundColor: colors.card,
   },
-  addPhoto: { padding: spacing.xs },
 });

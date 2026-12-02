@@ -81,7 +81,7 @@ export default function PlanBuilder() {
   const [moods, setMoods] = useState<Mood[]>(plan?.moods ?? (plan ? [plan.mood] : []));
   const [activity, setActivity] = useState(plan?.activity ?? "");
   const [syncTo, setSyncTo] = useState<ExternalCalendar[]>(plan?.syncTo ?? []);
-  const [addedTo, setAddedTo] = useState<string>();
+  const [calendarChoice, setCalendarChoice] = useState<{ id: ExternalCalendar; label: string }>();
   const [picker, setPicker] = useState<Picker>();
   const [showError, setShowError] = useState(false);
 
@@ -283,11 +283,7 @@ export default function PlanBuilder() {
           return (
             <Bounceable key={id} accessibilityLabel={label} accessibilityState={{ selected }}
               style={[styles.calendarButton, selected && styles.calendarSelected]} scaleTo={0.98}
-              onPress={() => {
-                // Remember the selection for the prototype confirmation.
-                setSyncTo((current) => current.includes(id) ? current : [...current, id]);
-                setAddedTo(label);
-              }}>
+              onPress={() => setCalendarChoice({ id, label })}>
               <CalendarBadge service={id} />
               <Text style={styles.calendarLabel}>{label}</Text>
               <View style={[styles.calendarAction, selected && styles.calendarActionSelected]}>
@@ -305,9 +301,11 @@ export default function PlanBuilder() {
       <Button label={plan ? "Save changes" : "Save"} onPress={save} />
     </View>
 
-    {addedTo && <Panel title={`${title.trim() || "Your event"} was added successfully`} close={() => setAddedTo(undefined)}>
-      <Text style={groupFont.muted}>It's on your {addedTo} now.</Text>
-      <PopupActions><Button size="compact" label="Done" onPress={() => setAddedTo(undefined)} /></PopupActions>
+    {calendarChoice && <Panel title={`Add to ${calendarChoice.label}?`} close={() => setCalendarChoice(undefined)}>
+      <PopupActions><Button size="compact" label="Done" onPress={() => {
+        setSyncTo((current) => current.includes(calendarChoice.id) ? current : [...current, calendarChoice.id]);
+        setCalendarChoice(undefined);
+      }} /></PopupActions>
     </Panel>}
     {picker === "date" && <Panel title="Date" close={() => setPicker(undefined)}>
       <CalendarGrid selected={date} choose={(value) => { setDate(value); setPicker(undefined); }} />
@@ -339,7 +337,6 @@ export default function PlanBuilder() {
       <ClockTimePicker value={draftTime} onChange={setDraftTime} />
       {endTooEarly && <FieldError message={`Pick a time after ${start}.`} />}
       <PopupActions>
-        <Button size="compact" label="Cancel" variant="secondary" onPress={() => setPicker(undefined)} />
         <Button size="compact" label="Save" disabled={endTooEarly} onPress={saveTime} />
       </PopupActions>
     </Panel>}

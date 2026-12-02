@@ -27,7 +27,7 @@ export default function CalendarScreen() {
     if (group?.memberIds.includes(friendId)) return "Joined";
     const response = sentGroupInvites[id]?.[friendId];
     if (response === "declined") return "Declined";
-    if (response === "invited") return "Invited!";
+    if (response === "invited") return "Invited";
   }
   const groupPlans = plans.filter((plan) => plan.groupId === group.id);
   const dayPlans = groupPlans.filter((plan) => plan.date === selected);

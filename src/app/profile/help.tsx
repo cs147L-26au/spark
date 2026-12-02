@@ -7,8 +7,12 @@ import { ScreenBackground } from "../../components/ScreenBackground";
 
 const TOPICS = [
   {
-    label: "Planning with Spark",
-    body: "Open a group and tap New Plan. Pick an activity to see spaces nearby.",
+    label: "Groups",
+    body: "In My Groups, use your solo calendar to plan on your own. Tap New group to invite friends and make plans on a shared calendar.",
+  },
+  {
+    label: "Discover",
+    body: "Browse nearby spaces in Discover to find places you'd like to visit or meet up.",
   },
   {
     label: "Checking in",

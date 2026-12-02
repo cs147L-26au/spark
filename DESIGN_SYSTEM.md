@@ -144,10 +144,12 @@ clock, globe, and repeat aren't from Figma yet. They were drawn to match the set
   take the header's place in that row.
 - **The confirming CTA always sits in the lower right corner.** Wrap the buttons in
   `PopupActions`.
+- For popups with a Done button, Done applies the changes. The top-right X and
+  backdrop dismiss the popup and discard pending changes.
+- Use the top-right X as the sole visible dismiss control when a popup has one.
 - Order buttons from least to most important. The confirm goes last, on the right.
-  Example: `Cancel` then `Save changes`. Another: `Remove photo` then `Choose photo`.
-- The confirm button uses the primary `Button` variant. Cancel and other
-  secondary actions are outline.
+  Example: `Remove photo` then `Choose photo`.
+- The confirm button uses the primary `Button` variant. Secondary actions are outline.
 - Destructive confirms say what they do, like "Yes, decline" or "Yes, remove".
 - Explanatory text goes **above** the buttons.
 - Tapping the backdrop dismisses the popup. Its backdrop is `colors.overlay`, fading in
@@ -160,8 +162,8 @@ clock, globe, and repeat aren't from Figma yet. They were drawn to match the set
   `radius.md`, 16 px / 700 white text. **Secondary `Button`:** a white fill with a
   1.5 px `border` outline and ink text.
 - Button labels use sentence case, preserving capitalization for proper names and acronyms.
-- One filled primary action per area. Page-level creates such as "New group" are
-  `<Button size="compact" trailingIcon="plus" />`.
+- Use at most one filled primary action per area. In My Groups, "New group" and
+  "Create group" use compact white secondary buttons.
 - When an add/plus icon is inside a button with text, the text goes on the left and the
   icon on the right. Examples: "New group +", "Add friends +".
 - Invite buttons are secondary-weight. See Invites.
@@ -196,7 +198,7 @@ Every pending invite card, for a group or a plan, ends with `InviteActions`:
 ### Names and headers
 - Any user-editable name or title stops at 2 lines with "..." (`numberOfLines={2}`,
   `ellipsizeMode="tail"`).
-- The pencil `EditButton` sits right after the text, in the same row.
+- Use the pencil `EditButton` for renaming. It sits right after the name, in the same row.
 - All page titles are black (`colors.text`). Don't put a mascot next to a title.
 
 ### Empty states
@@ -233,14 +235,14 @@ Every pending invite card, for a group or a plan, ends with `InviteActions`:
   7. **Add to other calendars** (optional): one white action row per calendar,
      with a service badge, its name, and a plus. Selected rows use a blue tint
      and a checkmark.
-     Tapping one opens a popup titled "{Event name} was added successfully". It's a
-     placeholder, and nothing really syncs yet.
+     Tapping one opens an "Add to {calendar}?" popup. Done records the choice in
+     the plan. Calendar syncing is a prototype.
 - **No "Who's joining?"** Everyone in the group joins the plan, and the solo calendar is
   always just you.
 - **Pickers:** a tappable row opens a list popup (`OptionsPanel`). Tapping a choice
   picks it and closes the popup. The selected choice is tinted blue with a check.
-- **Times:** tapping a time pill opens a popup with `ClockTimePicker`, plus Cancel ·
-  Save in the lower right.
+- **Times:** tapping a time button opens a popup with `ClockTimePicker` and a
+  Save button in the lower right.
   - The end must be after the start. Otherwise a `FieldError` shows and Save is
     disabled.
   - Moving the start past the end pushes the end to an hour later.
@@ -256,6 +258,8 @@ Every pending invite card, for a group or a plan, ends with `InviteActions`:
 - The Edit plan button beside the Plan Details heading opens the same form with
   the plan's values filled in.
   "Save changes" updates the existing plan and returns to Plan Details.
+- Plan Details uses the event color on its summary card, with separate date and
+  time rows. Location uses a photo-first card when a space is selected.
 - **Primary button** means the `Button` component's `primary` variant: the onboarding
   "Get started" style. It's 52 px tall, filled royal, `radius.md`, with 16 px / 700
   white text.
@@ -267,13 +271,11 @@ Every pending invite card, for a group or a plan, ends with `InviteActions`:
 - City entry in onboarding and profile uses the onboarding dropdown with city results.
 
 ### Create flows (e.g. New group)
-- Ask only for what's needed now. New group asks for a name, friends, and a
-  description. Plans and the calendar come later, on the group's own page.
-- Under the title, say "You can change all of this later."
+- New group asks for a name and who to invite. Plans and the calendar come
+  later, on the group's own page.
 - Sections use a `font.label` heading, then white bordered fields (`radius.lg`).
-- End with a full-width primary `Button` whose label names the thing, like
-  "Save group".
-- Saving creates the item and replaces the create page with the item's page.
+- "New group" opens the popup directly from My Groups. Enter a name and choose
+  friends there, then tap "Create group" to open its calendar.
 
 ### Solo calendar
 - The solo calendar never involves other people. There's no Who's joining card on its
@@ -372,7 +374,7 @@ Every pending invite card, for a group or a plan, ends with `InviteActions`:
 
 ### My Groups
 - Match Home's centered wordmark, ink page title, and section spacing. Place the
-  compact primary "New group" button beside the title.
+  compact white "New group" button beside the title.
 - List pending invites first in compact cards with member avatars and the shared
   invite footer. Keep groups in a vertical list with edge-to-edge photos, white
   card bodies, and caption-size member counts.
