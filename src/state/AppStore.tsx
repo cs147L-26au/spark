@@ -7,7 +7,12 @@ import React, {
   useState,
 } from "react";
 import { SPACES, type Space } from "../data/spaces";
-import { isMutualSpark } from "../data/people";
+import {
+  DEFAULT_VISIBILITY_PREFS,
+  isMutualSpark,
+  type HiddenReason,
+  type VisibilityPrefs,
+} from "../data/people";
 import type { MeetupRecord } from "../data/meetups";
 import { getUserLocation, geocodeCity, type Coords, type LocationResult } from "../services/location";
 import { fetchNearbySpaces, hasPlacesKey } from "../services/places";
@@ -96,6 +101,10 @@ type AppContextValue = {
   setNotificationPref: (key: NotificationKey, on: boolean) => void;
   /** No backend: "deleting" the account resets all in-memory state. */
   deleteAccount: () => void;
+
+  // Settings → Check-in visibility (Agent C): who's hidden on "Other checked-in users".
+  visibilityPrefs: VisibilityPrefs;
+  setVisibilityPref: (reason: HiddenReason, on: boolean) => void;
 };
 
 export type NotificationKey = "sparks" | "mutualSparks" | "planReminders" | "groupInvites" | "nearby";
@@ -136,6 +145,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [plans, setPlans] = useState(SEED_PLANS);
   const [notificationPrefs, setNotificationPrefs] =
     useState<NotificationPrefs>(defaultNotificationPrefs);
+  const [visibilityPrefs, setVisibilityPrefs] =
+    useState<VisibilityPrefs>(DEFAULT_VISIBILITY_PREFS);
   const nextGroup = useRef(0);
   const nextPlan = useRef(0);
 
@@ -323,7 +334,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setGroups(GROUPS);
         setPlans(SEED_PLANS);
         setNotificationPrefs(defaultNotificationPrefs);
+        setVisibilityPrefs(DEFAULT_VISIBILITY_PREFS);
       },
+
+      visibilityPrefs,
+      setVisibilityPref: (reason, on) => setVisibilityPrefs((p) => ({ ...p, [reason]: on })),
     }),
     [
       onboarding,
@@ -345,6 +360,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       groups,
       plans,
       notificationPrefs,
+      visibilityPrefs,
     ]
   );
 

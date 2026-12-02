@@ -15,7 +15,7 @@ import { checkinColors, font, radius, spacing } from "../../theme";
 export default function CheckinUsersScreen() {
   const router = useRouter();
   const { spaceId, space } = useCheckinParams();
-  const { onboarding, sendSpark, hasSparked, isMutual } = useApp();
+  const { onboarding, visibilityPrefs, sendSpark, hasSparked, isMutual } = useApp();
   const [selected, setSelected] = useState<string | null>(null);
   const [hiddenOpen, setHiddenOpen] = useState(false);
   const [showHiddenInfo, setShowHiddenInfo] = useState(false);
@@ -27,8 +27,9 @@ export default function CheckinUsersScreen() {
   }, []);
 
   const roster = useMemo(
-    () => (space ? getCheckinRoster(space.id, space.checkins, onboarding.interests) : []),
-    [space, onboarding.interests]
+    () =>
+      space ? getCheckinRoster(space.id, space.checkins, onboarding.interests, visibilityPrefs) : [],
+    [space, onboarding.interests, visibilityPrefs]
   );
   const visible = roster.filter((p) => !p.hidden);
   const hidden = roster.filter((p) => p.hidden);

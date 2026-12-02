@@ -416,6 +416,14 @@ Every pending invite card, for a group or a plan, ends with `InviteActions`:
 ## Changelog
 Add a line when you change the system: date, who, and what.
 
+- 2026-12-02, Claude (Agent C). Check-in popups (`checkin/InfoModal`) now match the
+  onboarding location sheet exactly. They fade in, sit at the bottom, and have no handle
+  or X. Tap the backdrop to dismiss. "Got it" sits in `PopupActions` in the lower right.
+  They use `Icon` instead of emoji.
+- 2026-12-02, Claude (Agent C). Added a "Check-in visibility" section to Settings. It's
+  one `Toggle` row per hidden reason, in a `ListCard`, matching Notifications. These
+  toggles decide who shows up in the hidden users list on "Other checked-in users".
+
 - 2026-12-02, Claude (Agent C). Added `spread` and `subtitle` to `CheckinScaffold`.
   With `spread`, the title and content are spaced evenly down the screen instead of
   stacking at the top. It's on for the short check-in screens (intro, how, success,

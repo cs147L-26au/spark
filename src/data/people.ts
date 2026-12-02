@@ -54,14 +54,45 @@ export function getPeopleHere(seed: string, count: number): Person[] {
 export type HiddenReason =
   | "has prior check-in history"
   | "age range"
-  | "not in your network"
+  | "no mutual friends"
   | "new account";
 
-const HIDDEN_REASONS: HiddenReason[] = [
+export const HIDDEN_REASONS: HiddenReason[] = [
   "has prior check-in history",
   "age range",
-  "not in your network",
+  "no mutual friends",
   "new account",
+];
+
+/** Which hidden reasons the viewer has turned on (Settings → Check-in visibility). */
+export type VisibilityPrefs = Record<HiddenReason, boolean>;
+
+/** Every filter starts on, so the demo shows hidden users out of the box. */
+export const DEFAULT_VISIBILITY_PREFS: VisibilityPrefs = {
+  "has prior check-in history": true,
+  "age range": true,
+  "no mutual friends": true,
+  "new account": true,
+};
+
+/** Settings copy for each visibility filter, in display order. */
+export const VISIBILITY_FILTERS: { reason: HiddenReason; label: string; subtitle: string }[] = [
+  {
+    reason: "has prior check-in history",
+    label: "Prior check-in history",
+    subtitle: "Hide people with a history of past check-ins",
+  },
+  { reason: "age range", label: "Outside my age range", subtitle: "Hide people outside your age range" },
+  {
+    reason: "no mutual friends",
+    label: "No mutual friends",
+    subtitle: "Hide people who aren't your friends or friends of friends",
+  },
+  {
+    reason: "new account",
+    label: "New accounts",
+    subtitle: "Hide people who joined Spark less than a week ago",
+  },
 ];
 
 /** A checked-in user as shown on the "Other checked-in users" screen. */
@@ -101,11 +132,15 @@ export function checkedInAgoLabel(minsAgo: number): string {
 export function getCheckinRoster(
   seed: string,
   count: number,
-  myInterestIds: string[] = []
+  myInterestIds: string[] = [],
+  visibility: VisibilityPrefs = DEFAULT_VISIBILITY_PREFS
 ): CheckinPerson[] {
   return getPeopleHere(seed, count).map((p) => {
     const h = hash(p.id + ":roster");
-    const hidden = h % 4 === 0;
+    // Some people deterministically match a filter. They're hidden only while
+    // that filter is on in the viewer's settings.
+    const trait = h % 4 === 0 ? HIDDEN_REASONS[(h >>> 3) % HIDDEN_REASONS.length] : undefined;
+    const hidden = trait !== undefined && visibility[trait];
 
     const ids = new Set<string>();
     if (myInterestIds.length > 0 && h % 3 !== 0) {
@@ -120,7 +155,7 @@ export function getCheckinRoster(
       ...p,
       minsAgo: 1 + (h % 150),
       hidden,
-      hiddenReason: hidden ? HIDDEN_REASONS[(h >>> 3) % HIDDEN_REASONS.length] : undefined,
+      hiddenReason: hidden ? trait : undefined,
       username: `user_${10 + (h % 90)}`,
       interests: Array.from(ids).map((id) => ({
         id,

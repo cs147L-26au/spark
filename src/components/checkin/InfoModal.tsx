@@ -1,13 +1,17 @@
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
-import { CheckinButton } from "./CheckinButton";
+import { Button } from "../Button";
+import { PopupActions } from "../PopupActions";
 import { Icon, type IconName } from "./Icon";
-import { checkinColors, colors, font, radius, shadow, spacing } from "../../theme";
+import { checkinColors, colors, radius, spacing } from "../../theme";
 
 export type InfoRow = { icon: IconName; text: string };
 
 /**
- * Centered disclaimer card over a dimmed backdrop ("How we use your location",
- * "Spark sent to Alex", …). Pass `rows` for icon bullets or `body` for a paragraph.
+ * Check-in disclaimer sheet ("How we use your location", "Spark sent to Alex", …).
+ * Matches the onboarding location step's "How we use your location" sheet
+ * exactly: fades in, pinned to the bottom, title + icon rows + "Got it" in
+ * PopupActions. Tap the backdrop to dismiss. Pass `rows` for icon bullets or
+ * `body` for a paragraph.
  */
 export function InfoModal({
   visible,
@@ -26,32 +30,25 @@ export function InfoModal({
 }) {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
-        <Pressable style={styles.card} onPress={() => {}} accessibilityViewIsModal>
-          <View style={styles.header}>
-            <Text style={styles.title} accessibilityRole="header">
-              {title}
-            </Text>
-            <Pressable
-              hitSlop={12}
-              onPress={onClose}
-              accessibilityRole="button"
-              accessibilityLabel="Close"
-            >
-              <Icon name="close" size={22} />
-            </Pressable>
+      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Close">
+        <Pressable style={styles.sheet} onPress={() => {}} accessibilityViewIsModal>
+          <Text style={styles.title} accessibilityRole="header">
+            {title}
+          </Text>
+          <View style={styles.points}>
+            {body ? <Text style={styles.text}>{body}</Text> : null}
+            {rows?.map((r) => (
+              <View key={r.text} style={styles.row}>
+                <View style={styles.iconBox}>
+                  <Icon name={r.icon} size={18} color={checkinColors.icon} />
+                </View>
+                <Text style={[styles.text, styles.rowText]}>{r.text}</Text>
+              </View>
+            ))}
           </View>
-
-          {body ? <Text style={styles.body}>{body}</Text> : null}
-
-          {rows?.map((r) => (
-            <View key={r.text} style={styles.row}>
-              <Icon name={r.icon} size={20} color={checkinColors.icon} />
-              <Text style={styles.rowText}>{r.text}</Text>
-            </View>
-          ))}
-
-          <CheckinButton label={buttonLabel} onPress={onClose} style={styles.button} />
+          <PopupActions>
+            <Button label={buttonLabel} style={styles.button} onPress={onClose} />
+          </PopupActions>
         </Pressable>
       </Pressable>
     </Modal>
@@ -84,7 +81,7 @@ export const HIDDEN_INFO: { title: string; rows: InfoRow[] } = {
   rows: [
     {
       icon: "users",
-      text: "Choose who you're comfortable meeting in your visibility settings.",
+      text: "Choose who you're comfortable meeting. Go to Settings, then Check-in visibility.",
     },
     {
       icon: "hidden",
@@ -93,30 +90,22 @@ export const HIDDEN_INFO: { title: string; rows: InfoRow[] } = {
   ],
 };
 
+// Mirrors the sheet styles in (onboarding)/location.tsx, with theme tokens.
 const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: checkinColors.overlay,
-    justifyContent: "center",
-    paddingHorizontal: spacing.xl,
-  },
-  card: {
+  backdrop: { flex: 1, backgroundColor: colors.overlay, justifyContent: "flex-end" },
+  sheet: {
     backgroundColor: colors.bg,
-    borderRadius: radius.xl,
+    borderTopLeftRadius: radius.xl,
+    borderTopRightRadius: radius.xl,
     padding: spacing.xl,
-    gap: spacing.md,
-    ...shadow.card,
+    paddingBottom: spacing.xxl,
   },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: spacing.md,
-  },
-  title: { ...font.title, flex: 1 },
-  body: { ...font.body, color: checkinColors.textSubtle, lineHeight: 21 },
+  title: { fontSize: 19, fontWeight: "700", color: colors.text },
+  // 20 matches onboarding exactly (no spacing token for 20).
+  points: { gap: spacing.lg, marginVertical: 20 },
   row: { flexDirection: "row", gap: spacing.md, alignItems: "flex-start" },
-  rowText: { ...font.caption, color: colors.text, flex: 1, lineHeight: 19 },
-  // Popup CTAs sit in the lower right corner (see DESIGN_SYSTEM.md).
-  button: { marginTop: spacing.sm, alignSelf: "flex-end", minWidth: 120 },
+  iconBox: { width: 24, paddingTop: 1 },
+  text: { fontSize: 14, color: colors.textSecondary, lineHeight: 20 },
+  rowText: { flex: 1 },
+  button: { minWidth: 120 },
 });

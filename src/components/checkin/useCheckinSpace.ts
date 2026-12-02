@@ -18,9 +18,9 @@ export function useCheckinParams() {
 /** The checked-in person named by the `personId` param (deterministic roster lookup). */
 export function useCheckinPerson() {
   const p = useCheckinParams();
-  const { onboarding } = useApp();
+  const { onboarding, visibilityPrefs } = useApp();
   const person = p.space && p.personId
-    ? getCheckinRoster(p.space.id, p.space.checkins, onboarding.interests).find(
+    ? getCheckinRoster(p.space.id, p.space.checkins, onboarding.interests, visibilityPrefs).find(
         (x) => x.id === p.personId
       )
     : undefined;

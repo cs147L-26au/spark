@@ -5,7 +5,8 @@ import { ScreenHeader } from "../../components/ScreenHeader";
 import { ListCard, ListRow } from "../../components/ListRow";
 import { Toggle } from "../../components/Toggle";
 import { useApp, type NotificationKey } from "../../state/AppStore";
-import { colors, dangerColors, spacing } from "../../theme";
+import { VISIBILITY_FILTERS } from "../../data/people";
+import { colors, dangerColors, font, spacing } from "../../theme";
 import { ScreenBackground } from "../../components/ScreenBackground";
 
 const NOTIFICATIONS: { key: NotificationKey; label: string; subtitle: string }[] = [
@@ -18,7 +19,13 @@ const NOTIFICATIONS: { key: NotificationKey; label: string; subtitle: string }[]
 
 export default function SettingsScreen() {
   const router = useRouter();
-  const { notificationPrefs, setNotificationPref, deleteAccount } = useApp();
+  const {
+    notificationPrefs,
+    setNotificationPref,
+    visibilityPrefs,
+    setVisibilityPref,
+    deleteAccount,
+  } = useApp();
 
   const confirmDelete = () =>
     Alert.alert(
@@ -65,6 +72,30 @@ export default function SettingsScreen() {
         </View>
 
         <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Check-in visibility</Text>
+          <Text style={styles.sectionNote}>
+            Choose who's hidden when you check in. People you hide can't see you either.
+          </Text>
+          <ListCard>
+            {VISIBILITY_FILTERS.map((f, i) => (
+              <ListRow
+                key={f.reason}
+                first={i === 0}
+                label={f.label}
+                subtitle={f.subtitle}
+                right={
+                  <Toggle
+                    value={visibilityPrefs[f.reason]}
+                    onValueChange={(on) => setVisibilityPref(f.reason, on)}
+                    accessibilityLabel={`Hide: ${f.label}`}
+                  />
+                }
+              />
+            ))}
+          </ListCard>
+        </View>
+
+        <View style={styles.section}>
           <Text style={styles.sectionTitle}>Account</Text>
           <ListCard>
             <ListRow
@@ -86,4 +117,5 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xxl },
   section: { marginTop: spacing.xl, gap: spacing.md },
   sectionTitle: { fontSize: 16, fontWeight: "700", color: colors.text },
+  sectionNote: { ...font.caption, marginTop: -spacing.sm },
 });
