@@ -139,6 +139,7 @@ function toSpace(p: GooglePlace, origin: Coords): Space {
     tags,
     description: `${ratingLine}${p.formattedAddress ?? ""}`.trim(),
     checkins: pseudoCheckins(p.id),
+    rating: p.rating,
     lat: coords?.latitude,
     lng: coords?.longitude,
   };

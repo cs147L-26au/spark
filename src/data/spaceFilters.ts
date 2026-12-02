@@ -8,21 +8,19 @@ import type { Space } from "./spaces";
 
 export type Energy = "relaxed" | "balanced" | "energetic";
 export type Setting = "indoors" | "outdoors";
-export type ReviewBucket = "few" | "some" | "many";
-export type RatingBucket = "top" | "good" | "fair";
+/** Minimum star rating. Picking several keeps the lowest. */
+export type RatingMin = "4.5" | "4.0" | "3.5";
 export type TimeWindow = "morning" | "afternoon" | "evening" | "late";
-export type AccessFeature = "wheelchair" | "restroom" | "asl" | "hearingLoop" | "captions" | "sensory";
+export type AccessFeature = "wifi" | "wheelchair" | "restroom" | "asl" | "hearingLoop" | "captions" | "sensory";
 
 export type SpaceAttributes = {
   miles: number;
   energy: Energy;
   setting: Setting;
-  reviews: number;
   rating: number;
   /** Minutes after midnight. */
   opens: number;
   closes: number;
-  wifi: boolean;
   access: AccessFeature[];
 };
 
@@ -32,11 +30,9 @@ export type SpaceFilters = {
   types: string[];
   energy: Energy[];
   setting: Setting[];
-  reviews: ReviewBucket[];
-  ratings: RatingBucket[];
+  ratings: RatingMin[];
   hours: "any" | "open" | "custom";
   windows: TimeWindow[];
-  wifi: boolean;
   access: AccessFeature[];
 };
 
@@ -48,11 +44,9 @@ export const DEFAULT_FILTERS: SpaceFilters = {
   types: [],
   energy: [],
   setting: [],
-  reviews: [],
   ratings: [],
   hours: "any",
   windows: [],
-  wifi: false,
   access: [],
 };
 
@@ -62,11 +56,8 @@ export const ENERGY_OPTIONS: ReadonlyArray<readonly [Energy, string]> = [
 export const SETTING_OPTIONS: ReadonlyArray<readonly [Setting, string]> = [
   ["indoors", "Indoors"], ["outdoors", "Outdoors"],
 ];
-export const REVIEW_OPTIONS: ReadonlyArray<readonly [ReviewBucket, string]> = [
-  ["many", "50+ reviews"], ["some", "10 to 49 reviews"], ["few", "Under 10 reviews"],
-];
-export const RATING_OPTIONS: ReadonlyArray<readonly [RatingBucket, string]> = [
-  ["top", "4.5 stars and up"], ["good", "4 to 4.4 stars"], ["fair", "Under 4 stars"],
+export const RATING_OPTIONS: ReadonlyArray<readonly [RatingMin, string]> = [
+  ["4.5", "4.5+"], ["4.0", "4.0+"], ["3.5", "3.5+"],
 ];
 export const HOURS_OPTIONS: ReadonlyArray<readonly [SpaceFilters["hours"], string]> = [
   ["any", "Any"], ["open", "Open now"], ["custom", "Custom"],
@@ -78,6 +69,7 @@ export const WINDOW_OPTIONS: ReadonlyArray<readonly [TimeWindow, string, number,
   ["late", "Late night", 21 * 60, 24 * 60],
 ];
 export const ACCESS_OPTIONS: ReadonlyArray<readonly [AccessFeature, string]> = [
+  ["wifi", "Free wifi"],
   ["wheelchair", "Wheelchair accessible"],
   ["restroom", "Accessible restroom"],
   ["asl", "ASL-friendly staff"],
@@ -86,7 +78,7 @@ export const ACCESS_OPTIONS: ReadonlyArray<readonly [AccessFeature, string]> = [
   ["sensory", "Sensory-friendly hours"],
 ];
 
-const ACCESS_LIKELIHOOD: Record<AccessFeature, number> = {
+const ACCESS_LIKELIHOOD: Record<Exclude<AccessFeature, "wifi">, number> = {
   wheelchair: 80, restroom: 60, asl: 25, hearingLoop: 20, captions: 30, sensory: 35,
 };
 
@@ -113,28 +105,29 @@ export function getSpaceAttributes(space: Space): SpaceAttributes {
   const miles = parsed ? Number(parsed[1]) : 0.2 + (h % 48) / 10;
   const [openHour, closeHour] = HOURS_BY_TYPE[type] ?? [8 + (h % 4), 18 + ((h >>> 4) % 5)];
   // Common features are likelier (most spaces are step-free; few have hearing loops).
-  const access = ACCESS_OPTIONS.map(([id]) => id)
-    .filter((id) => hash(`${space.id}:${id}`) % 100 < ACCESS_LIKELIHOOD[id]);
+  const wifi = !type.includes("park") && (h >>> 16) % 4 !== 0;
+  const access: AccessFeature[] = [
+    ...(wifi ? (["wifi"] as const) : []),
+    ...(Object.keys(ACCESS_LIKELIHOOD) as Exclude<AccessFeature, "wifi">[])
+      .filter((id) => hash(`${space.id}:${id}`) % 100 < ACCESS_LIKELIHOOD[id]),
+  ];
   return {
     miles,
     energy: (["relaxed", "balanced", "energetic"] as const)[(h >>> 2) % 3],
     setting: OUTDOOR_TYPES.some((t) => type.includes(t)) ? "outdoors" : "indoors",
-    reviews: (h >>> 8) % 130,
-    rating: Math.round((3.2 + ((h >>> 12) % 19) / 10) * 10) / 10,
+    // Real (Places) spaces keep their real rating.
+    rating: space.rating ?? Math.round((3.2 + ((h >>> 12) % 19) / 10) * 10) / 10,
     opens: openHour * 60,
     closes: closeHour * 60,
-    wifi: !type.includes("park") && (h >>> 16) % 4 !== 0,
     access,
   };
 }
 
-const reviewBucket = (n: number): ReviewBucket => (n >= 50 ? "many" : n >= 10 ? "some" : "few");
-const ratingBucket = (r: number): RatingBucket => (r >= 4.5 ? "top" : r >= 4 ? "good" : "fair");
 const openDuring = (a: SpaceAttributes, from: number, to: number) => a.opens < to && a.closes > from;
 
 /**
  * Within a group, choices are OR'd ("Cafe or Park"). Groups are AND'd together.
- * Accessibility features are AND'd: a space must have every one picked.
+ * Accessibility features (including free wifi) are AND'd: a space must have every one picked.
  */
 export function matchesFilters(space: Space, f: SpaceFilters, now: Date = new Date()): boolean {
   const a = getSpaceAttributes(space);
@@ -143,12 +136,10 @@ export function matchesFilters(space: Space, f: SpaceFilters, now: Date = new Da
   if (f.types.length && !f.types.includes(space.type)) return false;
   if (f.energy.length && !f.energy.includes(a.energy)) return false;
   if (f.setting.length && !f.setting.includes(a.setting)) return false;
-  if (f.reviews.length && !f.reviews.includes(reviewBucket(a.reviews))) return false;
-  if (f.ratings.length && !f.ratings.includes(ratingBucket(a.rating))) return false;
+  if (f.ratings.length && !f.ratings.some((min) => a.rating >= Number(min))) return false;
   if (f.hours === "open" && !(a.opens <= nowMinutes && nowMinutes < a.closes)) return false;
   if (f.hours === "custom" && f.windows.length &&
     !WINDOW_OPTIONS.some(([id, , from, to]) => f.windows.includes(id) && openDuring(a, from, to))) return false;
-  if (f.wifi && !a.wifi) return false;
   if (f.access.some((feature) => !a.access.includes(feature))) return false;
   return true;
 }
@@ -156,7 +147,7 @@ export function matchesFilters(space: Space, f: SpaceFilters, now: Date = new Da
 /** How many filter groups are on (for the filter button's label). */
 export function activeFilterCount(f: SpaceFilters): number {
   return [
-    f.maxMiles < MAX_MILES, f.types.length, f.energy.length, f.setting.length, f.reviews.length,
-    f.ratings.length, f.hours !== "any", f.wifi, f.access.length,
+    f.maxMiles < MAX_MILES, f.types.length, f.energy.length, f.setting.length,
+    f.ratings.length, f.hours !== "any", f.access.length,
   ].filter(Boolean).length;
 }

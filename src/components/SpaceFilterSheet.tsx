@@ -3,14 +3,14 @@ import { StyleSheet, Text, View } from "react-native";
 import Slider from "@react-native-community/slider";
 import {
   ACCESS_OPTIONS, DEFAULT_FILTERS, ENERGY_OPTIONS, HOURS_OPTIONS, MAX_MILES, MILES_STEP, RATING_OPTIONS,
-  REVIEW_OPTIONS, SETTING_OPTIONS, WINDOW_OPTIONS, type SpaceFilters,
+  SETTING_OPTIONS, WINDOW_OPTIONS, type SpaceFilters,
 } from "../data/spaceFilters";
 import { colors, font, spacing } from "../theme";
 import { BottomSheet } from "./BottomSheet";
 import { Button } from "./Button";
 import { Chip } from "./Chip";
 
-type ListKey = "types" | "energy" | "setting" | "reviews" | "ratings" | "windows" | "access";
+type ListKey = "types" | "energy" | "setting" | "ratings" | "windows" | "access";
 
 /**
  * Filters for a list of spaces, in a slide-up sheet. Distance is a slider and
@@ -84,28 +84,18 @@ export function SpaceFilterSheet({
         </Chips>
       </Group>
 
-      <Group title="Reviews from Spark users">
-        <Chips>{REVIEW_OPTIONS.map(([id, label]) => <Chip key={id} label={label} selected={filters.reviews.includes(id)} onPress={() => toggle("reviews", id)} />)}</Chips>
-      </Group>
-
       <Group title="Rating">
         <Chips>{RATING_OPTIONS.map(([id, label]) => <Chip key={id} label={label} selected={filters.ratings.includes(id)} onPress={() => toggle("ratings", id)} />)}</Chips>
       </Group>
 
-      <Group title="Hours" note="Pick one">
+      <Group title="Hours">
         <Chips>{HOURS_OPTIONS.map(([id, label]) => <Chip key={id} label={label} selected={filters.hours === id}
           onPress={() => onChange({ ...filters, hours: id, windows: id === "custom" ? filters.windows : [] })} />)}</Chips>
-        {filters.hours === "custom" && <>
-          <Text style={font.caption}>Open during any of these:</Text>
-          <Chips>{WINDOW_OPTIONS.map(([id, label]) => <Chip key={id} label={label} selected={filters.windows.includes(id)} onPress={() => toggle("windows", id)} />)}</Chips>
-        </>}
+        {filters.hours === "custom" &&
+          <Chips>{WINDOW_OPTIONS.map(([id, label]) => <Chip key={id} label={label} selected={filters.windows.includes(id)} onPress={() => toggle("windows", id)} />)}</Chips>}
       </Group>
 
-      <Group title="Wifi">
-        <Chips><Chip label="Free wifi" selected={filters.wifi} onPress={() => onChange({ ...filters, wifi: !filters.wifi })} /></Chips>
-      </Group>
-
-      <Group title="Accessibility" note="Shows spaces with every feature you pick">
+      <Group title="Accessibility">
         <Chips>{ACCESS_OPTIONS.map(([id, label]) => <Chip key={id} label={label} selected={filters.access.includes(id)} onPress={() => toggle("access", id)} />)}</Chips>
       </Group>
     </BottomSheet>

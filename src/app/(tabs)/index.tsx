@@ -11,6 +11,7 @@ import {
   View,
   Text,
   FlatList,
+  ScrollView,
   Pressable,
   StyleSheet,
   RefreshControl,
@@ -19,7 +20,6 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { Logo, SparkMark } from "../../components/Logo";
 import { SparkHero } from "../../components/checkin/SparkHero";
-import { AnimatedIn } from "../../components/AnimatedIn";
 import { SpaceCard } from "../../components/SpaceCard";
 import { Toast } from "../../components/Toast";
 import { tapLight } from "../../components/haptics";
@@ -74,6 +74,7 @@ function SectionRow({
       <Button
         label={`See more ${section.title.toLowerCase()}`}
         variant="secondary"
+        size="compact"
         onPress={onSeeMore}
       />
     </View>
@@ -141,9 +142,7 @@ export default function HomeScreen() {
         bottomOffset={tabBarSpace}
       />
 
-      <FlatList
-        data={shown}
-        keyExtractor={(s) => s.id}
+      <ScrollView
         contentContainerStyle={[styles.listContent, { paddingBottom: tabBarSpace }]}
         onScroll={onTabScroll}
         scrollEventThrottle={16}
@@ -155,81 +154,84 @@ export default function HomeScreen() {
             tintColor={colors.primary}
           />
         }
-        ListHeaderComponent={
-          <View>
-            <View style={styles.topBar}>
-              <Logo width={96} />
-            </View>
+      >
+        <View style={styles.topBar}>
+          <Logo width={96} />
+        </View>
 
-            <Text style={styles.h1}>
-              Hi there, {onboarding.name.trim() || "Jane"}
-            </Text>
-            <Text style={styles.sub}>Where would you like to explore today?</Text>
+        <Text style={styles.h1}>
+          Hi there, {onboarding.name.trim() || "Jane"}
+        </Text>
+        <Text style={styles.sub}>Where would you like to explore today?</Text>
 
-            {spacesError ? (
-              <Text style={styles.notice}>
-                Couldn't reach Google right now — showing sample spaces.
-              </Text>
-            ) : null}
+        {spacesError ? (
+          <Text style={styles.notice}>
+            Couldn't reach Google right now — showing sample spaces.
+          </Text>
+        ) : null}
 
-            {sections.map(({ section, items }) => (
-              <SectionRow
-                key={section.id}
-                section={section}
-                items={items}
-                isFavorite={isFavorite}
-                onFavorite={onFavorite}
-                onOpen={(id) => router.push(`/space/${id}`)}
-                onSeeMore={() => router.push({ pathname: "/explore/[section]", params: { section: section.id } })}
+        {sections.map(({ section, items }) => (
+          <SectionRow
+            key={section.id}
+            section={section}
+            items={items}
+            isFavorite={isFavorite}
+            onFavorite={onFavorite}
+            onOpen={(id) => router.push(`/space/${id}`)}
+            onSeeMore={() => router.push({ pathname: "/explore/[section]", params: { section: section.id } })}
+          />
+        ))}
+
+        <Text style={[styles.sectionTitle, styles.allTitle]} accessibilityRole="header">
+          All nearby spaces
+        </Text>
+        <View style={styles.filterRow}>
+          {filters.map((f) => {
+            const active = filter === f.type;
+            return (
+              <Pressable
+                key={f.label}
+                onPress={() => setFilter(f.type)}
+                style={[styles.chip, active && styles.chipActive]}
+              >
+                <Text style={[styles.chipText, active && styles.chipTextActive]}>
+                  {f.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        {shown.length > 0 ? (
+          <FlatList
+            horizontal
+            data={shown}
+            keyExtractor={(sp) => sp.id}
+            showsHorizontalScrollIndicator={false}
+            style={styles.carousel}
+            contentContainerStyle={styles.carouselContent}
+            ItemSeparatorComponent={() => <View style={{ width: spacing.md }} />}
+            renderItem={({ item }) => (
+              <SpaceCard
+                space={item}
+                width={CAROUSEL_CARD}
+                isFavorite={isFavorite(item.id)}
+                onPress={() => router.push(`/space/${item.id}`)}
+                onToggleFavorite={() => onFavorite(item.id)}
               />
-            ))}
-
-            <Text style={[styles.sectionTitle, styles.allTitle]} accessibilityRole="header">
-              All nearby spaces
-            </Text>
-            <View style={styles.filterRow}>
-              {filters.map((f) => {
-                const active = filter === f.type;
-                return (
-                  <Pressable
-                    key={f.label}
-                    onPress={() => setFilter(f.type)}
-                    style={[styles.chip, active && styles.chipActive]}
-                  >
-                    <Text style={[styles.chipText, active && styles.chipTextActive]}>
-                      {f.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+            )}
+          />
+        ) : spacesLoading ? (
+          <View style={styles.loadingBox}>
+            <SparkHero decoration="notes" size={72} bounce />
+            <Text style={styles.loadingText}>Finding spaces nearby…</Text>
           </View>
-        }
-        renderItem={({ item, index }) => (
-          <AnimatedIn index={index}>
-            <SpaceCard
-              space={item}
-              isFavorite={isFavorite(item.id)}
-              onPress={() => router.push(`/space/${item.id}`)}
-              onToggleFavorite={() => onFavorite(item.id)}
-            />
-          </AnimatedIn>
+        ) : (
+          <View style={styles.loadingBox}>
+            <SparkMark size={84} variant="confused" />
+            <Text style={styles.loadingText}>No spaces found in this area.</Text>
+          </View>
         )}
-        ItemSeparatorComponent={() => <View style={{ height: spacing.lg }} />}
-        ListEmptyComponent={
-          spacesLoading ? (
-            <View style={styles.loadingBox}>
-              <SparkHero decoration="notes" size={72} bounce />
-              <Text style={styles.loadingText}>Finding spaces nearby…</Text>
-            </View>
-          ) : (
-            <View style={styles.loadingBox}>
-              <SparkMark size={84} variant="confused" />
-              <Text style={styles.loadingText}>No spaces found in this area.</Text>
-            </View>
-          )
-        }
-      />
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -257,14 +259,14 @@ const styles = StyleSheet.create({
   allTitle: { marginTop: spacing.xxl },
   // Bleed the carousel to the screen edges; pad its content back in.
   // Vertical padding keeps the cards' drop shadow from being clipped.
-  carousel: { marginHorizontal: -spacing.xl, marginTop: -shadowSpace.top, marginBottom: -spacing.sm },
+  carousel: { marginHorizontal: -spacing.xl, marginTop: -shadowSpace.top, marginBottom: -(shadowSpace.bottom - spacing.xs) },
   carouselContent: { paddingHorizontal: spacing.xl, paddingTop: shadowSpace.top, paddingBottom: shadowSpace.bottom },
   filterRow: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 8,
     marginTop: spacing.md,
-    marginBottom: spacing.lg,
+    marginBottom: spacing.md,
   },
   chip: {
     paddingHorizontal: 16,
