@@ -94,6 +94,9 @@ Reuse these. Don't rebuild them in a screen.
 | `TextField` | Labeled input. Gray question placeholder. |
 | `EditableTitle` | Header or name that is renamed **in place**. Shows 2 lines + "..."; tap it or its pencil to type. Blocks empty saves with `FieldError`. |
 | `FieldError` | Red-tinted inline error under a field. Stays until fixed. |
+| `BottomSheet` | Slide-up sheet: the backdrop fades in place and the sheet slides up. It has a handle, a title + X row, a scrolling body, and a pinned `footer` for actions with confirm on the right. Same look as space detail's "Who's here". |
+| `Chip` | Selectable secondary pill, the Home filter chip style. Outline when off, filled primary when on. Use it for multi-select options. |
+| `SpaceFilterSheet` | Filters for space lists, built on `BottomSheet` + `Chip`. The logic lives in `data/spaceFilters.ts`. |
 | `PopupActions` | Bottom button row of every popup. Right-aligned. |
 | `PlaceSearchField` | **The** location input. A plan-name-style field with the onboarding dropdown under it: matching places (name + type · distance), divider lines, `radius.md`. Use it everywhere a location is set or edited. |
 | `ClockTimePicker` | Time picker. Type the hour and minutes in boxes, or tap a circular clock face (hours, then minutes in 5s), with an AM/PM switch. No helper text. Never a vertical scroll wheel. |
@@ -105,7 +108,7 @@ Reuse these. Don't rebuild them in a screen.
 | `Tag` | Colored tag chip (blue/yellow/green). |
 | `InterestCard` | Onboarding interest tile. |
 | `ListRow` / `ListCard` | Settings-style rows inside a card (profile, settings, plan builder). Pass `style` to `ListCard` for a white card on the gradient. Pass `chevron={false}` to hide the right caret on a tappable row. |
-| `ScreenHeader` | Back chevron + title for pushed screens. |
+| `ScreenHeader` | Back chevron + title for pushed screens. An optional `right` action, e.g. the filter button. |
 | `ScreenBackground` | The radial gradient background. |
 | `OnboardingScaffold` | Back + progress + title + footer button. Use for any stepped flow. |
 | `ProgressBar` | Step progress. |
@@ -269,6 +272,31 @@ Every pending invite card, for a group or a plan, ends with `InviteActions`:
   plans and no Add friends button.
 - Its seed plans are solo only. Plans with friends live on group calendars.
 
+### Filters (space lists)
+- Every Home "See more" page (`explore/[section]`) has a filter button in the top
+  right of the header. It uses the `menu` icon and turns blue with a dot when any
+  filter is on.
+- It opens `SpaceFilterSheet`, a `BottomSheet` titled "Filters". The groups are:
+  - **Distance:** a slider from 0.5 to 10 miles. 10 means "Any distance".
+  - **Type of space:** the types in the list, like Cafe, Park, or Museum.
+  - **Atmosphere:** Relaxed, Balanced, Energetic, Indoors, Outdoors.
+  - **Reviews from Spark users:** 50+, 10 to 49, Under 10.
+  - **Rating:** 4.5 stars and up, 4 to 4.4, Under 4.
+  - **Hours** (pick one): Any, Open now, Custom. Custom adds Morning, Afternoon,
+    Evening, and Late night chips.
+  - **Wifi:** Free wifi.
+  - **Accessibility:** wheelchair accessible, accessible restroom, ASL-friendly staff,
+    hearing loop, captions on screens, sensory-friendly hours.
+- Everything except distance and hours is a multi-select `Chip`.
+- **Logic:** choices are OR'd within a group and AND'd across groups. Accessibility is
+  AND'd, so a space must have every feature picked.
+- **Footer:** `Clear` (secondary, left) and `Show {n} results` (primary, right). The
+  count updates live.
+- If nothing matches, the list says "No spaces match your filters. Try turning a few
+  off." with a Clear filters button.
+- Filter attributes come from a stable hash of each space's id (`getSpaceAttributes`),
+  so real and placeholder spaces both filter consistently.
+
 ### Lists
 - Long lists scroll. Don't paginate them. My Groups is an example.
 - Horizontal card rows pad by `shadowSpace`.
@@ -324,7 +352,7 @@ Every pending invite card, for a group or a plan, ends with `InviteActions`:
   - "On the rise"
 - Each section shows a horizontal row of 6 `SpaceCard`s, padded by `shadowSpace`.
 - A secondary `Button` sits under each row: "See more {section}". It opens
-  `explore/[section]`, a scrolling list of all 20 cards.
+  `explore/[section]`, a scrolling list of all 30 cards, with filters.
 - Below the sections: "All nearby spaces" with filter chips.
 
 ### Brand graphics
@@ -361,6 +389,9 @@ Every pending invite card, for a group or a plan, ends with `InviteActions`:
 ## Changelog
 Add a line when you change the system: date, who, and what.
 
+- 2026-12-01: Added filters to the Home "See more" pages (`SpaceFilterSheet`,
+  `BottomSheet`, `Chip`, and `data/spaceFilters.ts`). Sections now have 30 placeholder
+  spaces, including museums. Added a `right` prop to `ScreenHeader`.
 - 2026-12-01: Added pastel red and orange event colors, for a 6-hue rainbow. A popup's
   close X now shares the header row (`Panel title`). Removed the time-popup helper text,
   the builder's Who's joining (the whole group joins), the When row carets, and the

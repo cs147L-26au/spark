@@ -2,7 +2,7 @@ import { INTERESTS } from "./interests";
 import type { Space } from "./spaces";
 
 /**
- * Home "explore" sections. Each section lists 20 cards: real spaces where they
+ * Home "explore" sections. Each section lists 30 cards: real spaces where they
  * fit, then deterministic placeholder spaces (stable ids, so the demo repeats
  * and the space detail page can still open them via getPlaceholderSpace).
  */
@@ -16,7 +16,7 @@ export const HOME_SECTIONS: HomeSection[] = [
   { id: "rising", title: "On the rise" },
 ];
 
-export const SECTION_SIZE = 20;
+export const SECTION_SIZE = 30;
 export const SECTION_PREVIEW = 6;
 
 export type SectionItem = {
@@ -61,6 +61,16 @@ const PLACE_POOL: { name: string; type: string }[] = [
   { name: "Paper Crane Books", type: "Bookstore" },
   { name: "Bloom Community Garden", type: "Park" },
   { name: "Second Story Cafe", type: "Cafe" },
+  { name: "Mosaic Art Museum", type: "Museum" },
+  { name: "Juniper Reading Room", type: "Library" },
+  { name: "Golden Hour Gardens", type: "Park" },
+  { name: "Night Owl Coffee", type: "Cafe" },
+  { name: "Tidewater Science Museum", type: "Museum" },
+  { name: "Ink & Ember Studio", type: "Studio" },
+  { name: "Lakeside Commons", type: "Community" },
+  { name: "Firefly Gallery", type: "Gallery" },
+  { name: "Old Mill Bookshop", type: "Bookstore" },
+  { name: "Meadowbrook Park", type: "Park" },
 ];
 
 const EVENT_POOL: { name: string; type: string; venue: string }[] = [
@@ -84,6 +94,16 @@ const EVENT_POOL: { name: string; type: string; venue: string }[] = [
   { name: "Sketch Club", type: "Art", venue: "Lantern Tea House" },
   { name: "Acoustic Sunset Set", type: "Concert", venue: "Hillside Gardens" },
   { name: "Baking Swap", type: "Food", venue: "Sunny Side Bakery" },
+  { name: "Museum After Hours", type: "Art", venue: "Mosaic Art Museum" },
+  { name: "Star Gazing Night", type: "Science", venue: "Tidewater Science Museum" },
+  { name: "Knitting Circle", type: "Crafts", venue: "Juniper Reading Room" },
+  { name: "Frisbee Meetup", type: "Fitness", venue: "Meadowbrook Park" },
+  { name: "Latte Art Class", type: "Food", venue: "Night Owl Coffee" },
+  { name: "Printmaking Night", type: "Crafts", venue: "Ink & Ember Studio" },
+  { name: "Language Exchange", type: "Social", venue: "Lakeside Commons" },
+  { name: "Gallery Opening", type: "Art", venue: "Firefly Gallery" },
+  { name: "Author Talk", type: "Reading", venue: "Old Mill Bookshop" },
+  { name: "Golden Hour Picnic", type: "Social", venue: "Golden Hour Gardens" },
 ];
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
