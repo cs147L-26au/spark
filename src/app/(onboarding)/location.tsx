@@ -1,11 +1,11 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { View, Text, Pressable, Modal, StyleSheet } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { OnboardingScaffold } from "../../components/OnboardingScaffold";
-import { TextField } from "../../components/TextField";
+import { CitySearchField } from "../../components/CitySearchField";
 import { Button } from "../../components/Button";
 import { useApp } from "../../state/AppStore";
-import { searchCities, type CitySuggestion } from "../../services/citySearch";
+import type { CitySuggestion } from "../../services/citySearch";
 import { colors, radius, spacing } from "../../theme";
 import { PopupActions } from "../../components/PopupActions";
 
@@ -19,7 +19,7 @@ export default function LocationScreen() {
   const router = useRouter();
   const { edit } = useLocalSearchParams<{ edit?: string }>();
   const isEdit = edit === "1";
-  const { onboarding, setCity, requestLocation, resolveCity, refreshSpaces } = useApp();
+  const { onboarding, coords, setCity, requestLocation, resolveCity, refreshSpaces } = useApp();
   const [showInfo, setShowInfo] = useState(false);
   const [requesting, setRequesting] = useState(false);
   const [locatingCity, setLocatingCity] = useState(false);
@@ -29,43 +29,13 @@ export default function LocationScreen() {
   const city = onboarding.city;
   const hasCity = city.trim().length > 0;
 
-  // City autocomplete: the suggestion the user picked (if any) and live results.
+  // The suggestion the user picked (if any), so Continue can skip geocoding.
   const [picked, setPicked] = useState<CitySuggestion | null>(null);
-  const [suggestions, setSuggestions] = useState<CitySuggestion[]>([]);
-  const [searching, setSearching] = useState(false);
-
-  // Debounced search as the user types; skip once a suggestion is picked.
-  useEffect(() => {
-    if (picked && picked.label === city) {
-      setSuggestions([]);
-      return;
-    }
-    const controller = new AbortController();
-    const timer = setTimeout(async () => {
-      setSearching(true);
-      const results = await searchCities(city, controller.signal);
-      if (!controller.signal.aborted) {
-        setSuggestions(results);
-        setSearching(false);
-      }
-    }, 250);
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-      setSearching(false);
-    };
-  }, [city, picked]);
 
   const onChangeCity = (text: string) => {
     setPicked(null);
     setStatusMsg(null);
     setCity(text);
-  };
-
-  const onPickSuggestion = (s: CitySuggestion) => {
-    setPicked(s);
-    setSuggestions([]);
-    setCity(s.label);
   };
 
   // Editing (from profile/confirm): reload nearby spaces for the new location
@@ -154,38 +124,12 @@ export default function LocationScreen() {
           <View style={styles.line} />
         </View>
 
-        <TextField
-          label="City"
+        <CitySearchField
           value={city}
           onChangeText={onChangeCity}
-          placeholder="Which city are you in?"
-          autoCapitalize="words"
-          autoCorrect={false}
+          onPick={setPicked}
+          near={coords}
         />
-
-        {suggestions.length > 0 ? (
-          <View style={styles.dropdown} accessibilityRole="menu">
-            {suggestions.map((s, i) => (
-              <Pressable
-                key={s.id}
-                onPress={() => onPickSuggestion(s)}
-                accessibilityRole="menuitem"
-                accessibilityLabel={s.label}
-                style={({ pressed }) => [
-                  styles.option,
-                  i > 0 && styles.optionDivider,
-                  pressed && styles.optionPressed,
-                ]}
-              >
-                <Text style={styles.optionText} numberOfLines={1}>
-                  {s.label}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-        ) : searching ? (
-          <Text style={styles.searchingText}>Searching…</Text>
-        ) : null}
 
         {hasCity ? (
           <Pressable hitSlop={8} onPress={onShareLocation} style={styles.cityContinue}>
@@ -235,25 +179,6 @@ const styles = StyleSheet.create({
   statusText: { fontSize: 13, color: colors.primaryDark, lineHeight: 19 },
   cityContinue: { alignSelf: "flex-start", paddingVertical: 4 },
   cityContinueText: { fontSize: 15, fontWeight: "700", color: colors.primary },
-  dropdown: {
-    marginTop: -spacing.sm,
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    overflow: "hidden",
-  },
-  option: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-  },
-  optionDivider: { borderTopWidth: 1, borderTopColor: colors.border },
-  optionPressed: { backgroundColor: colors.surface },
-  optionText: { flex: 1, fontSize: 15, color: colors.text },
-  searchingText: { marginTop: -spacing.sm, fontSize: 13, color: colors.textMuted },
   divider: { flexDirection: "row", alignItems: "center", gap: 12 },
   line: { flex: 1, height: 1, backgroundColor: colors.border },
   orText: { fontSize: 13, color: colors.textMuted },

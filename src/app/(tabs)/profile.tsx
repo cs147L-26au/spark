@@ -13,7 +13,6 @@ import { useTabBarScroll } from "../../components/TabBarVisibility";
 const PLACEHOLDER_NAME = "Jane Stanford";
 
 const MORE: { icon: IconName; label: string; href: Href }[] = [
-  { icon: "calendar", label: "My Groups", href: "/groups" },
   { icon: "friends", label: "My Friends", href: "/profile/friends" },
   { icon: "settings", label: "Settings", href: "/profile/settings" },
   { icon: "help", label: "Help & Feedback", href: "/profile/help" },

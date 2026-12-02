@@ -86,6 +86,8 @@ type AppContextValue = {
   addMeetup: (record: Omit<MeetupRecord, "id" | "endedAt">) => MeetupRecord;
   groups: Group[];
   friends: Friend[];
+  /** Adds friends (e.g. from the phone's contacts). Skips ids already added. */
+  addFriends: (people: Friend[]) => void;
   plans: Plan[];
   /** Adds a group. Details are optional so a bare call still makes "New Group". */
   createGroup: (details?: { name?: string; memberIds?: string[]; description?: string }) => string;
@@ -143,6 +145,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [meetups, setMeetups] = useState<MeetupRecord[]>([]);
   const [groups, setGroups] = useState(GROUPS);
   const [plans, setPlans] = useState(SEED_PLANS);
+  const [friends, setFriends] = useState<Friend[]>(FRIENDS);
   const [notificationPrefs, setNotificationPrefs] =
     useState<NotificationPrefs>(defaultNotificationPrefs);
   const [visibilityPrefs, setVisibilityPrefs] =
@@ -282,7 +285,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       meetups,
       addMeetup,
       groups,
-      friends: FRIENDS,
+      friends,
+      addFriends: (people) => setFriends((cur) => [...cur, ...people.filter((p) => !cur.some((f) => f.id === p.id))]),
       plans,
       createGroup: (details) => {
         const id = `group-${++nextGroup.current}`;
@@ -333,6 +337,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setMeetups([]);
         setGroups(GROUPS);
         setPlans(SEED_PLANS);
+        setFriends(FRIENDS);
         setNotificationPrefs(defaultNotificationPrefs);
         setVisibilityPrefs(DEFAULT_VISIBILITY_PREFS);
       },
@@ -361,6 +366,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       plans,
       notificationPrefs,
       visibilityPrefs,
+      friends,
     ]
   );
 

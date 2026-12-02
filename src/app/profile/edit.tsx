@@ -13,6 +13,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { TextField } from "../../components/TextField";
+import { CitySearchField } from "../../components/CitySearchField";
+import type { CitySuggestion } from "../../services/citySearch";
 import { InterestCard } from "../../components/InterestCard";
 import { PreferenceSlider } from "../../components/PreferenceSlider";
 import { Button } from "../../components/Button";
@@ -32,13 +34,15 @@ const PREFS = [
 
 export default function EditProfileScreen() {
   const router = useRouter();
-  const { onboarding, setName, setUsername, setCity, setInterests, setPhoto, setPreference } =
-    useApp();
+  const { onboarding, coords, setName, setUsername, setCity, setInterests, setPhoto, setPreference,
+    resolveCity, refreshSpaces } = useApp();
 
   // Local draft so changes only commit on Save (Cancel discards them).
   const [name, setNameDraft] = useState(onboarding.name);
   const [username, setUsernameDraft] = useState(onboarding.username);
   const [city, setCityDraft] = useState(onboarding.city);
+  // A picked dropdown suggestion carries real coordinates for the new city.
+  const [pickedCity, setPickedCity] = useState<CitySuggestion | null>(null);
   const [interests, setInterestsDraft] = useState<string[]>(onboarding.interests);
   const [photoUri, setPhotoDraft] = useState<string | null>(onboarding.photoUri);
   const [preferences, setPreferencesDraft] = useState(onboarding.preferences);
@@ -78,6 +82,11 @@ export default function EditProfileScreen() {
     setName(name.trim());
     setUsername(username);
     setCity(city.trim());
+    // New city: move the user's location there so nearby spaces follow it.
+    if (city.trim() && city.trim() !== onboarding.city) {
+      resolveCity(city, pickedCity?.label === city ? pickedCity.coords : undefined)
+        .then((ok) => { if (ok) refreshSpaces(); });
+    }
     setInterests(interests);
     setPhoto(photoUri);
     setPreference("environment", preferences.environment);
@@ -158,13 +167,15 @@ export default function EditProfileScreen() {
               autoCorrect={false}
               maxLength={20}
             />
-            <TextField
+            <CitySearchField
               label="Location"
               value={city}
-              onChangeText={setCityDraft}
-              placeholder="Which city are you in?"
-              autoCapitalize="words"
-              autoCorrect={false}
+              onChangeText={(text) => {
+                setPickedCity(null);
+                setCityDraft(text);
+              }}
+              onPick={setPickedCity}
+              near={coords}
             />
           </View>
 

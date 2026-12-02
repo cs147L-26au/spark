@@ -107,7 +107,8 @@ Reuse these. Don't rebuild them in a screen.
 | `SpaceCard` | Place/event card. A 168 px photo with a rating pill, then name + heart, meta line, and optional blue highlight. Text wraps. |
 | `Tag` | Colored tag chip (blue/yellow/green). |
 | `InterestCard` | Onboarding interest tile. |
-| `ListRow` / `ListCard` | Settings-style rows inside a card (profile, settings, plan builder). Pass `style` to `ListCard` for a white card on the gradient. Pass `chevron={false}` to hide the right caret on a tappable row. |
+| `ListRow` / `ListCard` | Settings-style rows inside a card (profile, settings, plan builder). Pass `style` to `ListCard` for a white card on the gradient. Pass `chevron={false}` to hide the right caret on a tappable row. Pass `leading` for a custom left element, like a friend's photo. |
+| `CitySearchField` | **The** city/location text input, with the onboarding dropdown (nearest first). |
 | `ScreenHeader` | Back chevron + title for pushed screens. An optional `right` action, e.g. the filter button. |
 | `ScreenBackground` | The radial gradient background. |
 | `OnboardingScaffold` | Back + progress + title + footer button. Use for any stepped flow. |
@@ -277,7 +278,10 @@ Every pending invite card, for a group or a plan, ends with `InviteActions`:
 - Every place a user sets or edits a location uses `PlaceSearchField`, the same
   dropdown search as onboarding's city field. That includes the plan builder and the
   location picker when editing an existing plan.
-- City entry in onboarding and profile uses the onboarding dropdown with city results.
+- **Every location (city) text input uses `CitySearchField`**: a `TextField` with the
+  onboarding dropdown of matching places, nearest to the user first (pass `near={coords}`).
+  Never use a plain `TextField` for a location. Onboarding and Edit profile both use it.
+  Picking a suggestion keeps its coordinates, so saving moves nearby spaces there.
 
 ### Create flows (e.g. New group)
 - New group asks for a name and who to invite. Plans and the calendar come
@@ -326,6 +330,18 @@ Every pending invite card, for a group or a plan, ends with `InviteActions`:
   off." with a Clear filters button.
 - Filter attributes come from a stable hash of each space's id (`getSpaceAttributes`),
   so real and placeholder spaces both filter consistently.
+
+### Profile
+- **More** links: My Friends, Settings, Help & Feedback. My Groups is a tab, so it's not
+  listed here.
+- **My Friends:** a search bar sits above the whole list (Discover search style,
+  placeholder "Who are you looking for?"). It matches names and usernames. Under it, a
+  compact secondary "Add from contacts +" button.
+- Each friend row leads with their photo (32 px circle, initial on their color if no
+  photo), then their name, then the chevron.
+- **Add from contacts** opens a `BottomSheet` of the phone's contacts (expo-contacts)
+  with its own search. Tap rows to select them (plus turns to check). The footer is Cancel
+  · "Add {n} friends". Denied or unavailable access shows one plain line of text.
 
 ### Lists
 - Long lists scroll. Don't paginate them. My Groups is an example.
@@ -453,6 +469,9 @@ Every pending invite card, for a group or a plan, ends with `InviteActions`:
 ## Changelog
 Add a line when you change the system: date, who, and what.
 
+- 2026-12-02: Added `CitySearchField` (every location input uses the onboarding dropdown)
+  and `ListRow leading`. Profile More drops My Groups. My Friends gets a search bar,
+  photo-first rows, and Add from contacts.
 - 2026-12-02: Added `ConfirmPanel`, the one delete/decline confirm (matches "Remove this
   plan?"). It replaces the native alerts for declining invites and deleting the account,
   and plan invite declines now confirm too.

@@ -14,6 +14,7 @@ export function ListCard({ children, style }: { children: ReactNode; style?: Sty
  */
 export function ListRow({
   icon,
+  leading,
   label,
   subtitle,
   onPress,
@@ -23,6 +24,8 @@ export function ListRow({
   chevron = true,
 }: {
   icon?: IconName;
+  /** Custom leading element (e.g. an avatar), shown where the icon goes. */
+  leading?: ReactNode;
   label: string;
   subtitle?: string;
   onPress?: () => void;
@@ -36,7 +39,7 @@ export function ListRow({
 }) {
   const content = (
     <>
-      {icon ? <Icon name={icon} size={22} color={color} /> : null}
+      {leading ?? (icon ? <Icon name={icon} size={22} color={color} /> : null)}
       <View style={styles.text}>
         <Text style={[styles.label, color ? { color } : null]}>{label}</Text>
         {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
