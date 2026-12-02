@@ -115,7 +115,7 @@ Reuse these. Don't rebuild them in a screen.
 | `ProgressBar` | Step progress. |
 | `PreferenceSlider` | Continuous preference slider. |
 | `Logo` / `SparkMark` | Wordmark, and mascot stars (`variant`: teal, yellow, purple, sparkles, music, energetic, confused, match). |
-| `PlacesMap` | Leaflet map in a WebView. Blue dot = you, spark pins = places. |
+| `PlacesMap` | Leaflet map in a WebView. Blue dot = you (22 px, gently pulsing), spark pins = places. Optional `people` draws placeholder Spark users as 22 px teal/purple/yellow mascots (`mapSparkImages.ts`, not tappable). |
 | Tab bar (`tabBarLayout.ts`, `TabBarVisibility.tsx`) | Floating bar. Use `useTabBarSpace()` for bottom padding and `useTabBarScroll()` on the main list. |
 
 Groups-only building blocks live in `src/app/(tabs)/groups/_layout.tsx`:
@@ -415,7 +415,18 @@ Every pending invite card, for a group or a plan, ends with `InviteActions`:
 - Below the sections: "All nearby spaces" with filter chips, then a horizontal row of
   `SpaceCard`s like the sections above.
 
+### Discover
+- Title "Discover" with the subtext "See what other Spark users are up to.", then the
+  search bar. The map fills the rest of the page; there's no list of place cards.
+- The map shows 10 placeholder Spark users nearby (`getNearbySparks`), scattered about a
+  kilometer around you by a stable hash. They cycle the spark teal, purple, and yellow
+  mascots, sized to match your blue dot.
+- Your blue location dot gently pulses (scale and halo, 2.4 s loop) to show you're
+  active in that area.
+
 ### My Groups
+- **Order:** groups you create go to the top of Your groups, newest first, then joined
+  invites, then the starting groups.
 - Match Home's centered wordmark, ink page title, and section spacing. Place the
   compact white "New group" button beside the title.
 - **Pending invites** come first, as a horizontal row of 280 px `InviteCard`s padded by
@@ -469,6 +480,8 @@ Every pending invite card, for a group or a plan, ends with `InviteActions`:
 ## Changelog
 Add a line when you change the system: date, who, and what.
 
+- 2026-12-02: Discover is a full-page map with new subtext, 10 placeholder Spark users,
+  and a pulsing location dot. New groups go to the top of Your groups.
 - 2026-12-02: Added `CitySearchField` (every location input uses the onboarding dropdown)
   and `ListRow leading`. Profile More drops My Groups. My Friends gets a search bar,
   photo-first rows, and Add from contacts.

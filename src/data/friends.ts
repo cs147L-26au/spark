@@ -15,7 +15,7 @@ export type Friend = {
 
 const demoProfiles = [
   { name: "Rebecca A.", username: "rebecca_a", preferences: { environment: 0, activity: 1, social: 2 } },
-  { name: "Andrea Y.", username: "andrea_y", preferences: { environment: 2, activity: 2, social: 1 } },
+  { name: "Angela Y.", username: "angela_y", preferences: { environment: 2, activity: 2, social: 1 } },
   { name: "Meredith N.", username: "meredith_n", preferences: { environment: 1, activity: 0, social: 1 } },
 ];
 const palette = [colors.tagBlueBg, colors.primaryTintBorder, colors.sky];

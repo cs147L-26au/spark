@@ -2,6 +2,8 @@ import { useMemo } from "react";
 import { StyleSheet, View, ViewStyle } from "react-native";
 import { WebView } from "react-native-webview";
 import { colors } from "../theme";
+import type { NearbySpark } from "../data/nearbySparks";
+import { MAP_SPARK_IMAGES } from "./mapSparkImages";
 
 export type MapMarker = {
   id: string;
@@ -14,6 +16,8 @@ type Props = {
   center: { lat: number; lng: number };
   markers: MapMarker[];
   onSelect: (id: string) => void;
+  /** Placeholder other users nearby, drawn as small spark mascots. */
+  people?: NearbySpark[];
   style?: ViewStyle;
 };
 
@@ -22,8 +26,8 @@ type Props = {
  * Shows the user's location plus a pin per nearby place; tapping a pin calls
  * onSelect with that place's id.
  */
-export function PlacesMap({ center, markers, onSelect, style }: Props) {
-  const html = useMemo(() => buildHtml(center, markers), [center, markers]);
+export function PlacesMap({ center, markers, onSelect, people = [], style }: Props) {
+  const html = useMemo(() => buildHtml(center, markers, people), [center, markers, people]);
 
   return (
     <View style={[styles.wrap, style]}>
@@ -45,9 +49,13 @@ export function PlacesMap({ center, markers, onSelect, style }: Props) {
 
 function buildHtml(
   center: { lat: number; lng: number },
-  markers: MapMarker[]
+  markers: MapMarker[],
+  people: NearbySpark[]
 ): string {
   const data = JSON.stringify(markers);
+  const peopleData = JSON.stringify(people);
+  // Only send the images actually used.
+  const images = JSON.stringify(people.length ? MAP_SPARK_IMAGES : []);
   const c = JSON.stringify(center);
   return `<!doctype html>
 <html>
@@ -57,12 +65,20 @@ function buildHtml(
 <style>
   html, body, #map { height: 100%; margin: 0; }
   .leaflet-container { background: #e9edf5; font-family: -apple-system, system-ui, sans-serif; }
-  /* The person: a standard blue location dot. */
+  /* The person: a standard blue location dot that gently pulses (you're active here). */
   .me {
-    width: 16px; height: 16px; border-radius: 50%;
+    box-sizing: border-box;
+    width: 22px; height: 22px; border-radius: 50%;
     background: #1a73e8; border: 3px solid #fff;
-    box-shadow: 0 0 0 6px rgba(26,115,232,0.20);
+    box-shadow: 0 0 0 4px rgba(26,115,232,0.22);
+    animation: pulse 2.4s ease-in-out infinite;
   }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); box-shadow: 0 0 0 4px rgba(26,115,232,0.22); }
+    50% { transform: scale(1.12); box-shadow: 0 0 0 10px rgba(26,115,232,0.08); }
+  }
+  /* Another Spark user nearby: a mascot the same size as the blue dot. */
+  .person { width: 22px; height: 22px; display: block; }
   /* A nearby place: the Spark sparkle on a white pin. */
   .spark {
     width: 30px; height: 30px; border-radius: 50%;
@@ -83,6 +99,8 @@ function buildHtml(
 <script>
   var center = ${c};
   var markers = ${data};
+  var people = ${peopleData};
+  var images = ${images};
   function send(id) {
     if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(id);
   }
@@ -90,9 +108,19 @@ function buildHtml(
     .setView([center.lat, center.lng], 14);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
 
-  // The user's own location.
+  // Other Spark users nearby (placeholders). Not tappable.
+  people.forEach(function (p) {
+    L.marker([p.lat, p.lng], {
+      interactive: false,
+      icon: L.divIcon({ className: '', html: '<img class="person" alt="" src="' + images[p.image] + '"/>',
+        iconSize: [22, 22], iconAnchor: [11, 11] })
+    }).addTo(map);
+  });
+
+  // The user's own location, on top of everything.
   L.marker([center.lat, center.lng], {
-    icon: L.divIcon({ className: '', html: '<div class="me"></div>', iconSize: [18, 18], iconAnchor: [9, 9] })
+    icon: L.divIcon({ className: '', html: '<div class="me"></div>', iconSize: [22, 22], iconAnchor: [11, 11] }),
+    zIndexOffset: 1000
   }).addTo(map);
 
   var sparkSvg = '<div class="spark"><svg viewBox="119.42 -95.94 130 130" width="19" height="19">' +

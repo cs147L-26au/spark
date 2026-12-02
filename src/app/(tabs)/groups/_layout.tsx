@@ -6,7 +6,7 @@ import Svg, { Path } from "react-native-svg";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon as AppIcon, type IconName } from "../../../components/Icon";
 import { SELF, type Friend } from "../../../data/friends";
-import { DEMO_DATE, GROUP_INVITES, GROUP_INVITE_RESPONSES, type Group, type PlanDetails } from "../../../data/plans";
+import { DEMO_DATE, GROUPS as SEED_GROUPS, GROUP_INVITES, GROUP_INVITE_RESPONSES, type Group, type PlanDetails } from "../../../data/plans";
 import type { Space } from "../../../data/spaces";
 import { useApp } from "../../../state/AppStore";
 import { PopupActions } from "../../../components/PopupActions";
@@ -65,6 +65,8 @@ type GroupsContextValue = {
 const GroupsContext = createContext<GroupsContextValue | null>(null);
 
 /** Groups state. Mounted around the tab navigator so the tab bar can show the invite dot. */
+const SEED_GROUP_IDS = new Set(SEED_GROUPS.map((g) => g.id));
+
 export function GroupsProvider({ children }: { children: ReactNode }) {
   const [groupInvites, setGroupInvites] = useState<GroupsContextValue["groupInvites"]>({});
   const [sentGroupInvites, setSentGroupInvites] = useState(GROUP_INVITE_RESPONSES);
@@ -107,7 +109,12 @@ export function useGroups() {
   }
 
   return {
-    groups: [...joined, ...app.groups],
+    // Newest first: groups you just created, then invites you joined, then the seed groups.
+    groups: [
+      ...app.groups.filter((g) => !SEED_GROUP_IDS.has(g.id)).reverse(),
+      ...joined,
+      ...app.groups.filter((g) => SEED_GROUP_IDS.has(g.id)),
+    ],
     pendingInvites: GROUP_INVITES.filter((invite) => !groupInvites[invite.id]),
     respondToInvite: (invite: (typeof GROUP_INVITES)[number], accept: boolean) => {
       setGroupInvites((current) => current[invite.id] ? current : {

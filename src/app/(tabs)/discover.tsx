@@ -1,24 +1,20 @@
 import { useMemo, useState } from "react";
-import { View, Text, TextInput, FlatList, Pressable, Keyboard, StyleSheet } from "react-native";
+import { View, Text, TextInput, Pressable, Keyboard, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { SpaceCard } from "../../components/SpaceCard";
 import { PlacesMap, type MapMarker } from "../../components/PlacesMap";
 import { useApp } from "../../state/AppStore";
 import { colors, radius, shadow, spacing } from "../../theme";
 import { Icon } from "../../components/Icon";
 import { ScreenBackground } from "../../components/ScreenBackground";
-import { useTabBarSpace } from "../../components/tabBarLayout";
-import { useTabBarScroll } from "../../components/TabBarVisibility";
+import { getNearbySparks } from "../../data/nearbySparks";
 
 // Fallback center (Stanford area) when we have no location yet.
 const DEFAULT_CENTER = { lat: 37.4275, lng: -122.1697 };
 
 export default function DiscoverScreen() {
-  const tabBarSpace = useTabBarSpace();
-  const onTabScroll = useTabBarScroll();
   const router = useRouter();
-  const { spaces, coords, isFavorite, toggleFavorite } = useApp();
+  const { spaces, coords } = useApp();
   const [query, setQuery] = useState("");
   const [focused, setFocused] = useState(false);
 
@@ -37,6 +33,9 @@ export default function DiscoverScreen() {
     if (markers[0]) return { lat: markers[0].lat, lng: markers[0].lng };
     return DEFAULT_CENTER;
   }, [coords, markers]);
+
+  // 10 placeholder Spark users scattered around you.
+  const people = useMemo(() => getNearbySparks(center), [center]);
 
   const q = query.trim().toLowerCase();
   const results = q
@@ -62,7 +61,7 @@ export default function DiscoverScreen() {
       <ScreenBackground />
       <View style={styles.header}>
         <Text style={styles.h1}>Discover</Text>
-        <Text style={styles.sub}>Shared spaces on the map around you.</Text>
+        <Text style={styles.sub}>See what other Spark users are up to.</Text>
 
         <View style={styles.searchWrap}>
           <View style={styles.searchBox}>
@@ -126,29 +125,10 @@ export default function DiscoverScreen() {
         center={center}
         markers={markers}
         onSelect={(id) => router.push(`/space/${id}`)}
+        people={people}
         style={styles.map}
       />
 
-      <FlatList
-        data={results}
-        keyExtractor={(s) => s.id}
-        contentContainerStyle={[styles.listContent, { paddingBottom: tabBarSpace }]}
-        onScroll={onTabScroll}
-        scrollEventThrottle={16}
-        showsVerticalScrollIndicator={false}
-        renderItem={({ item }) => (
-          <SpaceCard
-            space={item}
-            isFavorite={isFavorite(item.id)}
-            onPress={() => router.push(`/space/${item.id}`)}
-            onToggleFavorite={() => toggleFavorite(item.id)}
-          />
-        )}
-        ItemSeparatorComponent={() => <View style={{ height: spacing.lg }} />}
-        ListEmptyComponent={
-          <Text style={styles.empty}>No spaces match "{query}".</Text>
-        }
-      />
     </SafeAreaView>
   );
 }
@@ -190,16 +170,6 @@ const styles = StyleSheet.create({
     height: 46,
   },
   searchInput: { flex: 1, fontSize: 15, color: colors.text },
-  map: { height: 260 },
-  listContent: {
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.xl,
-  },
-  empty: {
-    textAlign: "center",
-    color: colors.textMuted,
-    marginTop: spacing.xl,
-    fontSize: 14,
-  },
+  // The map fills the rest of the page; the floating tab bar sits over its bottom.
+  map: { flex: 1 },
 });
