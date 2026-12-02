@@ -60,7 +60,7 @@ Screen side gutter is `spacing.xl`.
 ### Radius — `radius`
 `sm 8` · `md 12` · `lg 16` · `xl 20` · `pill 999`
 
-Cards use `lg`. Popups use `xl`. Pills and chips use `pill`. Full-size buttons use `md`.
+Cards use `lg`. Popups use `xl`. Chips use `pill`. Full-size and compact buttons use `md`.
 
 ### Type — `font`
 
@@ -90,7 +90,7 @@ Reuse these. Don't rebuild them in a screen.
 
 | Component | What it is |
 |---|---|
-| `Button` | Full-width CTA. `variant` primary/secondary, `loading`, `disabled`. Height 52. `size="compact"` is 36 px with caption-size text, for links like "See more". |
+| `Button` | Primary and secondary actions, with optional `trailingIcon`, `loading`, and `disabled`. Minimum height 52. `size="compact"` has a 36 px minimum and caption-size text for actions like "See more". |
 | `TextField` | Labeled input. Gray question placeholder. |
 | `EditableTitle` | Header or name that is renamed **in place**. Shows 2 lines + "..."; tap it or its pencil to type. Blocks empty saves with `FieldError`. |
 | `FieldError` | Red-tinted inline error under a field. Stays until fixed. |
@@ -119,8 +119,6 @@ Reuse these. Don't rebuild them in a screen.
 
 Groups-only building blocks live in `src/app/(tabs)/groups/_layout.tsx`:
 
-- **`Pill`**: compact rounded action. `primary` gives a filled blue pill for page-level
-  creates. `selected` is a toggle state. `trailingIcon` takes an icon such as "plus".
 - **`Panel`**: popup shell. Pass `title` so the header and the close X share one row.
 - **`InviteActions`**: shared invite footer.
 - **`InviteDialog`**: friend search popup.
@@ -148,7 +146,7 @@ clock, globe, and repeat aren't from Figma yet. They were drawn to match the set
   `PopupActions`.
 - Order buttons from least to most important. The confirm goes last, on the right.
   Example: `Cancel` then `Save changes`. Another: `Remove photo` then `Choose photo`.
-- The confirm button is filled primary (`<Pill primary />` or `Button`). Cancel and other
+- The confirm button uses the primary `Button` variant. Cancel and other
   secondary actions are outline.
 - Destructive confirms say what they do, like "Yes, decline" or "Yes, remove".
 - Explanatory text goes **above** the buttons.
@@ -161,10 +159,11 @@ clock, globe, and repeat aren't from Figma yet. They were drawn to match the set
 - **Primary `Button`:** the onboarding "Get started" style. 52 px tall, filled royal,
   `radius.md`, 16 px / 700 white text. **Secondary `Button`:** a white fill with a
   1.5 px `border` outline and ink text.
-- One filled primary action per area. Page-level creates such as "New Group" are
-  `<Pill primary trailingIcon="plus" />`.
+- Button labels use sentence case, preserving capitalization for proper names and acronyms.
+- One filled primary action per area. Page-level creates such as "New group" are
+  `<Button size="compact" trailingIcon="plus" />`.
 - When an add/plus icon is inside a button with text, the text goes on the left and the
-  icon on the right. Examples: "New Group +", "Add friends +".
+  icon on the right. Examples: "New group +", "Add friends +".
 - Invite buttons are secondary-weight. See Invites.
 
 ### Invites
@@ -221,13 +220,19 @@ Every pending invite card, for a group or a plan, ends with `InviteActions`:
      - Time (clock). One row holds the start and end pills: "10:00 AM to 11:00 AM".
      - Time zone (globe).
      - Repeat (repeat arrows).
-  3. **Location:** `PlaceSearchField`. Places that match the picked moods come first.
-  4. **What are you in the mood for?** A **multi-select** of verb-phrase pills:
+  3. **What are you in the mood for?** A two-column **multi-select** grid with
+     light-blue icon badges. Selected cards get a blue border and a checkmark.
+     The labels use verb phrases:
      Getting work done, Creating art, Working out, Grabbing a bite, Partying,
      Something else (`MOOD_LABELS`). "Something else" asks what you want to do.
+  4. **Location:** "Where's the plan?" opens a popup with `PlaceSearchField` and a
+     horizontal "Picked for you" row of `SpaceCard`s ranked by the selected moods.
+     Tapping a card or a search result selects the location and closes the popup.
   5. **Event color:** a plain row of swatches with no border and no subtext.
-  6. **Description** (optional).
-  7. **Add to other calendars** (optional): one secondary `Button` per calendar.
+  6. **Notes** (optional). Use "Notes" on the builder and plan details.
+  7. **Add to other calendars** (optional): one white action row per calendar,
+     with a service badge, its name, and a plus. Selected rows use a blue tint
+     and a checkmark.
      Tapping one opens a popup titled "{Event name} was added successfully". It's a
      placeholder, and nothing really syncs yet.
 - **No "Who's joining?"** Everyone in the group joins the plan, and the solo calendar is
@@ -239,7 +244,7 @@ Every pending invite card, for a group or a plan, ends with `InviteActions`:
   - The end must be after the start. Otherwise a `FieldError` shows and Save is
     disabled.
   - Moving the start past the end pushes the end to an hour later.
-- **Required:** everything except Description and Add to other calendars. When and
+- **Required:** everything except Notes and Add to other calendars. When and
   Event color always have defaults.
   - On a save attempt, each incomplete field gets a pastel red outline
     (`dangerColors.border`) and a `FieldError` under it that says how to fix it:
@@ -248,6 +253,9 @@ Every pending invite card, for a group or a plan, ends with `InviteActions`:
   - A summary sits above Save: "Fill in the fields marked in red to save."
   - Each error clears as soon as its field is filled.
 - **No sticky footers.** The form ends with one full-width primary `Button` ("Save").
+- The Edit plan button beside the Plan Details heading opens the same form with
+  the plan's values filled in.
+  "Save changes" updates the existing plan and returns to Plan Details.
 - **Primary button** means the `Button` component's `primary` variant: the onboarding
   "Get started" style. It's 52 px tall, filled royal, `radius.md`, with 16 px / 700
   white text.
@@ -255,7 +263,7 @@ Every pending invite card, for a group or a plan, ends with `InviteActions`:
 ### Locations
 - Every place a user sets or edits a location uses `PlaceSearchField`, the same
   dropdown search as onboarding's city field. That includes the plan builder and the
-  plan details edit popup.
+  location picker when editing an existing plan.
 - City entry in onboarding and profile uses the onboarding dropdown with city results.
 
 ### Create flows (e.g. New group)
@@ -362,6 +370,13 @@ Every pending invite card, for a group or a plan, ends with `InviteActions`:
 - Below the sections: "All nearby spaces" with filter chips, then a horizontal row of
   `SpaceCard`s like the sections above.
 
+### My Groups
+- Match Home's centered wordmark, ink page title, and section spacing. Place the
+  compact primary "New group" button beside the title.
+- List pending invites first in compact cards with member avatars and the shared
+  invite footer. Keep groups in a vertical list with edge-to-edge photos, white
+  card bodies, and caption-size member counts.
+
 ### Brand graphics
 - `SparkMark` draws the mascots at 1.15× inside their box, to trim the PNGs' empty
   edges.
@@ -399,6 +414,10 @@ Every pending invite card, for a group or a plan, ends with `InviteActions`:
 ## Changelog
 Add a line when you change the system: date, who, and what.
 
+- 2026-12-01, Codex. Aligned Groups actions with Home's shared buttons. Added optional
+  trailing icons and let compact and full-size buttons grow when their labels wrap.
+- 2026-12-01, Codex. Aligned My Groups with Home's header and card styling. Added
+  an edge-to-edge image option to `GroupImage`.
 - 2026-12-01: `SpaceCard` redesign (photo is 3/4 of the card, caption-size meta with
   distance inline). "All nearby spaces" is now a horizontal row. Added
   `Button size="compact"`, used by "See more".

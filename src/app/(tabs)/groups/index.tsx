@@ -1,28 +1,27 @@
+import { Button } from "../../../components/Button";
 import { useState } from "react";
 import { useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { Logo } from "../../../components/Logo";
 import { Icon } from "../../../components/Icon";
 import { Toast } from "../../../components/Toast";
 import { useTabBarSpace } from "../../../components/tabBarLayout";
 import { PopupActions } from "../../../components/PopupActions";
 import { useApp } from "../../../state/AppStore";
-import { colors, radius, spacing } from "../../../theme";
-import { groupFont, EditButton, GroupImage, GroupMembers, GroupsScreen, GroupsTitle, InviteActions, Pager, Panel, Pill, ui, useGroupImages, useGroups } from "./_layout";
+import { colors, font, radius, shadow, spacing } from "../../../theme";
+import { groupFont, EditButton, GroupImage, GroupMembers, GroupsScreen, InviteActions, Panel, useGroupImages, useGroups } from "./_layout";
 
 export default function MyGroups() {
   const router = useRouter();
   const { friends } = useApp();
   const { groups, pendingInvites, respondToInvite } = useGroups();
   const { images, setImage } = useGroupImages();
-  const [invitePage, setInvitePage] = useState(0);
   const [editingImage, setEditingImage] = useState<string>();
   const [pickingImage, setPickingImage] = useState(false);
   const [imageError, setImageError] = useState(false);
   const [joinedName, setJoinedName] = useState<string>();
   const tabBarSpace = useTabBarSpace();
-  const currentInvitePage = Math.min(invitePage, Math.max(0, pendingInvites.length - 1));
-  const invite = pendingInvites[currentInvitePage];
 
   function closeImageEditor() {
     setImageError(false);
@@ -46,88 +45,129 @@ export default function MyGroups() {
     }
   }
 
-  function groupCard(group: { id: string; name: string; memberIds: string[] }, actions?: React.ReactNode, title = group.name) {
-    const open = () => router.push({ pathname: "/groups/calendar/[id]", params: { id: group.id } });
-    return <View key={group.id} style={[ui.card, actions ? styles.invitedCard : styles.groupCard]}>
-      {!actions && <Pressable accessibilityRole="button" accessibilityLabel={`Open ${group.name}`} onPress={open}
-        style={({ pressed }) => [StyleSheet.absoluteFill, pressed && styles.cardPressed]} />}
-      <View style={[styles.group, actions ? styles.invitedHeader : undefined]} pointerEvents={actions ? "auto" : "box-none"}>
-        <View style={styles.thumbnail} pointerEvents={actions ? "auto" : "box-none"}>
-          {images[group.id] || actions
-            ? <View style={ui.flex} pointerEvents="none"><GroupImage key={images[group.id]} uri={images[group.id]} /></View>
-            : <GroupImage label={`Add a photo for ${group.name}`} onAdd={() => { if (!pickingImage) chooseImage(group.id); }} />}
-          {!actions && images[group.id] && <View style={ui.cornerEdit}>
-            <EditButton label={`Edit group image for ${group.name}`} onPress={() => setEditingImage(group.id)} />
-          </View>}
-        </View>
-        <View style={styles.info} pointerEvents={actions ? "auto" : "none"}>
-          <View style={ui.row}>
-            <Text style={[actions ? groupFont.label : groupFont.subtitle, ui.flex]} numberOfLines={2} ellipsizeMode="tail">{title}</Text>
-            {!actions && <Icon name="chevron-right" size={16} color={colors.primaryDark} />}
+  function renderGroup(group: (typeof groups)[number]) {
+    const photo = images[group.id];
+    return (
+      <View key={group.id} style={styles.card}>
+        <View style={styles.cardContent}>
+          <View style={styles.hero} pointerEvents="none">
+            <GroupImage uri={photo} edgeToEdge />
           </View>
-          <Text style={groupFont.muted}>{group.memberIds.length} {group.memberIds.length === 1 ? "member" : "members"}</Text>
-          <View style={styles.members}><GroupMembers memberIds={group.memberIds} friends={friends} /></View>
+          <View style={styles.body} pointerEvents="none">
+            <View style={styles.titleRow}>
+              <Text style={styles.cardTitle} numberOfLines={2} ellipsizeMode="tail">{group.name}</Text>
+              <Icon name="chevron-right" size={16} color={colors.textSecondary} />
+            </View>
+            <Text style={styles.meta}>{memberLabel(group.memberIds.length)}</Text>
+            <GroupMembers memberIds={group.memberIds} friends={friends} />
+          </View>
+          <Pressable accessibilityRole="button" accessibilityLabel={"Open " + group.name}
+            onPress={() => router.push({ pathname: "/groups/calendar/[id]", params: { id: group.id } })}
+            style={({ pressed }) => [StyleSheet.absoluteFill, pressed && styles.cardPressed]} />
+          <View style={styles.photoAction}>
+            {photo ? (
+              <EditButton label={"Edit group image for " + group.name} onPress={() => setEditingImage(group.id)} />
+            ) : (
+              <Pressable accessibilityRole="button" accessibilityLabel={"Add a photo for " + group.name}
+                disabled={pickingImage} hitSlop={spacing.md} onPress={() => chooseImage(group.id)}
+                style={styles.addPhoto}>
+                <Icon name="plus" size={18} />
+              </Pressable>
+            )}
+          </View>
         </View>
       </View>
-      {actions}
-    </View>;
+    );
   }
 
-  function answerInvite(accept: boolean) {
-    if (!invite) return;
-    respondToInvite(invite, accept);
-    setInvitePage(Math.min(currentInvitePage, Math.max(0, pendingInvites.length - 2)));
-    if (accept) setJoinedName(invite.name);
-  }
-
-  function confirmDecline() {
+  function confirmDecline(invite: (typeof pendingInvites)[number]) {
     Alert.alert(
       "Decline this invite?",
       "The other group members won't see that you declined.",
       [
         { text: "Cancel", style: "cancel" },
-        { text: "Yes, decline", style: "destructive", onPress: () => answerInvite(false) },
+        { text: "Yes, decline", style: "destructive", onPress: () => respondToInvite(invite, false) },
       ]
     );
   }
-
-  const inviterName = invite && (friends.find((f) => f.id === invite.inviterId)?.name.split(" ")[0] ?? "A friend");
 
   return <GroupsScreen home overlay={
     <Toast message={`Successfully joined ${joinedName ?? "the group"}!`} visible={!!joinedName}
       onHide={() => setJoinedName(undefined)} bottomOffset={tabBarSpace} />
   }>
+    <View style={styles.logo}><Logo width={96} /></View>
     <View style={styles.heading}>
-      <GroupsTitle action={<Pill label="New Group" primary trailingIcon="plus"
-        onPress={() => router.push("/groups/new")} />}>My Groups</GroupsTitle>
+      <Text accessibilityRole="header" style={styles.pageTitle}>My Groups</Text>
+      <Button size="compact" label="New group" trailingIcon="plus" onPress={() => router.push("/groups/new")} />
     </View>
-    {invite && <View style={styles.invites}>
-      {groupCard(invite, <InviteActions decline={confirmDecline} accept={() => answerInvite(true)} />, `${inviterName} has invited you to ${invite.name}!`)}
-      <Pager page={currentInvitePage} count={pendingInvites.length} onChange={setInvitePage} />
+    {pendingInvites.length > 0 && <View style={styles.section}>
+      <Text accessibilityRole="header" style={styles.sectionTitle}>Pending invites</Text>
+      {pendingInvites.map((invite) => {
+        const inviterName = friends.find(({ id }) => id === invite.inviterId)?.name.split(" ")[0] ?? "A friend";
+        return (
+          <View key={invite.id} style={styles.card}>
+            <View style={styles.cardContent}>
+              <View style={styles.inviteBody}>
+                <Text style={styles.inviteTitle} numberOfLines={2} ellipsizeMode="tail">
+                  {inviterName} has invited you to {invite.name}!
+                </Text>
+                <Text style={styles.meta}>{memberLabel(invite.memberIds.length)}</Text>
+                <GroupMembers memberIds={invite.memberIds} friends={friends} />
+              </View>
+              <InviteActions decline={() => confirmDecline(invite)} accept={() => {
+                respondToInvite(invite, true);
+                setJoinedName(invite.name);
+              }} />
+            </View>
+          </View>
+        );
+      })}
     </View>}
-    {groups.map((group) => groupCard(group))}
+    <View style={styles.section}>
+      {pendingInvites.length > 0 && <Text accessibilityRole="header" style={styles.sectionTitle}>Your groups</Text>}
+      {groups.map(renderGroup)}
+    </View>
     {editingImage && <Panel title="Group photo" close={() => { if (!pickingImage) closeImageEditor(); }}>
       {imageError && <Text accessibilityLiveRegion="polite" style={groupFont.muted}>Couldn’t open your photo library. Try again.</Text>}
       <PopupActions>
-        {images[editingImage] && <Pill label="Remove photo" disabled={pickingImage} onPress={() => {
+        {images[editingImage] && <Button size="compact" label="Remove photo" variant="secondary" disabled={pickingImage} onPress={() => {
           setImage(editingImage);
           closeImageEditor();
         }} />}
-        <Pill label="Choose photo" primary disabled={pickingImage} onPress={() => chooseImage(editingImage)} />
+        <Button size="compact" label="Choose photo" disabled={pickingImage} onPress={() => chooseImage(editingImage)} />
       </PopupActions>
     </Panel>}
   </GroupsScreen>;
 }
 
+function memberLabel(count: number) {
+  return count + (count === 1 ? " member" : " members");
+}
+
 const styles = StyleSheet.create({
-  cardPressed: { backgroundColor: colors.tagBlueBg, borderRadius: radius.lg },
-  heading: { marginBottom: spacing.sm },
-  groupCard: { backgroundColor: colors.primaryTint, borderColor: colors.primaryTintBorder, borderRadius: radius.xl },
-  invitedCard: { overflow: "hidden", padding: 0, gap: 0 },
-  invitedHeader: { padding: spacing.lg },
-  group: { flexDirection: "row", alignItems: "center", gap: spacing.lg },
-  thumbnail: { width: "44%", flexShrink: 1, aspectRatio: 1.05 },
-  info: { flex: 1, justifyContent: "center", gap: spacing.xs },
-  members: { marginTop: spacing.sm },
-  invites: { marginBottom: spacing.xl, gap: spacing.md },
+  logo: { alignItems: "center" },
+  heading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md },
+  pageTitle: { ...font.h1, flex: 1, color: colors.text },
+  section: { marginTop: spacing.md, gap: spacing.md },
+  sectionTitle: { ...font.h2, color: colors.text },
+  card: { ...shadow.card, backgroundColor: colors.card, borderRadius: radius.lg },
+  cardContent: {
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    borderRadius: radius.lg,
+    overflow: "hidden",
+  },
+  cardPressed: { backgroundColor: colors.primaryTint, opacity: 0.28 },
+  hero: { aspectRatio: 2 },
+  body: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, gap: spacing.xs },
+  titleRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  cardTitle: { ...font.title, flex: 1, fontWeight: "700" },
+  meta: { ...font.caption, color: colors.textSecondary },
+  inviteBody: { padding: spacing.md, gap: spacing.xs },
+  inviteTitle: { ...font.title, fontWeight: "700" },
+  photoAction: {
+    position: "absolute", top: spacing.sm, right: spacing.sm,
+    borderRadius: radius.pill, backgroundColor: colors.card,
+  },
+  addPhoto: { padding: spacing.xs },
 });

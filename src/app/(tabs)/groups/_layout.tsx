@@ -1,3 +1,4 @@
+import { Button } from "../../../components/Button";
 import { Stack, useRouter } from "expo-router";
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
@@ -129,20 +130,22 @@ export function useGroupImages() {
  * Group photo. With no photo it's a gray placeholder: a plus to upload one
  * when `onAdd` is given, otherwise a plain image icon.
  */
-export function GroupImage({ uri, onAdd, label }: { uri?: string; onAdd?: () => void; label?: string }) {
+export function GroupImage({ uri, onAdd, label, edgeToEdge = false }: {
+  uri?: string; onAdd?: () => void; label?: string; edgeToEdge?: boolean;
+}) {
   const [failedUri, setFailedUri] = useState<string>();
   if (uri && uri !== failedUri) {
-    return <View style={ui.groupImage}>
+    return <View style={[ui.groupImage, edgeToEdge && ui.edgeToEdgeImage]}>
       <Image source={{ uri }} style={ui.avatarImage} onError={() => setFailedUri(uri)} />
     </View>;
   }
   if (!onAdd) {
-    return <View style={[ui.groupImage, ui.groupImageEmpty]}>
+    return <View style={[ui.groupImage, ui.groupImageEmpty, edgeToEdge && ui.edgeToEdgeImage]}>
       <AppIcon name="image" size={spacing.xxl} color={colors.textMuted} />
     </View>;
   }
   return <Pressable accessibilityRole="button" accessibilityLabel={label ?? "Add a photo"} onPress={onAdd}
-    style={({ pressed }) => [ui.groupImage, ui.groupImageEmpty, pressed && ui.pressed]}>
+    style={({ pressed }) => [ui.groupImage, ui.groupImageEmpty, edgeToEdge && ui.edgeToEdgeImage, pressed && ui.pressed]}>
     <AppIcon name="plus" size={spacing.xxl} color={colors.textMuted} />
   </Pressable>;
 }
@@ -265,20 +268,6 @@ export function EditButton({ label, onPress }: { label: string; onPress: () => v
   </Pressable>;
 }
 
-export function Pill({ label, accessibilityLabel, onPress, selected = false, disabled = false, prominent = false, primary = false, trailingIcon }: {
-  label: string; accessibilityLabel?: string; onPress: () => void; selected?: boolean; disabled?: boolean; prominent?: boolean;
-  /** Filled primary-color action (e.g. "New Group"). Not a selection state. */
-  primary?: boolean;
-  /** Icon shown to the right of the label (e.g. "plus" for add actions). */
-  trailingIcon?: IconName;
-}) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={{ selected, disabled }} disabled={disabled}
-    hitSlop={spacing.xs} onPress={onPress} style={({ pressed }) => [ui.pill, trailingIcon && ui.pillWithIcon, (selected || primary) && ui.pillActive, disabled && ui.disabled, pressed && primary && ui.pressed]}>
-    <Text style={[ui.pillLabel, prominent && ui.classifierLabel, (selected || primary) && ui.onPrimary]}>{label}</Text>
-    {trailingIcon && <AppIcon name={trailingIcon} size={16} color={selected || primary ? colors.textOnPrimary : undefined} />}
-  </Pressable>;
-}
-
 /**
  * Footer strip for any pending invite card (groups and plans), so every invite
  * looks the same. Compact, secondary-weight buttons: Decline (outline) on the
@@ -287,14 +276,10 @@ export function Pill({ label, accessibilityLabel, onPress, selected = false, dis
  */
 export function InviteActions({ accept, decline, bleed = false }: { accept: () => void; decline: () => void; bleed?: boolean }) {
   return <View style={[ui.row, ui.inviteFooter, ui.inviteActions, bleed && ui.planInviteFooter]}>
-    <Pressable accessibilityRole="button" onPress={decline} hitSlop={spacing.xs}
-      style={({ pressed }) => [ui.inviteButton, ui.inviteDecline, pressed && ui.pressed]}>
-      <Text style={ui.inviteButtonLabel}>Decline invite</Text>
-    </Pressable>
-    <Pressable accessibilityRole="button" onPress={accept} hitSlop={spacing.xs}
-      style={({ pressed }) => [ui.inviteButton, ui.inviteAccept, pressed && ui.pressed]}>
-      <Text style={[ui.inviteButtonLabel, ui.inviteAcceptLabel]}>Accept invite</Text>
-    </Pressable>
+    <Button size="compact" variant="secondary" label="Decline invite" onPress={decline}
+      style={ui.inviteButton} />
+    <Button size="compact" variant="secondary" label="Accept invite" onPress={accept}
+      style={[ui.inviteButton, ui.inviteAccept]} />
   </View>;
 }
 
@@ -339,7 +324,7 @@ export function TextDialog({ title, placeholder, initial = "", save, close }: {
     <TextInput accessibilityLabel={title} value={value} onChangeText={setValue} placeholder={placeholder}
       placeholderTextColor={colors.textMuted} selectionColor={colors.primary} autoFocus maxLength={60}
       returnKeyType="done" onSubmitEditing={saveAndClose} style={ui.editDialogInput} />
-    <PopupActions><Pill label="Done" primary onPress={saveAndClose} /></PopupActions>
+    <PopupActions><Button size="compact" label="Done" onPress={saveAndClose} /></PopupActions>
   </Panel>;
 }
 
@@ -359,7 +344,7 @@ export function FriendRow({ id, added, onPress, recommended, addedLabel = "Invit
       <InviteeTag friend={friend} recommended={recommended} />
     </View>
     {status ? <InviteStatus label={status} />
-      : <Pill label={added ? addedLabel : "Invite"} trailingIcon={added ? undefined : "plus"} selected={added} onPress={onPress} />}
+      : <Button size="compact" label={added ? addedLabel : "Invite"} variant={added ? "primary" : "secondary"} trailingIcon={added ? undefined : "plus"} selected={added} onPress={onPress} />}
   </View>;
 }
 
@@ -379,7 +364,7 @@ export function InviteDialog({ selected, invite, close, addedLabel, statusFor }:
       {matches.map(({ id }) => <FriendRow key={id} id={id} added={selected.includes(id)} onPress={() => invite(id)} addedLabel={addedLabel} status={statusFor?.(id)} />)}
       {!matches.length && <Text style={groupFont.muted}>No friends found.</Text>}
     </ScrollView>
-    <PopupActions><Pill label="Done" primary onPress={close} /></PopupActions>
+    <PopupActions><Button size="compact" label="Done" onPress={close} /></PopupActions>
   </Panel>;
 }
 
@@ -399,10 +384,6 @@ export function Pager({ page, count, onChange }: { page: number; count: number; 
     <Text style={groupFont.captionLabel}>{page + 1} of {count}</Text>
     <Icon label="Next page" glyph="chevron-right" disabled={page >= count - 1} onPress={() => onChange(page + 1)} />
   </View>;
-}
-
-export function CenteredAction({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
-  return <View style={ui.centeredAction}><Pill label={label} onPress={onPress} disabled={disabled} /></View>;
 }
 
 export function dateFromKey(key: string): Date {
@@ -520,6 +501,7 @@ export const ui = StyleSheet.create({
   groupImage: { flex: 1, borderRadius: radius.lg, overflow: "hidden", borderWidth: spacing.xs,
     borderColor: colors.primaryTintBorder, backgroundColor: colors.primaryTint, alignItems: "center", justifyContent: "center" },
   groupImageEmpty: { borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+  edgeToEdgeImage: { borderWidth: 0, borderRadius: 0 },
   memberPortrait: { borderRadius: radius.pill, borderWidth: 2, borderColor: colors.bg, marginRight: -spacing.xs },
   wrap: { flexWrap: "wrap" },
   card: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.sm, backgroundColor: colors.card },
@@ -527,26 +509,16 @@ export const ui = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   planInviteCard: { overflow: "hidden" },
   inviteActions: { gap: spacing.md },
-  inviteButton: { flex: 1, minHeight: 36, borderRadius: radius.pill, alignItems: "center", justifyContent: "center",
-    paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderWidth: 1.5 },
-  inviteDecline: { backgroundColor: colors.card, borderColor: colors.border },
+  inviteButton: { flex: 1 },
   inviteAccept: { backgroundColor: colors.primaryTint, borderColor: colors.primaryTintBorder },
-  inviteButtonLabel: { ...font.caption, fontWeight: "600", color: colors.text },
-  inviteAcceptLabel: { color: colors.primaryDark },
   planInviteFooter: { marginHorizontal: -spacing.lg, marginBottom: -spacing.lg },
-  pillWithIcon: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   pill: { borderWidth: 1.5, borderColor: colors.border, borderRadius: radius.pill, paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center" },
-  pillActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  pillLabel: { ...font.caption, fontWeight: "600" },
-  classifierLabel: { ...font.label, fontWeight: "700" },
-  centeredAction: { alignItems: "center" },
   darkPill: { backgroundColor: colors.primaryDark, borderColor: colors.primaryDark },
   darkText: { color: colors.primaryDark },
   selected: { backgroundColor: colors.primaryTintBorder, borderColor: colors.primaryDark },
   onPrimary: { color: colors.textOnPrimary },
   muted: { color: colors.textMuted },
-  disabled: { opacity: 0.55 },
   pressed: { opacity: 0.7 },
   editDialogInput: { ...font.body, minHeight: spacing.xxl + spacing.lg, paddingHorizontal: spacing.md,
     paddingVertical: spacing.md, borderRadius: radius.md, backgroundColor: colors.primaryTint,

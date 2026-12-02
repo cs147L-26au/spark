@@ -4,7 +4,7 @@ import { StyleSheet, Text, TextInput, View } from "react-native";
 import { Button } from "../../../components/Button";
 import { useApp } from "../../../state/AppStore";
 import { colors, radius, spacing } from "../../../theme";
-import { groupFont, FriendRow, GroupsScreen, GroupsTitle, InviteDialog, Pill, ui } from "./_layout";
+import { groupFont, FriendRow, GroupsScreen, GroupsTitle, InviteDialog, ui } from "./_layout";
 
 /** Shown when the user hasn't entered a name (matches Home's greeting). */
 const PLACEHOLDER_FIRST_NAME = "Jane";
@@ -46,7 +46,7 @@ export default function NewGroup() {
     <View style={styles.section}>
       <View style={ui.row}>
         <Text accessibilityRole="header" style={[groupFont.label, ui.flex]}>Friends</Text>
-        <Pill label="Add friends" trailingIcon="plus" onPress={() => setInviting(true)} />
+        <Button size="compact" label="Add friends" variant="secondary" trailingIcon="plus" onPress={() => setInviting(true)} />
       </View>
       {memberIds.length === 0
         ? <Text style={groupFont.muted}>No friends added yet. Add some to plan together.</Text>

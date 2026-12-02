@@ -114,7 +114,10 @@ export type Plan = PlanInput & {
   attendeeResponses?: Partial<Record<string, AttendeeResponse>>;
 };
 
-export type PlanDetails = Pick<Plan, "title" | "date" | "time" | "location" | "notes" | "place" | "placeId">;
+export type PlanDetails = Pick<Plan,
+  "title" | "date" | "time" | "startTime" | "endTime" | "timeOfDay" | "timeZone" | "repeat" |
+  "mood" | "moods" | "activity" | "color" | "description" | "syncTo" | "location" | "notes" | "place" | "placeId"
+>;
 
 export const GROUPS: Group[] = [
   { id: SOLO_GROUP, name: "My Solo Group", memberIds: [SELF], calendarId: SOLO_GROUP },

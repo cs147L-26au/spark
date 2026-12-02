@@ -16,9 +16,9 @@ export function SpaceCard({
   width,
 }: {
   space: Space;
-  isFavorite: boolean;
+  isFavorite?: boolean;
   onPress: () => void;
-  onToggleFavorite: () => void;
+  onToggleFavorite?: () => void;
   /** Extra line in the brand color (e.g. event time or check-in trend). */
   highlight?: string;
   /** Fixed width, for horizontal carousels. */
@@ -53,13 +53,13 @@ export function SpaceCard({
           <Text style={styles.name} numberOfLines={1}>
             {space.name}
           </Text>
-          <View style={styles.heartBtn}>
+          {onToggleFavorite && <View style={styles.heartBtn}>
             <FavoriteButton
-              active={isFavorite}
+              active={isFavorite ?? false}
               onPress={onToggleFavorite}
               label={space.name}
             />
-          </View>
+          </View>}
         </View>
         <Text style={styles.meta} numberOfLines={1}>
           {[space.type, space.hours, space.price, space.distance].filter(Boolean).join(" · ")}
