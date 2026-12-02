@@ -21,6 +21,7 @@ export default function CheckinEndedScreen() {
     <CheckinScaffold
       title="Meetup ended"
       onBack={backToUsers}
+      spread
       footer={
         <>
           <CheckinButton

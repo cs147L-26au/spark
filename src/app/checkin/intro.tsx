@@ -28,7 +28,7 @@ export default function CheckinIntroScreen() {
   return (
     <CheckinScaffold
       title="It seems this is your first time checking in!"
-      topSpacing
+      spread
       footer={
         <>
           <CheckinButton label="Yes, I want an introduction" onPress={() => go("/checkin/how")} />
@@ -50,5 +50,5 @@ export default function CheckinIntroScreen() {
 }
 
 const styles = StyleSheet.create({
-  body: { ...font.body, fontSize: 17, lineHeight: 25, color: checkinColors.icon },
+  body: { ...font.body, fontSize: 20, lineHeight: 28, color: checkinColors.icon },
 });

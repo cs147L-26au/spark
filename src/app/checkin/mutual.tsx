@@ -36,6 +36,7 @@ export default function CheckinMutualScreen() {
       <CheckinScaffold
         title={`You and ${person.name} both sparked each other!`}
         titleAccessory={<SparkMark size={96} variant="match" />}
+        spread
         footer={
           <>
             <CheckinButton

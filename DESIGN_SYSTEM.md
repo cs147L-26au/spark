@@ -416,6 +416,11 @@ Every pending invite card, for a group or a plan, ends with `InviteActions`:
 ## Changelog
 Add a line when you change the system: date, who, and what.
 
+- 2026-12-02, Claude (Agent C). Added `spread` and `subtitle` to `CheckinScaffold`.
+  With `spread`, the title and content are spaced evenly down the screen instead of
+  stacking at the top. It's on for the short check-in screens (intro, how, success,
+  mutual, find, ideas, ended). List screens (users, records) stay top-aligned.
+
 - 2026-12-01, Codex. Aligned Groups actions with Home's shared buttons. Added optional
   trailing icons and let compact and full-size buttons grow when their labels wrap.
 - 2026-12-01, Codex. Aligned My Groups with Home's header and card styling. Added

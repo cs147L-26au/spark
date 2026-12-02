@@ -20,6 +20,8 @@ export function CheckinScaffold({
   onBack,
   scroll = true,
   topSpacing = false,
+  spread = false,
+  subtitle,
 }: {
   title: string;
   /** Rendered to the right of the title (e.g. a mascot). */
@@ -31,12 +33,22 @@ export function CheckinScaffold({
   scroll?: boolean;
   /** Push the title down (centered "moment" screens). */
   topSpacing?: boolean;
+  /**
+   * Distribute the title and each child evenly down the full body height
+   * instead of stacking them at the top. Still scrolls if content overflows.
+   */
+  spread?: boolean;
+  /** Short line kept tight under the title (stays grouped with it in `spread`). */
+  subtitle?: string;
 }) {
   const router = useRouter();
   const Body = scroll ? ScrollView : View;
   const bodyProps = scroll
-    ? { contentContainerStyle: styles.scrollContent, showsVerticalScrollIndicator: false }
-    : { style: styles.staticBody };
+    ? {
+        contentContainerStyle: [styles.scrollContent, spread && styles.spread],
+        showsVerticalScrollIndicator: false,
+      }
+    : { style: [styles.staticBody, spread && styles.spread] };
 
   return (
     <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
@@ -58,11 +70,14 @@ export function CheckinScaffold({
       </View>
 
       <Body {...bodyProps}>
-        <View style={[styles.titleRow, topSpacing && styles.titleRowSpaced]}>
-          <Text style={styles.title} accessibilityRole="header">
-            {title}
-          </Text>
-          {titleAccessory}
+        <View style={[styles.titleBlock, topSpacing && !spread && styles.titleRowSpaced]}>
+          <View style={styles.titleRow}>
+            <Text style={styles.title} accessibilityRole="header">
+              {title}
+            </Text>
+            {titleAccessory}
+          </View>
+          {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
         </View>
         {children}
       </Body>
@@ -104,7 +119,10 @@ const styles = StyleSheet.create({
     paddingTop: spacing.lg,
     gap: spacing.lg,
   },
+  spread: { flexGrow: 1, justifyContent: "space-evenly" },
+  titleBlock: { gap: spacing.xs },
   titleRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  subtitle: { ...font.body, color: checkinColors.icon },
   titleRowSpaced: { marginTop: spacing.xxl * 2 },
   title: { ...font.h1, color: checkinColors.ink, flex: 1, lineHeight: 34 },
   footer: {

@@ -31,7 +31,7 @@ export default function CheckinSuccessScreen() {
     <View style={styles.root}>
       <CheckinScaffold
         title="You've successfully checked in!"
-        topSpacing
+        spread
         onBack={() => router.dismissTo({ pathname: "/space/[id]", params: { id: spaceId } })}
         footer={
           <CheckinButton

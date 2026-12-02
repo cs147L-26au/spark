@@ -38,6 +38,7 @@ export default function CheckinIdeasScreen() {
     <CheckinScaffold
       title="Meetup ideas"
       showBack={false}
+      spread
       titleAccessory={<SparkMark size={64} variant="energetic" />}
       footer={<CheckinButton label="Done with meetup" onPress={finish} />}
     >

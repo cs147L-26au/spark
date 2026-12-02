@@ -9,6 +9,7 @@ import {
   LOCATION_INFO,
   PICTURE_INFO,
 } from "../../components/checkin/InfoModal";
+import { SparkHero } from "../../components/checkin/SparkHero";
 import { useCheckinParams } from "../../components/checkin/useCheckinSpace";
 import { checkinColors, font, spacing } from "../../theme";
 
@@ -22,7 +23,7 @@ const STEPS: { text: string; link: string; info: InfoKey }[] = [
     info: "location",
   },
   {
-    text: "Take a quick selfie. Only people you match with will see it.",
+    text: "Take a quick selfie. We may ask for camera access. Only people you match with will see it.",
     link: "How is my picture used?",
     info: "picture",
   },
@@ -42,6 +43,7 @@ export default function CheckinHowScreen() {
   return (
     <CheckinScaffold
       title="How shared space check-ins work"
+      spread
       footer={
         <CheckinButton
           label="Continue to check-in"
@@ -49,6 +51,8 @@ export default function CheckinHowScreen() {
         />
       }
     >
+      <SparkHero decoration="none" size={90} ground bounce />
+
       {STEPS.map((s, i) => (
         <View key={s.info} style={styles.step}>
           <View style={styles.stepRow}>
@@ -83,5 +87,5 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   numText: { ...font.h2, fontSize: 24, color: checkinColors.icon },
-  stepText: { ...font.caption, color: checkinColors.icon, flex: 1, lineHeight: 20 },
+  stepText: { ...font.body, fontSize: 17, lineHeight: 24, color: checkinColors.icon, flex: 1 },
 });

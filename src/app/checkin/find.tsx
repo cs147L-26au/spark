@@ -1,11 +1,10 @@
 import { useEffect } from "react";
-import { StyleSheet, Text, Vibration } from "react-native";
+import { Vibration } from "react-native";
 import { useRouter } from "expo-router";
 import { CheckinButton } from "../../components/checkin/CheckinButton";
 import { CheckinScaffold } from "../../components/checkin/CheckinScaffold";
 import { SparkHero } from "../../components/checkin/SparkHero";
 import { useCheckinPerson } from "../../components/checkin/useCheckinSpace";
-import { font } from "../../theme";
 
 /**
  * Step 9 — find them. "The closer you are, the more your phone vibrates":
@@ -38,7 +37,8 @@ export default function CheckinFindScreen() {
     <CheckinScaffold
       title={`Find ${name}`}
       showBack={false}
-      topSpacing
+      spread
+      subtitle="The closer you are, the more your phone vibrates."
       footer={
         <>
           <CheckinButton
@@ -54,12 +54,7 @@ export default function CheckinFindScreen() {
         </>
       }
     >
-      <Text style={styles.sub}>the closer you are, the more your phone vibrates</Text>
       <SparkHero decoration="sparkles" size={110} ground bounce />
     </CheckinScaffold>
   );
 }
-
-const styles = StyleSheet.create({
-  sub: { ...font.body, marginTop: -4 },
-});
