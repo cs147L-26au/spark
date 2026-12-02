@@ -50,7 +50,7 @@ export function SpaceCard({
 
       <View style={styles.body}>
         <View style={styles.headerRow}>
-          <Text style={styles.name} numberOfLines={1}>
+          <Text style={styles.name} numberOfLines={2}>
             {space.name}
           </Text>
           {onToggleFavorite && <View style={styles.heartBtn}>
@@ -61,11 +61,11 @@ export function SpaceCard({
             />
           </View>}
         </View>
-        <Text style={styles.meta} numberOfLines={1}>
+        <Text style={styles.meta}>
           {[space.type, space.hours, space.price, space.distance].filter(Boolean).join(" · ")}
         </Text>
         {highlight ? (
-          <Text style={styles.highlight} numberOfLines={1}>
+          <Text style={styles.highlight}>
             {highlight}
           </Text>
         ) : null}
@@ -74,13 +74,13 @@ export function SpaceCard({
   );
 }
 
-// The photo fills 3/4 of the card; the text block gets the bottom 1/4.
-const CARD_HEIGHT = 320;
-const HERO_HEIGHT = CARD_HEIGHT * 0.75;
+// Photo height (0.7x the old 240). The text block sizes to its content and wraps.
+const HERO_HEIGHT = 168;
+// Same padding on all four sides of the text block.
+const BODY_PADDING = spacing.md + 5;
 
 const styles = StyleSheet.create({
   card: {
-    height: CARD_HEIGHT,
     backgroundColor: colors.card,
     borderRadius: radius.lg,
     borderWidth: 1,
@@ -105,10 +105,10 @@ const styles = StyleSheet.create({
   ratingText: { ...font.caption, fontWeight: "600", color: colors.text },
   heroImg: { width: "100%", height: "100%" },
   heroEmoji: { fontSize: 40 },
-  body: { flex: 1, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, gap: 2 },
+  body: { padding: BODY_PADDING, gap: 2 },
   headerRow: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     justifyContent: "space-between",
   },
   name: { ...font.title, flex: 1, fontWeight: "700" },

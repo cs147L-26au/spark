@@ -2,15 +2,14 @@ import { Button } from "../../../components/Button";
 import { useState } from "react";
 import { useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, StyleSheet, Text, View } from "react-native";
 import { Logo } from "../../../components/Logo";
-import { Icon } from "../../../components/Icon";
 import { Toast } from "../../../components/Toast";
 import { useTabBarSpace } from "../../../components/tabBarLayout";
 import { PopupActions } from "../../../components/PopupActions";
 import { useApp } from "../../../state/AppStore";
 import { colors, font, radius, shadow, spacing } from "../../../theme";
-import { groupFont, GroupImage, GroupMembers, GroupsScreen, Icon as IconButton, InviteActions, Panel, useGroupImages, useGroups } from "./_layout";
+import { groupFont, GroupCard, GroupMembers, GroupsScreen, Icon as IconButton, InviteActions, Panel, useGroupImages, useGroups } from "./_layout";
 
 export default function MyGroups() {
   const router = useRouter();
@@ -48,33 +47,15 @@ export default function MyGroups() {
   function renderGroup(group: (typeof groups)[number]) {
     const photo = images[group.id];
     return (
-      <View key={group.id} style={styles.card}>
-        <View style={styles.cardContent}>
-          <View style={styles.hero} pointerEvents="none">
-            <GroupImage uri={photo} edgeToEdge />
-          </View>
-          <View style={styles.body} pointerEvents="none">
-            <View style={styles.titleRow}>
-              <Text style={styles.cardTitle} numberOfLines={2} ellipsizeMode="tail">{group.name}</Text>
-              <Icon name="chevron-right" size={16} color={colors.textSecondary} />
-            </View>
-            <Text style={styles.meta}>{memberLabel(group.memberIds.length)}</Text>
-            <GroupMembers memberIds={group.memberIds} friends={friends} />
-          </View>
-          <Pressable accessibilityRole="button" accessibilityLabel={"Open " + group.name}
-            onPress={() => router.push({ pathname: "/groups/calendar/[id]", params: { id: group.id } })}
-            style={({ pressed }) => [StyleSheet.absoluteFill, pressed && styles.cardPressed]} />
-          <View style={styles.photoAction}>
-            {photo ? (
-              <IconButton glyph="image" label={"Change group photo for " + group.name}
-                onPress={() => setEditingImage(group.id)} />
-            ) : (
-              <IconButton glyph="plus" label={"Add a photo for " + group.name}
-                disabled={pickingImage} onPress={() => chooseImage(group.id)} />
-            )}
-          </View>
-        </View>
-      </View>
+      <GroupCard key={group.id} group={group} friends={friends} photo={photo}
+        onOpen={() => router.push({ pathname: "/groups/calendar/[id]", params: { id: group.id } })}
+        photoAction={photo ? (
+          <IconButton glyph="image" label={"Change group photo for " + group.name}
+            onPress={() => setEditingImage(group.id)} />
+        ) : (
+          <IconButton glyph="plus" label={"Add a photo for " + group.name}
+            disabled={pickingImage} onPress={() => chooseImage(group.id)} />
+        )} />
     );
   }
 
@@ -155,16 +136,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     overflow: "hidden",
   },
-  cardPressed: { backgroundColor: colors.primaryTint, opacity: 0.28 },
-  hero: { aspectRatio: 2 },
-  body: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, gap: spacing.xs },
-  titleRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  cardTitle: { ...font.title, flex: 1, fontWeight: "700" },
   meta: { ...font.caption, color: colors.textSecondary },
   inviteBody: { padding: spacing.md, gap: spacing.xs },
   inviteTitle: { ...font.title, fontWeight: "700" },
-  photoAction: {
-    position: "absolute", top: spacing.sm, right: spacing.sm,
-    borderRadius: radius.pill, backgroundColor: colors.card,
-  },
 });

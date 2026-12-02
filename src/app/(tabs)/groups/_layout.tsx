@@ -10,7 +10,7 @@ import { GROUP_INVITES, GROUP_INVITE_RESPONSES, type Group, type PlanDetails } f
 import type { Space } from "../../../data/spaces";
 import { useApp } from "../../../state/AppStore";
 import { PopupActions } from "../../../components/PopupActions";
-import { colors, font, radius, spacing } from "../../../theme";
+import { colors, eventColors, font, radius, shadow, spacing } from "../../../theme";
 import { ScreenBackground } from "../../../components/ScreenBackground";
 import { useTabBarSpace } from "../../../components/tabBarLayout";
 import { useTabBarScroll } from "../../../components/TabBarVisibility";
@@ -582,4 +582,72 @@ export const ui = StyleSheet.create({
   placeDetailInfo: { flex: 0, padding: spacing.lg },
   placeEmoji: { fontSize: 30 },
   placeInfo: { flex: 1, justifyContent: "center", padding: spacing.md, gap: spacing.xs },
+});
+
+/** Stable pastel per group, picked from the event color bank by a hash of its id. */
+export function groupCardColor(id: string): string {
+  let h = 2166136261;
+  for (let i = 0; i < id.length; i++) {
+    h ^= id.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  const palette = Object.values(eventColors);
+  return palette[(h >>> 0) % palette.length];
+}
+
+/**
+ * A group in the My Groups list, separate from `SpaceCard`: a square photo on the
+ * left (as tall as the text), then name, member count, and avatars.
+ */
+export function GroupCard({ group, friends, photo, onOpen, photoAction }: {
+  group: Group;
+  friends: Friend[];
+  photo?: string;
+  onOpen: () => void;
+  /** Add/change photo button, shown on the photo's corner. */
+  photoAction?: ReactNode;
+}) {
+  const count = group.memberIds.length;
+  return (
+    <View style={cardUi.card}>
+      <View style={[cardUi.content, { backgroundColor: groupCardColor(group.id) }]}>
+        <View style={cardUi.photo} pointerEvents="none">
+          <GroupImage uri={photo} edgeToEdge />
+        </View>
+        <View style={cardUi.body} pointerEvents="none">
+          <View style={cardUi.titleRow}>
+            <Text style={cardUi.title} numberOfLines={2} ellipsizeMode="tail">{group.name}</Text>
+            <AppIcon name="chevron-right" size={16} color={colors.textSecondary} />
+          </View>
+          <Text style={cardUi.meta}>{count} {count === 1 ? "member" : "members"}</Text>
+          <GroupMembers memberIds={group.memberIds} friends={friends} />
+        </View>
+        <Pressable accessibilityRole="button" accessibilityLabel={"Open " + group.name} onPress={onOpen}
+          style={({ pressed }) => [StyleSheet.absoluteFill, pressed && cardUi.pressed]} />
+        {photoAction ? <View style={cardUi.photoAction}>{photoAction}</View> : null}
+      </View>
+    </View>
+  );
+}
+
+const GROUP_PHOTO = 96;
+
+const cardUi = StyleSheet.create({
+  card: { ...shadow.card, borderRadius: radius.lg },
+  content: {
+    flexDirection: "row",
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    borderRadius: radius.lg,
+    overflow: "hidden",
+  },
+  // Square photo that stretches to the text block's height.
+  photo: { width: GROUP_PHOTO, minHeight: GROUP_PHOTO },
+  body: { flex: 1, padding: spacing.md, gap: spacing.xs, justifyContent: "center" },
+  titleRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  title: { ...font.title, flex: 1, fontWeight: "700" },
+  meta: { ...font.caption, color: colors.textSecondary },
+  pressed: { backgroundColor: colors.primaryTint, opacity: 0.28 },
+  // Over the photo's bottom-left corner, clear of the name and chevron.
+  photoAction: { position: "absolute", left: spacing.xs, bottom: spacing.xs },
 });

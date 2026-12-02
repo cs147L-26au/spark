@@ -139,10 +139,9 @@ export default function SpaceDetailScreen() {
       </ScrollView>
 
       <View style={styles.footer}>
-        <Button label="Get directions" onPress={openDirections} />
+        <Button label="Get directions" variant="secondary" onPress={openDirections} />
         <Button
           label={checkedIn ? "Checked in ✓" : "Check in"}
-          variant="secondary"
           onPress={() =>
             // Check-in is a verified flow; toggleCheckIn runs at its success step.
             // Already checked in → jump straight to the checked-in users list.

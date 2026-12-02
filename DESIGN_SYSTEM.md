@@ -104,7 +104,7 @@ Reuse these. Don't rebuild them in a screen.
 | `Toggle` | Animated on/off switch (Figma toggle 1033:400). |
 | `FavoriteButton` | Heart save toggle: instant swap, 1.12× spring, light blue while pressed. |
 | `Icon` | Figma icon set (see list below). `color`, `filled` for active states. |
-| `SpaceCard` | Place/event card, 320 px tall. The photo is the top 3/4 with a rating pill. Below: name + heart, one meta line, optional blue highlight. |
+| `SpaceCard` | Place/event card. A 168 px photo with a rating pill, then name + heart, meta line, and optional blue highlight. Text wraps. |
 | `Tag` | Colored tag chip (blue/yellow/green). |
 | `InterestCard` | Onboarding interest tile. |
 | `ListRow` / `ListCard` | Settings-style rows inside a card (profile, settings, plan builder). Pass `style` to `ListCard` for a white card on the gradient. Pass `chevron={false}` to hide the right caret on a tappable row. |
@@ -124,6 +124,8 @@ Groups-only building blocks live in `src/app/(tabs)/groups/_layout.tsx`:
 - **`InviteDialog`**: friend search popup.
 - **`GroupsTitle`**, **`GroupImage`**, **`GroupMembers`**, **`EditButton`**: page title,
   group photo, member avatars, and pencil button.
+- **`GroupCard`**: a My Groups list row, separate from `SpaceCard`. Photo on the left,
+  text on the right. Background from `groupCardColor(id)`.
 
 **Icons:** basketball, bell, calendar, check, chevron-down/left/right/up, close, coffee,
 clock, cooking, dance, friends, globe, heart (+ hover/pressed), help, hiking, home,
@@ -313,7 +315,10 @@ Every pending invite card, for a group or a plan, ends with `InviteActions`:
 
 ### Cards
 - Use `radius.lg`, a `colors.border` hairline, and `shadow.card`.
-- **Proportions:** the photo takes 3/4 of the card's height and the text takes 1/4.
+- **Proportions:** the photo is 168 px tall. The text block sizes to its content, with
+  17 px padding on every side.
+- **Wrapping:** meta and highlight text wrap, never truncate. The name wraps to 2 lines
+  max (Names and headers rule).
 - **Type:** the name is `font.title` (700). Everything else is `font.caption`; the
   highlight is caption 600 in `primary`.
 - **Meta line:** type, then day/time or hours, then price, then distance, joined with " · ". Never render
@@ -361,6 +366,10 @@ Every pending invite card, for a group or a plan, ends with `InviteActions`:
     section.
 - Page titles are `font.h1` in black. No mascot sits next to a title.
 
+### Space detail
+- Footer: "Get directions" is a secondary `Button` and "Check in" is the primary
+  `Button`. Check-in is the page's main action.
+
 ### Home
 - Explore sections, each with a short title:
   - "Picked for you"
@@ -376,8 +385,13 @@ Every pending invite card, for a group or a plan, ends with `InviteActions`:
 - Match Home's centered wordmark, ink page title, and section spacing. Place the
   compact white "New group" button beside the title.
 - List pending invites first in compact cards with member avatars and the shared
-  invite footer. Keep groups in a vertical list with edge-to-edge photos, white
-  card bodies, and caption-size member counts.
+  invite footer. Keep groups in a vertical list of `GroupCard`s.
+- **Group card:** a row. The photo is a 96 px wide square on the left, stretched to the
+  text block's height. Name, caption-size member count, and avatars sit on the right.
+  The add/change photo button sits on the photo's bottom-left corner.
+- **Group card color:** each card is filled with one `eventColors` pastel, picked by a
+  stable hash of the group id (`groupCardColor`), so colors vary but stay the same
+  between reloads.
 
 ### Brand graphics
 - `SparkMark` draws the mascots at 1.15× inside their box, to trim the PNGs' empty
@@ -416,6 +430,10 @@ Every pending invite card, for a group or a plan, ends with `InviteActions`:
 ## Changelog
 Add a line when you change the system: date, who, and what.
 
+- 2026-12-02: Space detail: Check in is primary and Get directions is secondary.
+- 2026-12-02: `SpaceCard` photo is 168 px (0.7x), with even 17 px text padding and
+  wrapping text. Added `GroupCard` (row layout, photo left) with per-group
+  `eventColors` fills.
 - 2026-12-02, Claude (Agent C). Check-in popups (`checkin/InfoModal`) now match the
   onboarding location sheet exactly. They fade in, sit at the bottom, and have no handle
   or X. Tap the backdrop to dismiss. "Got it" sits in `PopupActions` in the lower right.
