@@ -17,17 +17,17 @@ const INFO = { location: LOCATION_INFO, picture: PICTURE_INFO, hidden: HIDDEN_IN
 
 const STEPS: { text: string; link: string; info: InfoKey }[] = [
   {
-    text: "Verify you're at the check-in location. Depending on your location permissions, we may request a one-time use of your location.",
+    text: "Confirm you're at the space. We may ask for your location once.",
     link: "How is my location used?",
     info: "location",
   },
   {
-    text: "Snap a selfie of yourself in the shared space. We'll only share this picture of you to users you spark and receive a spark from so that people know who they're meeting with.",
+    text: "Take a quick selfie. Only people you match with will see it.",
     link: "How is my picture used?",
     info: "picture",
   },
   {
-    text: "Now, you can view other checked-in users and send sparks (meet up requests) based on your visibility settings.",
+    text: "See who else is here and send sparks (meetup requests).",
     link: "About hidden users & visibility settings",
     info: "hidden",
   },

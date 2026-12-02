@@ -53,7 +53,7 @@ export default function NameScreen() {
           label="Name"
           value={name}
           onChangeText={setName}
-          placeholder="Enter your name"
+          placeholder="What's your name?"
           helper="This is how people will see you on Spark."
           valid={name.trim().length > 0}
           autoCapitalize="words"
@@ -64,7 +64,7 @@ export default function NameScreen() {
           label="Username"
           value={username}
           onChangeText={(t) => setUsername(t.toLowerCase().replace(/\s/g, ""))}
-          placeholder="Enter a username"
+          placeholder="What should your username be?"
           helper="Please use lowercase letters, numbers, and underscores only."
           valid={usernameValid}
           error={usernameError}

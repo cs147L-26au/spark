@@ -1,10 +1,11 @@
+import type { ReactNode } from "react";
 import { View, Text, Pressable, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
 import { Icon } from "./Icon";
 import { colors, spacing } from "../theme";
 
-/** Back chevron + centered title, for pages pushed from the profile. */
-export function ScreenHeader({ title }: { title: string }) {
+/** Back chevron + centered title for pushed pages. `right` is an optional action (e.g. filters). */
+export function ScreenHeader({ title, right }: { title: string; right?: ReactNode }) {
   const router = useRouter();
   return (
     <View style={styles.header}>
@@ -20,7 +21,7 @@ export function ScreenHeader({ title }: { title: string }) {
       <Text style={styles.title} accessibilityRole="header">
         {title}
       </Text>
-      <View style={styles.side} />
+      <View style={[styles.side, styles.right]}>{right}</View>
     </View>
   );
 }
@@ -37,5 +38,6 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.border,
   },
   side: { width: 56 },
+  right: { alignItems: "flex-end" },
   title: { fontSize: 17, fontWeight: "700", color: colors.text },
 });

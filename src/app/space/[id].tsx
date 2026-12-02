@@ -15,12 +15,14 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Button } from "../../components/Button";
+import { SparkMark } from "../../components/Logo";
 import { Tag } from "../../components/Tag";
 import { useApp } from "../../state/AppStore";
-import { getPeopleHere } from "../../data/people";
+import { getPeopleHere, minutesAgoLabel } from "../../data/people";
 import { colors, radius, spacing } from "../../theme";
 import { Icon } from "../../components/Icon";
 import { FavoriteButton } from "../../components/FavoriteButton";
+import { ScreenBackground } from "../../components/ScreenBackground";
 
 export default function SpaceDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -40,6 +42,7 @@ export default function SpaceDetailScreen() {
   if (!space) {
     return (
       <SafeAreaView style={styles.safe}>
+        <ScreenBackground />
         <View style={styles.notFound}>
           <Text style={styles.notFoundText}>Space not found.</Text>
           <Button label="Go back" variant="secondary" onPress={() => router.back()} />
@@ -69,6 +72,7 @@ export default function SpaceDetailScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
+      <ScreenBackground />
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
         {/* Top controls */}
         <View style={styles.topBar}>
@@ -106,7 +110,7 @@ export default function SpaceDetailScreen() {
         <View style={styles.body}>
           <Text style={styles.name}>{space.name}</Text>
           <Text style={styles.meta}>
-            {[space.type, space.distance, space.hours].filter(Boolean).join(" · ")}
+            {[space.type, space.distance, space.hours, space.price].filter(Boolean).join(" · ")}
           </Text>
 
           <View style={styles.tags}>
@@ -187,16 +191,20 @@ export default function SpaceDetailScreen() {
                   <View style={styles.personText}>
                     <Text style={styles.personName}>{p.name}</Text>
                     <Text style={styles.personMeta}>
-                      {p.icon} Into {p.interest} · {p.minsAgo}m ago
+                      {p.icon} Into {p.interest} · {minutesAgoLabel(p.minsAgo)}
                     </Text>
                   </View>
                 </View>
               ))}
 
               {people.length === 0 && !checkedIn ? (
-                <Text style={styles.emptyHere}>
-                  No one's checked in yet — be the first!
-                </Text>
+                <View style={styles.emptyHereBox}>
+                  <SparkMark size={84} variant="confused" />
+                  <Text style={styles.emptyHereTitle}>Nobody's here yet</Text>
+                  <Text style={styles.emptyHere}>
+                    Be the first to check in and spark a connection.
+                  </Text>
+                </View>
               ) : null}
             </ScrollView>
 
@@ -301,11 +309,17 @@ const styles = StyleSheet.create({
   personText: { flex: 1 },
   personName: { fontSize: 15, fontWeight: "600", color: colors.text },
   personMeta: { fontSize: 13, color: colors.textSecondary, marginTop: 1 },
+  emptyHereBox: { alignItems: "center", gap: 4, paddingVertical: spacing.lg },
+  emptyHereTitle: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: colors.text,
+    marginTop: spacing.sm,
+  },
   emptyHere: {
     textAlign: "center",
     color: colors.textMuted,
     fontSize: 14,
-    paddingVertical: spacing.xl,
   },
   footer: {
     paddingHorizontal: spacing.xl,

@@ -97,7 +97,7 @@ export async function getUserLocation(): Promise<LocationResult> {
   }
 }
 
-/** Haversine distance in miles, formatted like "0.3 mi away". */
+/** Haversine distance in miles, formatted like "0.3 miles away". */
 export function distanceLabel(from: Coords, to: Coords): string {
   const R = 3958.8; // Earth radius in miles
   const dLat = toRad(to.latitude - from.latitude);
@@ -109,7 +109,7 @@ export function distanceLabel(from: Coords, to: Coords): string {
       Math.sin(dLon / 2) ** 2;
   const miles = R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   const rounded = miles < 10 ? miles.toFixed(1) : Math.round(miles).toString();
-  return `${rounded} mi away`;
+  return `${rounded} ${Number(rounded) === 1 ? "mile" : "miles"} away`;
 }
 
 const toRad = (deg: number) => (deg * Math.PI) / 180;

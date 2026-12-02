@@ -80,6 +80,12 @@ export const shadow = {
 } as const;
 
 /**
+ * Room a scroll container needs around `shadow.card` so the shadow isn't
+ * clipped (offset 4 + blur 12). Pad horizontal carousels by these.
+ */
+export const shadowSpace = { top: spacing.sm, bottom: spacing.lg + spacing.xs } as const;
+
+/**
  * Complex-flow palette (check-in → spark → meetup), taken from the Figma
  * "A8- [HE edits] complex task med-fi" page. Used only by src/app/checkin/ and
  * src/components/checkin/.
@@ -88,7 +94,7 @@ export const checkinColors = {
   primary: "#1B3FCF", // filled pill buttons, shutter, progress fill, checked boxes
   link: "#063ED4", // --color-text-primary / --color-border-primary: links, outline buttons
   ink: "#1F2430", // headings, names, chip labels
-  textSubtle: "#5B6472", // "Checked in 1 min ago", secondary copy
+  textSubtle: "#5B6472", // "Checked in 1 minute ago", secondary copy
   border: "#B9C0CB", // cards, chips, dropdown, progress track
   tint: "#EEF2FF", // shared-interest chips, selected rows, progress track
   avatarBg: "#9DB0F5",
@@ -111,4 +117,39 @@ export const iconColors = {
 export const dangerColors = {
   text: "#D92D20",
   tint: "#FEF3F2",
+  /** Pastel red outline on a field that needs fixing. */
+  border: "#F4A9A1",
+} as const;
+
+/** Toggle colors from the Figma "Toggle" component (1033:400). */
+export const toggleColors = {
+  offTrack: "#F1F1F1",
+  offThumb: "#B8B8B8",
+  onTrack: "#FFFFFF",
+  on: "#063ED4", // outline + thumb
+} as const;
+
+/**
+ * Event colors a user can pick for a plan. Each one fills the plan's card in
+ * the calendar, with ink text on top (all pass AA contrast with `colors.text`).
+ * Pastels only, reused from existing tokens and space hero colors. Never the
+ * primary, accent (spark/sky/mint), or disabled colors. Keys are stored on the
+ * plan (`Plan.color`).
+ */
+export const eventColors = {
+  // One per hue, in rainbow order (left to right in the picker).
+  red: "#FAD0CB",
+  orange: "#FDD9B8",
+  yellow: colors.tagYellowBg, // #FDECC2
+  green: "#BFE6C8", // space hero color
+  blue: "#C9D6FF", // space hero color
+  purple: "#E7CDFB", // space hero color
+} as const;
+export type EventColor = keyof typeof eventColors;
+
+/** Toast notifications (e.g. "Saved to your favorites!"). Use for every toast. */
+export const toastStyle = {
+  paddingVertical: 17,
+  paddingHorizontal: 16,
+  radius: radius.lg,
 } as const;

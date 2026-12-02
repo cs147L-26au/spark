@@ -80,10 +80,16 @@ export function isMutualSpark(personId: string): boolean {
   return hash(personId + ":mutual") % 5 < 3; // ~60% so demos hit a match quickly
 }
 
-/** "Checked in 1 min ago" / "Checked in 2 hr ago". */
+/** "1 minute ago" / "5 minutes ago" / "2 hours ago". */
+export function minutesAgoLabel(minsAgo: number): string {
+  if (minsAgo < 60) return `${minsAgo} ${minsAgo === 1 ? "minute" : "minutes"} ago`;
+  const hours = Math.floor(minsAgo / 60);
+  return `${hours} ${hours === 1 ? "hour" : "hours"} ago`;
+}
+
+/** "Checked in 1 minute ago" / "Checked in 2 hours ago". */
 export function checkedInAgoLabel(minsAgo: number): string {
-  if (minsAgo < 60) return `Checked in ${minsAgo} min ago`;
-  return `Checked in ${Math.floor(minsAgo / 60)} hr ago`;
+  return `Checked in ${minutesAgoLabel(minsAgo)}`;
 }
 
 /**

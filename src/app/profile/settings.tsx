@@ -1,10 +1,12 @@
-import { View, Text, Switch, ScrollView, Alert, StyleSheet } from "react-native";
+import { View, Text, ScrollView, Alert, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { ScreenHeader } from "../../components/ScreenHeader";
 import { ListCard, ListRow } from "../../components/ListRow";
+import { Toggle } from "../../components/Toggle";
 import { useApp, type NotificationKey } from "../../state/AppStore";
 import { colors, dangerColors, spacing } from "../../theme";
+import { ScreenBackground } from "../../components/ScreenBackground";
 
 const NOTIFICATIONS: { key: NotificationKey; label: string; subtitle: string }[] = [
   { key: "sparks", label: "Spark requests", subtitle: "When someone checked in nearby sparks you" },
@@ -21,7 +23,7 @@ export default function SettingsScreen() {
   const confirmDelete = () =>
     Alert.alert(
       "Delete account?",
-      "This permanently removes your profile, favorites, check-ins, and plans. This can't be undone.",
+      "This deletes your profile, favorites, and plans. You can't undo this.",
       [
         { text: "Cancel", style: "cancel" },
         {
@@ -38,6 +40,7 @@ export default function SettingsScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
+      <ScreenBackground />
       <ScreenHeader title="Settings" />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.section}>
@@ -50,10 +53,9 @@ export default function SettingsScreen() {
                 label={n.label}
                 subtitle={n.subtitle}
                 right={
-                  <Switch
+                  <Toggle
                     value={notificationPrefs[n.key]}
                     onValueChange={(on) => setNotificationPref(n.key, on)}
-                    trackColor={{ true: colors.primary, false: colors.border }}
                     accessibilityLabel={n.label}
                   />
                 }

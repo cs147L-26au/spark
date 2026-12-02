@@ -1,22 +1,88 @@
 import { useEffect, useMemo, useState } from "react";
 import {
+  HOME_SECTIONS,
+  SECTION_PREVIEW,
+  getSectionItems,
+  type HomeSection,
+  type SectionItem,
+} from "../../data/homeSections";
+import { Button } from "../../components/Button";
+import {
   View,
   Text,
   FlatList,
   Pressable,
   StyleSheet,
   RefreshControl,
-  ActivityIndicator,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { Logo } from "../../components/Logo";
+import { Logo, SparkMark } from "../../components/Logo";
+import { SparkHero } from "../../components/checkin/SparkHero";
+import { AnimatedIn } from "../../components/AnimatedIn";
 import { SpaceCard } from "../../components/SpaceCard";
 import { Toast } from "../../components/Toast";
+import { tapLight } from "../../components/haptics";
 import { useApp } from "../../state/AppStore";
-import { colors, radius, spacing } from "../../theme";
+import { colors, radius, shadowSpace, spacing } from "../../theme";
+import { ScreenBackground } from "../../components/ScreenBackground";
+import { useTabBarSpace } from "../../components/tabBarLayout";
+import { useTabBarScroll } from "../../components/TabBarVisibility";
+
+const CAROUSEL_CARD = 248;
+
+/** One explore section: title, a horizontal row of 6 cards, and a See more button. */
+function SectionRow({
+  section,
+  items,
+  isFavorite,
+  onFavorite,
+  onOpen,
+  onSeeMore,
+}: {
+  section: HomeSection;
+  items: SectionItem[];
+  isFavorite: (id: string) => boolean;
+  onFavorite: (id: string) => void;
+  onOpen: (id: string) => void;
+  onSeeMore: () => void;
+}) {
+  return (
+    <View style={styles.section}>
+      <Text style={styles.sectionTitle} accessibilityRole="header">
+        {section.title}
+      </Text>
+      <FlatList
+        horizontal
+        data={items.slice(0, SECTION_PREVIEW)}
+        keyExtractor={(it) => it.space.id}
+        showsHorizontalScrollIndicator={false}
+        style={styles.carousel}
+        contentContainerStyle={styles.carouselContent}
+        ItemSeparatorComponent={() => <View style={{ width: spacing.md }} />}
+        renderItem={({ item }) => (
+          <SpaceCard
+            space={item.space}
+            highlight={item.highlight}
+            width={CAROUSEL_CARD}
+            isFavorite={isFavorite(item.space.id)}
+            onPress={() => onOpen(item.space.id)}
+            onToggleFavorite={() => onFavorite(item.space.id)}
+          />
+        )}
+      />
+      <Button
+        label={`See more ${section.title.toLowerCase()}`}
+        variant="secondary"
+        onPress={onSeeMore}
+      />
+    </View>
+  );
+}
 
 export default function HomeScreen() {
+  const tabBarSpace = useTabBarSpace();
+  const onTabScroll = useTabBarScroll();
   const router = useRouter();
   const {
     onboarding,
@@ -47,24 +113,40 @@ export default function HomeScreen() {
 
   const shown = filter ? spaces.filter((s) => s.type === filter) : spaces;
 
+  const sections = useMemo(
+    () =>
+      HOME_SECTIONS.map((section) => ({
+        section,
+        items: getSectionItems(section.id, spaces, onboarding.interests),
+      })),
+    [spaces, onboarding.interests]
+  );
+
   const onFavorite = (id: string) => {
     const wasFav = isFavorite(id);
     toggleFavorite(id);
-    if (!wasFav) setToast(true);
+    if (!wasFav) {
+      tapLight();
+      setToast(true);
+    }
   };
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
+      <ScreenBackground />
       <Toast
-        message="Saved! Find it in your Favorites tab."
+        message="Saved to your favorites!"
         visible={toast}
         onHide={() => setToast(false)}
+        bottomOffset={tabBarSpace}
       />
 
       <FlatList
         data={shown}
         keyExtractor={(s) => s.id}
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={[styles.listContent, { paddingBottom: tabBarSpace }]}
+        onScroll={onTabScroll}
+        scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
@@ -90,6 +172,21 @@ export default function HomeScreen() {
               </Text>
             ) : null}
 
+            {sections.map(({ section, items }) => (
+              <SectionRow
+                key={section.id}
+                section={section}
+                items={items}
+                isFavorite={isFavorite}
+                onFavorite={onFavorite}
+                onOpen={(id) => router.push(`/space/${id}`)}
+                onSeeMore={() => router.push({ pathname: "/explore/[section]", params: { section: section.id } })}
+              />
+            ))}
+
+            <Text style={[styles.sectionTitle, styles.allTitle]} accessibilityRole="header">
+              All nearby spaces
+            </Text>
             <View style={styles.filterRow}>
               {filters.map((f) => {
                 const active = filter === f.type;
@@ -108,23 +205,28 @@ export default function HomeScreen() {
             </View>
           </View>
         }
-        renderItem={({ item }) => (
-          <SpaceCard
-            space={item}
-            isFavorite={isFavorite(item.id)}
-            onPress={() => router.push(`/space/${item.id}`)}
-            onToggleFavorite={() => onFavorite(item.id)}
-          />
+        renderItem={({ item, index }) => (
+          <AnimatedIn index={index}>
+            <SpaceCard
+              space={item}
+              isFavorite={isFavorite(item.id)}
+              onPress={() => router.push(`/space/${item.id}`)}
+              onToggleFavorite={() => onFavorite(item.id)}
+            />
+          </AnimatedIn>
         )}
         ItemSeparatorComponent={() => <View style={{ height: spacing.lg }} />}
         ListEmptyComponent={
           spacesLoading ? (
             <View style={styles.loadingBox}>
-              <ActivityIndicator color={colors.primary} />
+              <SparkHero decoration="notes" size={72} bounce />
               <Text style={styles.loadingText}>Finding spaces nearby…</Text>
             </View>
           ) : (
-            <Text style={styles.loadingText}>No spaces found in this area.</Text>
+            <View style={styles.loadingBox}>
+              <SparkMark size={84} variant="confused" />
+              <Text style={styles.loadingText}>No spaces found in this area.</Text>
+            </View>
           )
         }
       />
@@ -138,7 +240,7 @@ const styles = StyleSheet.create({
   topBar: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
+    justifyContent: "center",
     paddingTop: spacing.sm,
     paddingBottom: spacing.lg,
   },
@@ -150,11 +252,18 @@ const styles = StyleSheet.create({
     color: colors.warning,
     fontWeight: "500",
   },
+  section: { marginTop: spacing.xl, gap: spacing.md },
+  sectionTitle: { fontSize: 20, fontWeight: "700", color: colors.text },
+  allTitle: { marginTop: spacing.xxl },
+  // Bleed the carousel to the screen edges; pad its content back in.
+  // Vertical padding keeps the cards' drop shadow from being clipped.
+  carousel: { marginHorizontal: -spacing.xl, marginTop: -shadowSpace.top, marginBottom: -spacing.sm },
+  carouselContent: { paddingHorizontal: spacing.xl, paddingTop: shadowSpace.top, paddingBottom: shadowSpace.bottom },
   filterRow: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 8,
-    marginTop: spacing.lg,
+    marginTop: spacing.md,
     marginBottom: spacing.lg,
   },
   chip: {

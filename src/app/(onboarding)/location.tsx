@@ -7,10 +7,11 @@ import { Button } from "../../components/Button";
 import { useApp } from "../../state/AppStore";
 import { searchCities, type CitySuggestion } from "../../services/citySearch";
 import { colors, radius, spacing } from "../../theme";
+import { PopupActions } from "../../components/PopupActions";
 
 const INFO_POINTS = [
-  { icon: "📍", text: "We only use your city or approximate area to suggest shared spaces nearby." },
-  { icon: "🙈", text: "Your exact location is never shown to other people." },
+  { icon: "📍", text: "We use your area to suggest spaces nearby." },
+  { icon: "🙈", text: "Others never see your exact location." },
   { icon: "⚙️", text: "You can turn location off anytime in Settings." },
 ];
 
@@ -94,12 +95,12 @@ export default function LocationScreen() {
     // Otherwise explain what happened and let them enter a city instead.
     const messages: Record<string, string> = {
       denied:
-        "Location access was denied. Enable it in Settings → Expo Go → Location, or enter your city below.",
+        "Location access is off. Turn it on in Settings or type your city below.",
       "services-off":
-        "Location Services are off. Turn them on in Settings, or enter your city below.",
+        "Location Services are off. Turn them on in Settings or type your city below.",
       unavailable:
-        "Couldn't get a location fix. Try again, or enter your city below.",
-      error: "Something went wrong getting your location. Enter your city below.",
+        "We couldn't find you. Try again or type your city below.",
+      error: "Something went wrong. Type your city below instead.",
     };
     setStatusMsg(messages[result.status] ?? messages.error);
   };
@@ -114,7 +115,7 @@ export default function LocationScreen() {
     setLocatingCity(false);
     if (!ok) {
       setStatusMsg(
-        `We couldn't find "${city.trim()}". Pick a city from the list, or share your current location instead.`
+        `We couldn't find "${city.trim()}". Try picking one from the list.`
       );
       return;
     }
@@ -157,7 +158,7 @@ export default function LocationScreen() {
           label="City"
           value={city}
           onChangeText={onChangeCity}
-          placeholder="Enter city"
+          placeholder="Which city are you in?"
           autoCapitalize="words"
           autoCorrect={false}
         />
@@ -213,7 +214,9 @@ export default function LocationScreen() {
                 </View>
               ))}
             </View>
-            <Button label="Got it" onPress={() => setShowInfo(false)} />
+            <PopupActions>
+              <Button label="Got it" style={styles.popupButton} onPress={() => setShowInfo(false)} />
+            </PopupActions>
           </Pressable>
         </Pressable>
       </Modal>
@@ -222,6 +225,7 @@ export default function LocationScreen() {
 }
 
 const styles = StyleSheet.create({
+  popupButton: { minWidth: 120 },
   link: { fontSize: 15, fontWeight: "600", color: colors.primary },
   statusBox: {
     backgroundColor: colors.primaryTint,

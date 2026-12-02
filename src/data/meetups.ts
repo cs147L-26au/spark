@@ -1,3 +1,4 @@
+import { minutesAgoLabel } from "./people";
 /**
  * Meetup ideas + records for the check-in → spark → meetup flow (Agent C).
  * Ideas are keyed by space type so suggestions fit the place you're in.
@@ -55,13 +56,12 @@ export function getMeetupIdeas(spaceType: string | undefined): string[] {
   return match ? IDEAS_BY_TYPE[match] : DEFAULT_IDEAS;
 }
 
-/** "Just now" / "5 min ago" / "2 hr ago" / "Mar 3". */
+/** "Just now" / "5 minutes ago" / "2 hours ago" / "March 3". */
 export function endedAgoLabel(endedAt: number, now = Date.now()): string {
   const mins = Math.floor((now - endedAt) / 60000);
   if (mins < 1) return "Just now";
-  if (mins < 60) return `${mins} min ago`;
-  if (mins < 60 * 24) return `${Math.floor(mins / 60)} hr ago`;
-  return new Date(endedAt).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  if (mins < 60 * 24) return minutesAgoLabel(mins);
+  return new Date(endedAt).toLocaleDateString(undefined, { month: "long", day: "numeric" });
 }
 
 /** "Just now · 2 ideas completed". */

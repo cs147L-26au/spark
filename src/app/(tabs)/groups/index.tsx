@@ -1,25 +1,26 @@
 import { useState } from "react";
 import { useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { Icon } from "../../../components/Icon";
+import { Toast } from "../../../components/Toast";
+import { useTabBarSpace } from "../../../components/tabBarLayout";
+import { PopupActions } from "../../../components/PopupActions";
 import { useApp } from "../../../state/AppStore";
 import { colors, radius, spacing } from "../../../theme";
-import { groupFont, EditButton, GroupImage, GroupMembers, GroupsScreen, GroupsTitle, Pager, Panel, Pill, TextDialog, ui, useGroupImages, useGroups } from "./_layout";
-
-const PAGE_SIZE = 3;
+import { groupFont, EditButton, GroupImage, GroupMembers, GroupsScreen, GroupsTitle, InviteActions, Pager, Panel, Pill, ui, useGroupImages, useGroups } from "./_layout";
 
 export default function MyGroups() {
   const router = useRouter();
-  const { friends, createGroup, renameGroup } = useApp();
+  const { friends } = useApp();
   const { groups, pendingInvites, respondToInvite } = useGroups();
   const { images, setImage } = useGroupImages();
-  const [page, setPage] = useState(0);
   const [invitePage, setInvitePage] = useState(0);
   const [editingImage, setEditingImage] = useState<string>();
   const [pickingImage, setPickingImage] = useState(false);
   const [imageError, setImageError] = useState(false);
-  const [creatingGroup, setCreatingGroup] = useState(false);
+  const [joinedName, setJoinedName] = useState<string>();
+  const tabBarSpace = useTabBarSpace();
   const currentInvitePage = Math.min(invitePage, Math.max(0, pendingInvites.length - 1));
   const invite = pendingInvites[currentInvitePage];
 
@@ -39,33 +40,36 @@ export default function MyGroups() {
       }
     } catch {
       setImageError(true);
+      setEditingImage(id);
     } finally {
       setPickingImage(false);
     }
   }
 
-  function groupCard(group: { id: string; name: string; memberIds: string[] }, actions?: React.ReactNode) {
+  function groupCard(group: { id: string; name: string; memberIds: string[] }, actions?: React.ReactNode, title = group.name) {
     const open = () => router.push({ pathname: "/groups/calendar/[id]", params: { id: group.id } });
     return <View key={group.id} style={[ui.card, actions ? styles.invitedCard : styles.groupCard]}>
       {!actions && <Pressable accessibilityRole="button" accessibilityLabel={`Open ${group.name}`} onPress={open}
         style={({ pressed }) => [StyleSheet.absoluteFill, pressed && styles.cardPressed]} />}
       <View style={[styles.group, actions ? styles.invitedHeader : undefined]} pointerEvents={actions ? "auto" : "box-none"}>
         <View style={styles.thumbnail} pointerEvents={actions ? "auto" : "box-none"}>
-          <View style={ui.flex} pointerEvents="none"><GroupImage key={images[group.id]} uri={images[group.id]} /></View>
-          {!actions && <View style={ui.cornerEdit}>
+          {images[group.id] || actions
+            ? <View style={ui.flex} pointerEvents="none"><GroupImage key={images[group.id]} uri={images[group.id]} /></View>
+            : <GroupImage label={`Add a photo for ${group.name}`} onAdd={() => { if (!pickingImage) chooseImage(group.id); }} />}
+          {!actions && images[group.id] && <View style={ui.cornerEdit}>
             <EditButton label={`Edit group image for ${group.name}`} onPress={() => setEditingImage(group.id)} />
           </View>}
         </View>
         <View style={styles.info} pointerEvents={actions ? "auto" : "none"}>
           <View style={ui.row}>
-            <Text style={[groupFont.subtitle, ui.flex]}>{group.name}</Text>
+            <Text style={[actions ? groupFont.label : groupFont.subtitle, ui.flex]} numberOfLines={2} ellipsizeMode="tail">{title}</Text>
             {!actions && <Icon name="chevron-right" size={16} color={colors.primaryDark} />}
           </View>
           <Text style={groupFont.muted}>{group.memberIds.length} {group.memberIds.length === 1 ? "member" : "members"}</Text>
           <View style={styles.members}><GroupMembers memberIds={group.memberIds} friends={friends} /></View>
         </View>
       </View>
-      {actions && <View style={[ui.row, ui.inviteFooter]}>{actions}</View>}
+      {actions}
     </View>;
   }
 
@@ -73,39 +77,44 @@ export default function MyGroups() {
     if (!invite) return;
     respondToInvite(invite, accept);
     setInvitePage(Math.min(currentInvitePage, Math.max(0, pendingInvites.length - 2)));
-    if (accept) setPage(0);
+    if (accept) setJoinedName(invite.name);
   }
 
-  return <GroupsScreen home>
+  function confirmDecline() {
+    Alert.alert(
+      "Decline this invite?",
+      "The other group members won't see that you declined.",
+      [
+        { text: "Cancel", style: "cancel" },
+        { text: "Yes, decline", style: "destructive", onPress: () => answerInvite(false) },
+      ]
+    );
+  }
+
+  const inviterName = invite && (friends.find((f) => f.id === invite.inviterId)?.name.split(" ")[0] ?? "A friend");
+
+  return <GroupsScreen home overlay={
+    <Toast message={`Successfully joined ${joinedName ?? "the group"}!`} visible={!!joinedName}
+      onHide={() => setJoinedName(undefined)} bottomOffset={tabBarSpace} />
+  }>
     <View style={styles.heading}>
-      <GroupsTitle action={<Pill label="+ New Group" onPress={() => setCreatingGroup(true)} prominent />}>My Groups</GroupsTitle>
+      <GroupsTitle action={<Pill label="New Group" primary trailingIcon="plus"
+        onPress={() => router.push("/groups/new")} />}>My Groups</GroupsTitle>
     </View>
-    {groups.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map((group) => groupCard(group))}
-    <Pager page={page} count={Math.max(1, Math.ceil(groups.length / PAGE_SIZE))} onChange={setPage} />
     {invite && <View style={styles.invites}>
-      {groupCard(invite, <>
-        <Pill label="Accept Invite" onPress={() => answerInvite(true)} />
-        <Pill label="Decline Invite" onPress={() => answerInvite(false)} />
-      </>)}
+      {groupCard(invite, <InviteActions decline={confirmDecline} accept={() => answerInvite(true)} />, `${inviterName} has invited you to ${invite.name}!`)}
       <Pager page={currentInvitePage} count={pendingInvites.length} onChange={setInvitePage} />
     </View>}
-    {creatingGroup && <TextDialog title="New Group" placeholder="Enter a group name" confirm
-      close={() => setCreatingGroup(false)} save={(name) => {
-        const id = createGroup();
-        renameGroup(id, name);
-        setPage(Math.floor(groups.length / PAGE_SIZE));
-        router.push({ pathname: "/groups/calendar/[id]", params: { id } });
-      }} />}
-    {editingImage && <Panel close={() => { if (!pickingImage) closeImageEditor(); }} field={
-      <View style={[ui.row, ui.wrap]}>
-        <Pill label="Choose photo" disabled={pickingImage} onPress={() => chooseImage(editingImage)} />
-        {images[editingImage] && <Pill label="Remove image" disabled={pickingImage} onPress={() => {
+    {groups.map((group) => groupCard(group))}
+    {editingImage && <Panel title="Group photo" close={() => { if (!pickingImage) closeImageEditor(); }}>
+      {imageError && <Text accessibilityLiveRegion="polite" style={groupFont.muted}>Couldn’t open your photo library. Try again.</Text>}
+      <PopupActions>
+        {images[editingImage] && <Pill label="Remove photo" disabled={pickingImage} onPress={() => {
           setImage(editingImage);
           closeImageEditor();
         }} />}
-      </View>
-    }>
-      {imageError && <Text accessibilityLiveRegion="polite" style={groupFont.muted}>Couldn’t open your photo library. Try again.</Text>}
+        <Pill label="Choose photo" primary disabled={pickingImage} onPress={() => chooseImage(editingImage)} />
+      </PopupActions>
     </Panel>}
   </GroupsScreen>;
 }
@@ -120,5 +129,5 @@ const styles = StyleSheet.create({
   thumbnail: { width: "44%", flexShrink: 1, aspectRatio: 1.05 },
   info: { flex: 1, justifyContent: "center", gap: spacing.xs },
   members: { marginTop: spacing.sm },
-  invites: { marginTop: spacing.md, gap: spacing.md },
+  invites: { marginBottom: spacing.xl, gap: spacing.md },
 });

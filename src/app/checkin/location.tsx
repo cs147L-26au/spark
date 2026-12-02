@@ -23,6 +23,11 @@ type Status =
   | { kind: "no-location" };
 
 /** Step 3 — verify the user is physically at the space. */
+function distanceLabelFromMiles(miles: number): string {
+  const rounded = miles < 10 ? miles.toFixed(1) : Math.round(miles).toString();
+  return `${rounded} ${Number(rounded) === 1 ? "mile" : "miles"}`;
+}
+
 export default function CheckinLocationScreen() {
   const router = useRouter();
   const { spaceId, space } = useCheckinParams();
@@ -89,7 +94,7 @@ export default function CheckinLocationScreen() {
       : status.kind === "verified"
         ? `You're at ${placeName}!`
         : status.kind === "far"
-          ? `You're about ${status.miles < 10 ? status.miles.toFixed(1) : Math.round(status.miles)} mi from ${placeName}. Move closer and retry.`
+          ? `You're about ${distanceLabelFromMiles(status.miles)} from ${placeName}. Move closer and retry.`
           : "We couldn't get your location. Check location permissions and retry.";
 
   const failed = status.kind === "far" || status.kind === "no-location";

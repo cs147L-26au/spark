@@ -20,6 +20,7 @@ import { INTERESTS } from "../../data/interests";
 import { useApp } from "../../state/AppStore";
 import { colors, radius, spacing } from "../../theme";
 import { Icon } from "../../components/Icon";
+import { ScreenBackground } from "../../components/ScreenBackground";
 
 const USERNAME_RE = /^[a-z0-9_]+$/;
 
@@ -92,6 +93,7 @@ export default function EditProfileScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
+      <ScreenBackground />
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -140,7 +142,7 @@ export default function EditProfileScreen() {
               label="Name"
               value={name}
               onChangeText={setNameDraft}
-              placeholder="Enter your name"
+              placeholder="What's your name?"
               valid={nameValid}
               autoCapitalize="words"
               autoCorrect={false}
@@ -149,7 +151,7 @@ export default function EditProfileScreen() {
               label="Username"
               value={username}
               onChangeText={(t) => setUsernameDraft(t.toLowerCase().replace(/\s/g, ""))}
-              placeholder="Enter a username"
+              placeholder="What should your username be?"
               valid={usernameValid}
               error={usernameError}
               autoCapitalize="none"
@@ -160,7 +162,7 @@ export default function EditProfileScreen() {
               label="Location"
               value={city}
               onChangeText={setCityDraft}
-              placeholder="Enter your city"
+              placeholder="Which city are you in?"
               autoCapitalize="words"
               autoCorrect={false}
             />

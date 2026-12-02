@@ -1,7 +1,9 @@
-import { View, Text, Pressable, Image, StyleSheet } from "react-native";
+import { View, Text, Image, StyleSheet } from "react-native";
 import { colors, radius, shadow, spacing } from "../theme";
 import type { Space } from "../data/spaces";
+import { Bounceable } from "./Bounceable";
 import { FavoriteButton } from "./FavoriteButton";
+import { Icon } from "./Icon";
 
 /** A space in a feed/list: hero color block, name, meta, and a favorite heart. */
 export function SpaceCard({
@@ -9,16 +11,23 @@ export function SpaceCard({
   isFavorite,
   onPress,
   onToggleFavorite,
+  highlight,
+  width,
 }: {
   space: Space;
   isFavorite: boolean;
   onPress: () => void;
   onToggleFavorite: () => void;
+  /** Extra line in the brand color (e.g. event time or check-in trend). */
+  highlight?: string;
+  /** Fixed width, for horizontal carousels. */
+  width?: number;
 }) {
   return (
-    <Pressable
+    <Bounceable
       onPress={onPress}
-      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+      accessibilityLabel={space.name}
+      style={[styles.card, width != null && { width }]}
     >
       <View style={[styles.hero, { backgroundColor: space.heroColor }]}>
         {space.photoUrl ? (
@@ -27,8 +36,10 @@ export function SpaceCard({
             style={styles.heroImg}
             resizeMode="cover"
           />
-        ) : (
+        ) : space.emoji ? (
           <Text style={styles.heroEmoji}>{space.emoji}</Text>
+        ) : (
+          <Icon name="image" size={32} color={colors.textMuted} />
         )}
       </View>
 
@@ -46,11 +57,16 @@ export function SpaceCard({
           </View>
         </View>
         <Text style={styles.meta} numberOfLines={1}>
-          {[space.type, space.hours].filter(Boolean).join(" · ")}
+          {[space.type, space.hours, space.price].filter(Boolean).join(" · ")}
         </Text>
         <Text style={styles.distance}>{space.distance}</Text>
+        {highlight ? (
+          <Text style={styles.highlight} numberOfLines={1}>
+            {highlight}
+          </Text>
+        ) : null}
       </View>
-    </Pressable>
+    </Bounceable>
   );
 }
 
@@ -63,7 +79,6 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     ...shadow.card,
   },
-  pressed: { opacity: 0.95 },
   hero: {
     height: 108,
     alignItems: "center",
@@ -81,4 +96,5 @@ const styles = StyleSheet.create({
   heartBtn: { paddingLeft: spacing.sm },
   meta: { fontSize: 14, color: colors.textSecondary },
   distance: { fontSize: 13, color: colors.textMuted, marginTop: 2 },
+  highlight: { fontSize: 13, fontWeight: "600", color: colors.primary, marginTop: 4 },
 });

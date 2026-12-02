@@ -30,16 +30,16 @@ export default function ConfirmScreen() {
     { label: "Username", value: o.username ? `@${o.username}` : "—", href: "/(onboarding)/name" },
     { label: "Location", value: o.city || "—", href: "/(onboarding)/location" },
     { label: "Interests", value: interestLabels || "—", href: "/(onboarding)/interests" },
-    { label: "Space prefs", value: prefsSummary, href: "/(onboarding)/preferences" },
+    { label: "Space preferences", value: prefsSummary, href: "/(onboarding)/preferences" },
   ];
 
   return (
     <OnboardingScaffold
       step={5}
       total={5}
-      title="Confirm your info"
+      title="Confirm your information"
       subtitle="Tap any row to edit it."
-      primaryLabel="Confirm info"
+      primaryLabel="Confirm information"
       onPrimary={() => router.push("/(onboarding)/finding")}
     >
       <View style={styles.card}>

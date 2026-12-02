@@ -19,6 +19,8 @@ export type Space = {
   tags: SpaceTag[];
   description: string;
   checkins: number;
+  /** Event cost: "Free", or "$" to "$$$" for paid events. */
+  price?: string;
   /** Geo coordinates (from Google Places) for map markers. */
   lat?: number;
   lng?: number;
@@ -29,7 +31,7 @@ export const SPACES: Space[] = [
     id: "cafe-abc",
     name: "Cafe ABC",
     type: "Cafe",
-    distance: "0.3 mi away",
+    distance: "0.3 miles away",
     hours: "Open until 10 PM",
     heroColor: "#C9D6FF",
     emoji: "☕️",
@@ -46,7 +48,7 @@ export const SPACES: Space[] = [
     id: "library-xyz",
     name: "Library XYZ",
     type: "Library",
-    distance: "2 mi away",
+    distance: "2 miles away",
     hours: "Open until 9 PM",
     heroColor: "#AEC2FF",
     emoji: "📚",
@@ -63,7 +65,7 @@ export const SPACES: Space[] = [
     id: "green-park-hub",
     name: "Green Park Hub",
     type: "Park",
-    distance: "1.1 mi away",
+    distance: "1.1 miles away",
     hours: "Open until dusk",
     heroColor: "#BFE6C8",
     emoji: "🌳",
@@ -80,7 +82,7 @@ export const SPACES: Space[] = [
     id: "maker-loft",
     name: "Maker Loft",
     type: "Studio",
-    distance: "0.8 mi away",
+    distance: "0.8 miles away",
     hours: "Open until 11 PM",
     heroColor: "#E7CDFB",
     emoji: "🛠️",

@@ -15,12 +15,22 @@ export type TimeOfDay = "Morning" | "Afternoon" | "Night";
 export const PLAN_TIME_CHOICES: ReadonlyArray<readonly [TimeOfDay, string]> = [
   ["Morning", "☀️"], ["Afternoon", "⛅"], ["Night", "🌙"],
 ];
+/** What each mood reads as in the plan builder: always a verb phrase. */
+export const MOOD_LABELS: Record<Mood, string> = {
+  Work: "Getting work done",
+  Creative: "Creating art",
+  Exercise: "Working out",
+  Meal: "Grabbing a bite",
+  Party: "Partying",
+  Other: "Something else",
+};
+
 export const PLAN_MOOD_CHOICES: ReadonlyArray<readonly [Mood, string]> = [
   ["Work", "📚"], ["Creative", "🎨"], ["Exercise", "🏃"],
   ["Meal", "🍽️"], ["Party", "🎉"], ["Other", "✨"],
 ];
 export type AttendeeResponse = "invited" | "accepted" | "rejected";
-export type Group = { id: string; name: string; memberIds: string[]; calendarId: string };
+export type Group = { id: string; name: string; memberIds: string[]; calendarId: string; description?: string };
 
 export type PlanInput = {
   groupId: string;
@@ -30,7 +40,67 @@ export type PlanInput = {
   joining: "Solo" | "Group";
   attendeeIds: string[];
   activity?: string;
+  /** Every mood picked in the builder (multi-select). `mood` is the first one. */
+  moods?: Mood[];
+  /** Calendar-style fields from the plan builder. All optional so older plans still work. */
+  title?: string;
+  /** e.g. "10:00 AM" */
+  startTime?: string;
+  endTime?: string;
+  /** IANA zone, e.g. "America/Los_Angeles". */
+  timeZone?: string;
+  repeat?: PlanRepeat;
+  /** Key of `eventColors` in the theme. */
+  color?: string;
+  description?: string;
+  /** Placeholder: other calendars to sync to (no real sync yet). */
+  syncTo?: ExternalCalendar[];
 };
+
+export type PlanRepeat = "none" | "daily" | "weekly" | "monthly" | "yearly";
+export const REPEAT_OPTIONS: ReadonlyArray<readonly [PlanRepeat, string]> = [
+  ["none", "Does not repeat"], ["daily", "Every day"], ["weekly", "Every week"],
+  ["monthly", "Every month"], ["yearly", "Every year"],
+];
+
+export type ExternalCalendar = "google" | "outlook" | "apple";
+export const EXTERNAL_CALENDARS: ReadonlyArray<readonly [ExternalCalendar, string]> = [
+  ["google", "Google Calendar"], ["outlook", "Outlook"], ["apple", "Apple Calendar"],
+];
+
+export const TIME_ZONES: ReadonlyArray<readonly [string, string]> = [
+  ["America/Los_Angeles", "Pacific Time"], ["America/Denver", "Mountain Time"],
+  ["America/Chicago", "Central Time"], ["America/New_York", "Eastern Time"],
+  ["Pacific/Honolulu", "Hawaii Time"], ["Europe/London", "London"], ["Asia/Tokyo", "Tokyo"],
+];
+
+/** Every 15 minutes, "12:00 AM" to "11:45 PM". */
+export const TIME_OPTIONS: string[] = Array.from({ length: 96 }, (_, i) => {
+  const h = Math.floor(i / 4);
+  const m = (i % 4) * 15;
+  return `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+});
+
+/** "10:30 AM" → minutes after midnight (630). Undefined if it isn't a valid time. */
+export function parseTime(value: string): number | undefined {
+  const match = /^(1[0-2]|0?[1-9]):([0-5]\d)\s*(AM|PM)/i.exec(value.trim());
+  if (!match) return undefined;
+  const hour = Number(match[1]) % 12 + (match[3].toUpperCase() === "PM" ? 12 : 0);
+  return hour * 60 + Number(match[2]);
+}
+
+/** Minutes after midnight → "10:30 AM". Wraps past midnight. */
+export function formatTime(minutes: number): string {
+  const total = ((Math.round(minutes) % 1440) + 1440) % 1440;
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  return `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+}
+
+function timeOfDayFor(time: string): TimeOfDay {
+  const minutes = parseTime(time) ?? 12 * 60;
+  return minutes < 12 * 60 ? "Morning" : minutes < 17 * 60 ? "Afternoon" : "Night";
+}
 
 export type Plan = PlanInput & {
   id: string;
@@ -62,13 +132,14 @@ export const GROUP_INVITE_RESPONSES: Record<string, Record<string, "invited" | "
 };
 
 export const SEED_PLANS: Plan[] = [
+  // Plans with friends live on group calendars. The solo calendar only has solo plans.
   {
-    id: "coffee-invite", groupId: SOLO_GROUP, date: DEMO_DATE, title: "Coffee with Rebecca",
+    id: "coffee-invite", groupId: "rebecca", date: DEMO_DATE, title: "Coffee with Rebecca",
     timeOfDay: "Afternoon", time: "2:00 PM", mood: "Meal", joining: "Group",
     attendeeIds: [FRIENDS[0].id], placeId: SPACES[0].id, place: SPACES[0], notes: "", invitePending: true,
   },
   {
-    id: "volleyball", groupId: SOLO_GROUP, date: DEMO_DATE, title: "Volleyball Practice",
+    id: "volleyball", groupId: "cs147", date: DEMO_DATE, title: "Volleyball Practice",
     timeOfDay: "Morning", time: "10:00 AM", mood: "Exercise", joining: "Group",
     attendeeIds: FRIENDS.map(({ id }) => id), placeId: SPACES[2].id, place: SPACES[2], notes: "",
     attendeeResponses: { [FRIENDS[0].id]: "accepted", [FRIENDS[2].id]: "rejected" },
@@ -78,14 +149,22 @@ export const SEED_PLANS: Plan[] = [
     timeOfDay: "Afternoon", time: "5:30 PM", mood: "Work", joining: "Solo",
     attendeeIds: [], placeId: SPACES[1].id, place: SPACES[1], notes: "",
   },
+  {
+    id: "morning-walk", groupId: SOLO_GROUP, date: DEMO_DATE, title: "Morning Walk",
+    timeOfDay: "Morning", time: "8:30 AM", mood: "Exercise", joining: "Solo",
+    attendeeIds: [], placeId: SPACES[2].id, place: SPACES[2], notes: "",
+  },
 ];
 
 export function planSchedule(input: PlanInput) {
-  const timeOfDay = input.timeOfDay ?? (input.mood === "Meal" ? "Morning" : "Afternoon");
-  const time = { Morning: "8:30 AM", Afternoon: "2:00 PM", Night: "7:00 PM" }[timeOfDay];
-  const title = input.mood === "Meal"
+  const timeOfDay = input.timeOfDay ?? (input.startTime ? timeOfDayFor(input.startTime)
+    : input.mood === "Meal" ? "Morning" : "Afternoon");
+  const time = input.startTime
+    ? input.endTime ? `${input.startTime} – ${input.endTime}` : input.startTime
+    : { Morning: "8:30 AM", Afternoon: "2:00 PM", Night: "7:00 PM" }[timeOfDay];
+  const title = input.title?.trim() || (input.mood === "Meal"
     ? { Morning: "Breakfast", Afternoon: "Lunch", Night: "Dinner" }[timeOfDay]
-    : input.activity || input.mood;
+    : input.activity || input.mood);
   return { timeOfDay, time, title };
 }
 

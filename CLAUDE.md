@@ -122,11 +122,36 @@ async-safe `useRef` pattern (`coordsRef`) when an async action needs the freshes
 `sky` `#7CC4F8`, `mint` `#C9F5A8`, `text` ink `#141414`. Spark sparkle gradient is
 sky→mint (see `PlacesMap.tsx` / `logoAssets.ts`).
 
+**Design system → [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md).** It's the shared source
+of truth for every token, component, and UI pattern. All four roles read it before
+building UI, and **update it in the same change** whenever you add or change a token,
+component, or pattern. Add a line to its Changelog. If a request would **contradict** a
+documented pattern in a major way, ask the user before changing anything. Make
+consistent changes directly.
+
+Key rules (full detail in `DESIGN_SYSTEM.md`):
+- **Popups:** the confirming CTA is always in the **lower right corner**. Use
+  `PopupActions`, with Cancel or secondary on the left and the confirm last.
+- **Toasts:** only via `Toast` + `toastStyle`. Pass `bottomOffset` on tab screens.
+- **Text fields:** the placeholder is a short gray question. Rename in place with
+  `EditableTitle`. Show blocked submits with a persistent `FieldError`, never a toast.
+- **Names and headers:** 2 lines max with "...". The pencil goes right after the text.
+- **Invites:** use the shared `InviteActions` footer. Page-level creates are
+  `<Pill primary />`.
+- **Tab bar:** only on the four main tab pages. It's hidden on every detail page.
+- **Empty states:** text only, no graphics.
+- **Forms:** calendar-style sections of `ListCard` rows, with no sticky footers. End with
+  a full-width primary `Button` (the onboarding "Get started" style).
+- **Cards:** "Today", "Tomorrow", or the full weekday, plus a `Space.price`. Pad scroll
+  rows by `shadowSpace`.
+
 ### Components (reuse these)
 `Button` (`variant`, `loading`, `disabled`), `TextField`, `Toast`, `ProgressBar`,
 `OnboardingScaffold` (back + progress + title + footer button — use it for any stepped
 flow), `Tag`, `SpaceCard`, `InterestCard`, `Logo`/`SparkMark`, `PlacesMap` (Leaflet map:
-user = blue dot, places = spark pins).
+user = blue dot, places = spark pins), `PopupActions`, `EditableTitle`, `FieldError`,
+`Toggle`, `FavoriteButton`, `ScreenHeader`, `ScreenBackground`. The full list is in
+`DESIGN_SYSTEM.md`.
 
 ### Data & services
 - `data/spaces.ts` — `Space` type + `SPACES` mock + `getSpace()`.
@@ -147,6 +172,13 @@ user = blue dot, places = spark pins).
 - **StyleSheet + tokens** co-located at the bottom of each screen; every value from `theme`.
 - **SafeAreaView** with explicit `edges` on every top-level screen.
 - **Typecheck green** (`npm run typecheck`) is the definition of "done" for a handoff.
+- **Copy: concise, casual, friendly.** Keep every sentence and instruction short. Split
+  long thoughts into two short sentences instead of chaining clauses with commas.
+  Aim for one idea per sentence. Casual shorthand like "vs." or "collab" is fine. Avoid
+  clipped UI abbreviations that read as jargon ("info", "prefs", "min", "hr", "mi"); write
+  "information", "preferences", "minutes", "hours", "miles". Contractions are encouraged.
+  Example: "Take a quick selfie. Only people you match with will see it."
+- **No emojis in new UI** unless asked. Use the Figma icon set (`components/Icon.tsx`).
 
 ---
 
@@ -294,6 +326,9 @@ needs a logic/behavior change, **flag it to the owning agent** instead of making
 ---
 
 ## Coordination between agents
+
+- **`DESIGN_SYSTEM.md` is shared and append/update-only.** Anyone may update it, but
+  don't delete another role's entries. Log every change in its Changelog.
 
 - **Lanes:** Agent C → `checkin/` + `people.ts`; Agent M → `groups/` + `friends.ts`/
   `plans.ts`; Agent P → styling across all; Foundation → existing screens. Don't cross lanes.

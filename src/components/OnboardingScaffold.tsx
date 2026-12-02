@@ -14,6 +14,7 @@ import { ProgressBar } from "./ProgressBar";
 import { Button } from "./Button";
 import { colors, spacing } from "../theme";
 import { Icon } from "./Icon";
+import { ScreenBackground } from "./ScreenBackground";
 
 type Props = {
   step: number;
@@ -58,6 +59,7 @@ export function OnboardingScaffold({
 
   return (
     <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
+      <ScreenBackground />
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === "ios" ? "padding" : undefined}

@@ -62,8 +62,8 @@ export function InfoModal({
 export const LOCATION_INFO: { title: string; rows: InfoRow[] } = {
   title: "How we use your location",
   rows: [
-    { icon: "pin", text: "We use your location to verify you're actually at the check-in location." },
-    { icon: "users", text: "Your precise location is never shared with other users." },
+    { icon: "pin", text: "We use your location to confirm you're at the space." },
+    { icon: "users", text: "Others never see your exact location." },
     { icon: "settings", text: "You can adjust location settings anytime in Settings." },
   ],
 };
@@ -71,10 +71,10 @@ export const LOCATION_INFO: { title: string; rows: InfoRow[] } = {
 export const PICTURE_INFO: { title: string; rows: InfoRow[] } = {
   title: "How we use your picture",
   rows: [
-    { icon: "pin", text: "We request users' pictures so users know who they're meeting with." },
+    { icon: "pin", text: "Pictures help people know who they're meeting." },
     {
       icon: "users",
-      text: "Your check-in picture is only shown to people you've sparked and received a spark from.",
+      text: "Only people you match with see your picture.",
     },
   ],
 };
@@ -84,11 +84,11 @@ export const HIDDEN_INFO: { title: string; rows: InfoRow[] } = {
   rows: [
     {
       icon: "users",
-      text: "You can edit visibility settings based on what user groups you're comfortable meeting with.",
+      text: "Choose who you're comfortable meeting in your visibility settings.",
     },
     {
       icon: "hidden",
-      text: "We hide users based on your visibility settings. Hidden users can't see you in their checked-in users list, though we still allow you to see their username and why they were hidden for full transparency.",
+      text: "We hide people based on your visibility settings. They can't see you either. You can still see their username and why they're hidden.",
     },
   ],
 };
@@ -117,5 +117,6 @@ const styles = StyleSheet.create({
   body: { ...font.body, color: checkinColors.textSubtle, lineHeight: 21 },
   row: { flexDirection: "row", gap: spacing.md, alignItems: "flex-start" },
   rowText: { ...font.caption, color: colors.text, flex: 1, lineHeight: 19 },
-  button: { marginTop: spacing.sm },
+  // Popup CTAs sit in the lower right corner (see DESIGN_SYSTEM.md).
+  button: { marginTop: spacing.sm, alignSelf: "flex-end", minWidth: 120 },
 });

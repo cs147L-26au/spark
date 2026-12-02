@@ -13,6 +13,7 @@ import { getUserLocation, geocodeCity, type Coords, type LocationResult } from "
 import { fetchNearbySpaces, hasPlacesKey } from "../services/places";
 import { FRIENDS, SELF, type Friend } from "../data/friends";
 import { GROUPS, SEED_PLANS, planSchedule, suggestSpaces, type Group, type Plan, type PlanInput } from "../data/plans";
+import { getPlaceholderSpace } from "../data/homeSections";
 
 /**
  * Lightweight in-memory store for the prototype. Holds onboarding answers,
@@ -81,7 +82,8 @@ type AppContextValue = {
   groups: Group[];
   friends: Friend[];
   plans: Plan[];
-  createGroup: () => string;
+  /** Adds a group. Details are optional so a bare call still makes "New Group". */
+  createGroup: (details?: { name?: string; memberIds?: string[]; description?: string }) => string;
   renameGroup: (id: string, name: string) => void;
   inviteToGroup: (id: string, friendId: string) => void;
   generatePlan: (input: PlanInput) => Space[];
@@ -199,7 +201,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const findSpace = useCallback(
-    (id: string) => spaces.find((s) => s.id === id) ?? SPACES.find((s) => s.id === id),
+    (id: string) =>
+      spaces.find((s) => s.id === id) ??
+      SPACES.find((s) => s.id === id) ??
+      // Home section placeholder cards ("ph-events-3"), so they open normally.
+      getPlaceholderSpace(id),
     [spaces]
   );
 
@@ -267,9 +273,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       groups,
       friends: FRIENDS,
       plans,
-      createGroup: () => {
+      createGroup: (details) => {
         const id = `group-${++nextGroup.current}`;
-        setGroups((current) => [...current, { id, name: "New Group", memberIds: [SELF], calendarId: id }]);
+        const memberIds = [SELF, ...(details?.memberIds ?? []).filter((m) => m !== SELF)];
+        const name = details?.name?.trim() || "New Group";
+        const description = details?.description?.trim() || undefined;
+        setGroups((current) => [...current, { id, name, memberIds, calendarId: id, description }]);
         return id;
       },
       renameGroup: (id, name) => {
@@ -287,7 +296,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       generatePlan: ({ mood }) => suggestSpaces(spaces, mood, onboarding.interests, onboarding.preferences, favorites),
       addPlanToCalendar: (input, place) => {
         const id = `plan-${++nextPlan.current}`;
-        const plan = { ...input, ...planSchedule(input), id, placeId: place.id, place, notes: "" };
+        const plan = { ...input, ...planSchedule(input), id, placeId: place.id, place, notes: input.description ?? "" };
         setPlans((current) => [...current, plan]);
         return id;
       },

@@ -6,8 +6,13 @@ import type { Space } from "../../data/spaces";
 import { useApp } from "../../state/AppStore";
 import { colors, spacing } from "../../theme";
 import { Icon } from "../../components/Icon";
+import { ScreenBackground } from "../../components/ScreenBackground";
+import { useTabBarSpace } from "../../components/tabBarLayout";
+import { useTabBarScroll } from "../../components/TabBarVisibility";
 
 export default function FavoritesScreen() {
+  const tabBarSpace = useTabBarSpace();
+  const onTabScroll = useTabBarScroll();
   const router = useRouter();
   const { favorites, findSpace, isFavorite, toggleFavorite } = useApp();
 
@@ -17,6 +22,7 @@ export default function FavoritesScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
+      <ScreenBackground />
       <View style={styles.header}>
         <Text style={styles.h1}>My favorites</Text>
         <Text style={styles.sub}>
@@ -38,7 +44,9 @@ export default function FavoritesScreen() {
         <FlatList
           data={saved}
           keyExtractor={(s) => s.id}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[styles.listContent, { paddingBottom: tabBarSpace }]}
+        onScroll={onTabScroll}
+        scrollEventThrottle={16}
           showsVerticalScrollIndicator={false}
           renderItem={({ item }) => (
             <SpaceCard

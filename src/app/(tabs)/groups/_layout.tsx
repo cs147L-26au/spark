@@ -2,15 +2,17 @@ import { Stack, useRouter } from "expo-router";
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { Button } from "../../../components/Button";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon as AppIcon, type IconName } from "../../../components/Icon";
-import { SparkMark } from "../../../components/Logo";
 import { SELF, type Friend } from "../../../data/friends";
 import { GROUP_INVITES, GROUP_INVITE_RESPONSES, type Group, type PlanDetails } from "../../../data/plans";
 import type { Space } from "../../../data/spaces";
 import { useApp } from "../../../state/AppStore";
-import { colors, font, radius, shadow, spacing } from "../../../theme";
+import { PopupActions } from "../../../components/PopupActions";
+import { colors, font, radius, spacing } from "../../../theme";
+import { ScreenBackground } from "../../../components/ScreenBackground";
+import { useTabBarSpace } from "../../../components/tabBarLayout";
+import { useTabBarScroll } from "../../../components/TabBarVisibility";
 
 const groupAccents = {
   skyTint: "#ECF8FF",
@@ -61,7 +63,8 @@ type GroupsContextValue = {
 
 const GroupsContext = createContext<GroupsContextValue | null>(null);
 
-export default function GroupsLayout() {
+/** Groups state. Mounted around the tab navigator so the tab bar can show the invite dot. */
+export function GroupsProvider({ children }: { children: ReactNode }) {
   const [groupInvites, setGroupInvites] = useState<GroupsContextValue["groupInvites"]>({});
   const [sentGroupInvites, setSentGroupInvites] = useState(GROUP_INVITE_RESPONSES);
   const [edits, setEdits] = useState<Record<string, Partial<PlanDetails>>>({});
@@ -76,8 +79,12 @@ export default function GroupsLayout() {
     save: (id, details) => setEdits((current) => ({ ...current, [id]: { ...current[id], ...details } })),
     setImage: (id, uri) => setImages((current) => ({ ...current, [id]: uri })),
   }}>
-    <Stack screenOptions={{ headerShown: false }} />
+    {children}
   </GroupsContext.Provider>;
+}
+
+export default function GroupsLayout() {
+  return <Stack screenOptions={{ headerShown: false }} />;
 }
 
 export function useGroups() {
@@ -118,13 +125,26 @@ export function useGroupImages() {
   return { images: context.images, setImage: context.setImage };
 }
 
-export function GroupImage({ uri }: { uri?: string }) {
+/**
+ * Group photo. With no photo it's a gray placeholder: a plus to upload one
+ * when `onAdd` is given, otherwise a plain image icon.
+ */
+export function GroupImage({ uri, onAdd, label }: { uri?: string; onAdd?: () => void; label?: string }) {
   const [failedUri, setFailedUri] = useState<string>();
-  return <View style={ui.groupImage}>
-    {uri && uri !== failedUri
-      ? <Image source={{ uri }} style={ui.avatarImage} onError={() => setFailedUri(uri)} />
-      : <View style={ui.groupImageHalo}><SparkMark size={spacing.xxl + spacing.lg} /></View>}
-  </View>;
+  if (uri && uri !== failedUri) {
+    return <View style={ui.groupImage}>
+      <Image source={{ uri }} style={ui.avatarImage} onError={() => setFailedUri(uri)} />
+    </View>;
+  }
+  if (!onAdd) {
+    return <View style={[ui.groupImage, ui.groupImageEmpty]}>
+      <AppIcon name="image" size={spacing.xxl} color={colors.textMuted} />
+    </View>;
+  }
+  return <Pressable accessibilityRole="button" accessibilityLabel={label ?? "Add a photo"} onPress={onAdd}
+    style={({ pressed }) => [ui.groupImage, ui.groupImageEmpty, pressed && ui.pressed]}>
+    <AppIcon name="plus" size={spacing.xxl} color={colors.textMuted} />
+  </Pressable>;
 }
 
 export function useGroupPlans() {
@@ -179,42 +199,54 @@ export function GroupMembers({ memberIds, friends }: { memberIds: string[]; frie
   </View>;
 }
 
-export function GroupsHeader({ back, home = false, onBack }: { back?: string; home?: boolean; onBack?: () => void }) {
+export function GroupsHeader({ back, onBack }: { back?: string; onBack?: () => void }) {
   const router = useRouter();
+  if (!back) return null;
   return <View style={ui.header}>
-    {home && <Pressable accessibilityRole="button" accessibilityLabel="My Profile" hitSlop={spacing.sm}
-      onPress={() => router.navigate("/(tabs)/profile")} style={ui.iconButton}>
-      <AppIcon name="user-circle" size={20} />
-    </Pressable>}
-    {back && (
-      <Pressable accessibilityRole="button" hitSlop={spacing.md}
-        onPress={onBack ?? (() => router.canGoBack() ? router.back() : router.replace("/groups"))} style={[ui.row, ui.headerBack]}>
-        <View style={ui.iconButton}><AppIcon name="chevron-left" size={18} /></View>
-        <Text numberOfLines={1} style={ui.headerBackText}>{back}</Text>
-      </Pressable>
-    )}
+    <Pressable accessibilityRole="button" hitSlop={spacing.md}
+      onPress={onBack ?? (() => router.canGoBack() ? router.back() : router.replace("/groups"))} style={[ui.row, ui.headerBack]}>
+      <View style={ui.iconButton}><AppIcon name="chevron-left" size={18} /></View>
+      <Text numberOfLines={1} style={ui.headerBackText}>{back}</Text>
+    </Pressable>
   </View>;
 }
 
-export function GroupsTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
+/**
+ * Page title. `edit` (e.g. a pencil) sits right after the text; `action` is
+ * pushed to the far right. Long titles stop at two lines with "...".
+ */
+export function GroupsTitle({ children, action, edit }: { children: ReactNode; action?: ReactNode; edit?: ReactNode }) {
   return <View style={ui.row}>
-    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <SparkMark size={spacing.xxl} />
+    <View style={[ui.flex, ui.titleWithEdit]}>
+      <Text accessibilityRole="header" numberOfLines={2} ellipsizeMode="tail"
+        style={[groupFont.title, ui.groupTitle, ui.titleText]}>{children}</Text>
+      {edit}
     </View>
-    <Text accessibilityRole="header" style={[groupFont.title, ui.flex, ui.groupTitle]}>{children}</Text>
     {action}
   </View>;
 }
 
-export function GroupsScreen({ back, home, onBack, footer, children }: {
-  back?: string; home?: boolean; onBack?: () => void; footer?: ReactNode; children: ReactNode;
+export function GroupsScreen({ back, home = false, onBack, footer, overlay, children }: {
+  back?: string; home?: boolean; onBack?: () => void; footer?: ReactNode;
+  /** Absolutely positioned extras (e.g. a Toast) drawn above the content. */
+  overlay?: ReactNode; children: ReactNode;
 }) {
-  return <SafeAreaView edges={["top", "bottom", "left", "right"]} style={ui.screen}>
-    <GroupsHeader back={back} home={home} onBack={onBack} />
+  // Only the My Groups page (home) has the floating tab bar; detail pages just
+  // clear the device's bottom inset.
+  const tabBarSpace = useTabBarSpace();
+  const { bottom } = useSafeAreaInsets();
+  const bottomSpace = home ? tabBarSpace : bottom + spacing.xl;
+  const tabScroll = useTabBarScroll();
+  const onTabScroll = home ? tabScroll : undefined;
+  return <SafeAreaView edges={["top", "left", "right"]} style={ui.screen}>
+    <ScreenBackground />
+    <GroupsHeader back={back} onBack={onBack} />
     <KeyboardAvoidingView style={ui.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={ui.content}>{children}</ScrollView>
-      {footer && <View style={ui.footer}>{footer}</View>}
+      <ScrollView keyboardShouldPersistTaps="handled" onScroll={onTabScroll} scrollEventThrottle={16}
+        contentContainerStyle={[ui.content, !footer && { paddingBottom: bottomSpace }]}>{children}</ScrollView>
+      {footer && <View style={[ui.footer, { paddingBottom: bottomSpace }]}>{footer}</View>}
     </KeyboardAvoidingView>
+    {overlay}
   </SafeAreaView>;
 }
 
@@ -233,32 +265,59 @@ export function EditButton({ label, onPress }: { label: string; onPress: () => v
   </Pressable>;
 }
 
-export function Pill({ label, accessibilityLabel, onPress, selected = false, disabled = false, prominent = false }: {
+export function Pill({ label, accessibilityLabel, onPress, selected = false, disabled = false, prominent = false, primary = false, trailingIcon }: {
   label: string; accessibilityLabel?: string; onPress: () => void; selected?: boolean; disabled?: boolean; prominent?: boolean;
+  /** Filled primary-color action (e.g. "New Group"). Not a selection state. */
+  primary?: boolean;
+  /** Icon shown to the right of the label (e.g. "plus" for add actions). */
+  trailingIcon?: IconName;
 }) {
   return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={{ selected, disabled }} disabled={disabled}
-    hitSlop={spacing.xs} onPress={onPress} style={[ui.pill, selected && ui.pillActive, disabled && ui.disabled]}>
-    <Text style={[ui.pillLabel, prominent && ui.classifierLabel, selected && ui.onPrimary]}>{label}</Text>
+    hitSlop={spacing.xs} onPress={onPress} style={({ pressed }) => [ui.pill, trailingIcon && ui.pillWithIcon, (selected || primary) && ui.pillActive, disabled && ui.disabled, pressed && primary && ui.pressed]}>
+    <Text style={[ui.pillLabel, prominent && ui.classifierLabel, (selected || primary) && ui.onPrimary]}>{label}</Text>
+    {trailingIcon && <AppIcon name={trailingIcon} size={16} color={selected || primary ? colors.textOnPrimary : undefined} />}
   </Pressable>;
 }
 
-export function PlanInviteActions({ accept, decline }: { accept: () => void; decline: () => void }) {
-  return <View style={[ui.row, ui.inviteFooter, ui.planInviteFooter]}>
-    <Pill label="Accept Invite" onPress={accept} />
-    <Pill label="Decline Invite" onPress={decline} />
+/**
+ * Footer strip for any pending invite card (groups and plans), so every invite
+ * looks the same. Compact, secondary-weight buttons: Decline (outline) on the
+ * left, Accept (soft blue) on the right. `bleed` stretches the strip to the
+ * edges of a padded card.
+ */
+export function InviteActions({ accept, decline, bleed = false }: { accept: () => void; decline: () => void; bleed?: boolean }) {
+  return <View style={[ui.row, ui.inviteFooter, ui.inviteActions, bleed && ui.planInviteFooter]}>
+    <Pressable accessibilityRole="button" onPress={decline} hitSlop={spacing.xs}
+      style={({ pressed }) => [ui.inviteButton, ui.inviteDecline, pressed && ui.pressed]}>
+      <Text style={ui.inviteButtonLabel}>Decline invite</Text>
+    </Pressable>
+    <Pressable accessibilityRole="button" onPress={accept} hitSlop={spacing.xs}
+      style={({ pressed }) => [ui.inviteButton, ui.inviteAccept, pressed && ui.pressed]}>
+      <Text style={[ui.inviteButtonLabel, ui.inviteAcceptLabel]}>Accept invite</Text>
+    </Pressable>
   </View>;
 }
 
-export function Panel({ children, close, field, closeLabel = "Close dialog", hideCloseButton = false }: {
-  children?: ReactNode; close: () => void; field?: ReactNode; closeLabel?: string; hideCloseButton?: boolean;
+/** Plan invite footer. Same look as group invites. */
+export function PlanInviteActions({ accept, decline }: { accept: () => void; decline: () => void }) {
+  return <InviteActions accept={accept} decline={decline} bleed />;
+}
+
+/**
+ * Popup shell. `title` sits in the same row as the close X (never a separate
+ * row above it). `field` (e.g. a search input) can take the title's place.
+ */
+export function Panel({ children, close, title, field, saveAndClose, hideCloseButton = false }: {
+  children?: ReactNode; close: () => void; title?: string; field?: ReactNode; saveAndClose?: () => void; hideCloseButton?: boolean;
 }) {
   return <Modal visible transparent animationType="fade" onRequestClose={close}>
     <KeyboardAvoidingView style={ui.overlay} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <Pressable accessibilityLabel="Dismiss dialog" onPress={close} style={StyleSheet.absoluteFill} />
       <View accessibilityViewIsModal style={ui.panel}>
-        {(field || !hideCloseButton) && <View style={field ? [ui.row, ui.panelHeader] : ui.close}>
+        {(title || field || !hideCloseButton) && <View style={title || field ? ui.row : ui.close}>
+          {title && <Text accessibilityRole="header" style={[groupFont.subtitle, ui.flex]}>{title}</Text>}
           {field && <View style={ui.flex}>{field}</View>}
-          {!hideCloseButton && <Icon label={closeLabel} glyph="close" onPress={close} />}
+          {!hideCloseButton && <Icon label={saveAndClose ? "Save and close" : "Close dialog"} glyph="close" onPress={saveAndClose ?? close} />}
         </View>}
         {children}
       </View>
@@ -266,27 +325,21 @@ export function Panel({ children, close, field, closeLabel = "Close dialog", hid
   </Modal>;
 }
 
-export function TextDialog({ title, placeholder, initial = "", save, close, confirm = false }: {
-  title: string; placeholder: string; initial?: string; save: (value: string) => void; close: () => void; confirm?: boolean;
+export function TextDialog({ title, placeholder, initial = "", save, close }: {
+  title: string; placeholder: string; initial?: string; save: (value: string) => void; close: () => void;
 }) {
   const [value, setValue] = useState(initial);
   function saveAndClose() {
     const trimmed = value.trim();
-    if (confirm && !trimmed) return;
-    if (trimmed && (confirm || trimmed !== initial)) save(trimmed);
+    if (trimmed && trimmed !== initial) save(trimmed);
     close();
   }
 
-  return <Panel close={close} closeLabel={confirm ? "Cancel group creation" : "Cancel edit"} field={
-    <Text accessibilityRole="header" style={ui.editDialogTitle}>{title}</Text>
-  }>
+  return <Panel close={close} title={title}>
     <TextInput accessibilityLabel={title} value={value} onChangeText={setValue} placeholder={placeholder}
-      placeholderTextColor={colors.textSecondary} selectionColor={colors.primary}
-      autoFocus maxLength={60} returnKeyType="done" onSubmitEditing={saveAndClose}
-      style={ui.editDialogInput} />
-    {confirm ? <CenteredAction label="Confirm" primary disabled={!value.trim()} onPress={saveAndClose} /> : <View style={ui.editDialogActions}>
-      <Button label="Done" onPress={saveAndClose} style={ui.primaryAction} />
-    </View>}
+      placeholderTextColor={colors.textMuted} selectionColor={colors.primary} autoFocus maxLength={60}
+      returnKeyType="done" onSubmitEditing={saveAndClose} style={ui.editDialogInput} />
+    <PopupActions><Pill label="Done" primary onPress={saveAndClose} /></PopupActions>
   </Panel>;
 }
 
@@ -306,7 +359,7 @@ export function FriendRow({ id, added, onPress, recommended, addedLabel = "Invit
       <InviteeTag friend={friend} recommended={recommended} />
     </View>
     {status ? <InviteStatus label={status} />
-      : <Pill label={added ? addedLabel : "+ Invite"} selected={added} onPress={onPress} />}
+      : <Pill label={added ? addedLabel : "Invite"} trailingIcon={added ? undefined : "plus"} selected={added} onPress={onPress} />}
   </View>;
 }
 
@@ -318,7 +371,7 @@ export function InviteDialog({ selected, invite, close, addedLabel, statusFor }:
   return <Panel close={close} hideCloseButton field={
     <View style={[ui.inviteField, ui.inviteSearchOutline]}>
       <SearchIcon />
-      <TextInput accessibilityLabel="Invite a friend" placeholder="Invite a friend" placeholderTextColor={colors.textMuted}
+      <TextInput accessibilityLabel="Who do you want to invite?" placeholder="Who do you want to invite?" placeholderTextColor={colors.textMuted}
         value={query} onChangeText={setQuery} autoCorrect={false} style={ui.inviteInput} />
     </View>
   }>
@@ -326,7 +379,7 @@ export function InviteDialog({ selected, invite, close, addedLabel, statusFor }:
       {matches.map(({ id }) => <FriendRow key={id} id={id} added={selected.includes(id)} onPress={() => invite(id)} addedLabel={addedLabel} status={statusFor?.(id)} />)}
       {!matches.length && <Text style={groupFont.muted}>No friends found.</Text>}
     </ScrollView>
-    <View style={ui.row}><Pill label="Done" onPress={close} /></View>
+    <PopupActions><Pill label="Done" primary onPress={close} /></PopupActions>
   </Panel>;
 }
 
@@ -336,7 +389,7 @@ function SearchIcon() {
 
 export function InviteFriendButton({ onPress }: { onPress: () => void }) {
   return <Pressable accessibilityRole="button" style={[ui.inviteField, ui.inviteSearchOutline]} onPress={onPress}>
-    <SearchIcon /><Text style={[groupFont.muted, ui.darkText]}>Invite a friend</Text>
+    <SearchIcon /><Text style={groupFont.muted}>Who do you want to invite?</Text>
   </Pressable>;
 }
 
@@ -348,13 +401,8 @@ export function Pager({ page, count, onChange }: { page: number; count: number; 
   </View>;
 }
 
-export function CenteredAction({ label, onPress, disabled, primary, fullWidth }: {
-  label: string; onPress: () => void; disabled?: boolean; primary?: boolean; fullWidth?: boolean;
-}) {
-  return <View style={ui.centeredAction}>
-    {primary ? <Button label={label} onPress={onPress} disabled={disabled} style={fullWidth ? ui.fullWidthAction : ui.primaryAction} />
-      : <Pill label={label} onPress={onPress} disabled={disabled} />}
-  </View>;
+export function CenteredAction({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
+  return <View style={ui.centeredAction}><Pill label={label} onPress={onPress} disabled={disabled} /></View>;
 }
 
 export function dateFromKey(key: string): Date {
@@ -445,10 +493,13 @@ export const ui = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   flex: { flex: 1 },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.xl,
-    paddingTop: spacing.sm, paddingBottom: spacing.md, minHeight: 48, backgroundColor: colors.bg },
+    paddingTop: spacing.sm, paddingBottom: spacing.md, minHeight: 48 },
   headerBack: { flexShrink: 1, marginRight: spacing.md },
   headerBackText: { ...font.title, flexShrink: 1, fontWeight: "700" },
+  headerMenu: { marginLeft: "auto" },
   groupTitle: { color: colors.primaryDark, letterSpacing: -0.5 },
+  titleWithEdit: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
+  titleText: { flexShrink: 1 },
   blueSurface: { backgroundColor: colors.primaryTint },
   skySurface: { backgroundColor: groupAccents.skyTint },
   tealSurface: { backgroundColor: groupAccents.tealTint },
@@ -460,7 +511,7 @@ export const ui = StyleSheet.create({
     borderRadius: radius.pill, paddingHorizontal: spacing.md, paddingVertical: spacing.xs, overflow: "hidden" },
   classifierTag: { ...font.body, fontWeight: "600", color: colors.text, backgroundColor: colors.surface, borderRadius: radius.sm },
   content: { gap: spacing.md, paddingHorizontal: spacing.xl, paddingBottom: spacing.xl, paddingTop: spacing.md },
-  footer: { paddingHorizontal: spacing.xl, paddingVertical: spacing.sm, backgroundColor: colors.bg },
+  footer: { paddingHorizontal: spacing.xl, paddingVertical: spacing.sm },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   iconButton: { width: 28, height: 28, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   cornerEdit: { position: "absolute", top: spacing.sm, right: spacing.sm },
@@ -468,38 +519,46 @@ export const ui = StyleSheet.create({
   groupMembers: { flexDirection: "row", flexWrap: "wrap" },
   groupImage: { flex: 1, borderRadius: radius.lg, overflow: "hidden", borderWidth: spacing.xs,
     borderColor: colors.primaryTintBorder, backgroundColor: colors.primaryTint, alignItems: "center", justifyContent: "center" },
-  groupImageHalo: { width: 64, height: 64, borderRadius: radius.pill, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center" },
+  groupImageEmpty: { borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
   memberPortrait: { borderRadius: radius.pill, borderWidth: 2, borderColor: colors.bg, marginRight: -spacing.xs },
   wrap: { flexWrap: "wrap" },
   card: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.sm, backgroundColor: colors.card },
   inviteFooter: { justifyContent: "center", padding: spacing.md, backgroundColor: groupAccents.skyTint,
     borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   planInviteCard: { overflow: "hidden" },
+  inviteActions: { gap: spacing.md },
+  inviteButton: { flex: 1, minHeight: 36, borderRadius: radius.pill, alignItems: "center", justifyContent: "center",
+    paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderWidth: 1.5 },
+  inviteDecline: { backgroundColor: colors.card, borderColor: colors.border },
+  inviteAccept: { backgroundColor: colors.primaryTint, borderColor: colors.primaryTintBorder },
+  inviteButtonLabel: { ...font.caption, fontWeight: "600", color: colors.text },
+  inviteAcceptLabel: { color: colors.primaryDark },
   planInviteFooter: { marginHorizontal: -spacing.lg, marginBottom: -spacing.lg },
+  pillWithIcon: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   pill: { borderWidth: 1.5, borderColor: colors.border, borderRadius: radius.pill, paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center" },
   pillActive: { backgroundColor: colors.primary, borderColor: colors.primary },
   pillLabel: { ...font.caption, fontWeight: "600" },
   classifierLabel: { ...font.label, fontWeight: "700" },
   centeredAction: { alignItems: "center" },
+  darkPill: { backgroundColor: colors.primaryDark, borderColor: colors.primaryDark },
   darkText: { color: colors.primaryDark },
   selected: { backgroundColor: colors.primaryTintBorder, borderColor: colors.primaryDark },
   onPrimary: { color: colors.textOnPrimary },
   muted: { color: colors.textMuted },
   disabled: { opacity: 0.55 },
   pressed: { opacity: 0.7 },
-  overlay: { flex: 1, justifyContent: "center", backgroundColor: colors.overlay },
-  close: { alignItems: "flex-end" },
-  panelHeader: { alignItems: "flex-start" },
-  panel: { ...shadow.card, marginHorizontal: spacing.xl, maxHeight: "85%", backgroundColor: colors.card,
-    borderRadius: radius.xl, padding: spacing.xl, gap: spacing.lg },
-  editDialogTitle: { ...font.h2, color: colors.primaryDark },
   editDialogInput: { ...font.body, minHeight: spacing.xxl + spacing.lg, paddingHorizontal: spacing.md,
     paddingVertical: spacing.md, borderRadius: radius.md, backgroundColor: colors.primaryTint,
     borderWidth: 1, borderColor: colors.primaryTintBorder },
-  editDialogActions: { alignItems: "flex-end" },
-  primaryAction: { minWidth: spacing.xxl * 3, borderRadius: radius.pill },
-  fullWidthAction: { alignSelf: "stretch", height: spacing.xxl + spacing.xl, borderRadius: radius.pill },
+  overlay: { flex: 1, justifyContent: "center", backgroundColor: colors.overlay },
+  drawerOverlay: { justifyContent: "flex-start" },
+  drawer: { width: "84%", flex: 1, backgroundColor: colors.bg, paddingHorizontal: spacing.lg },
+  close: { alignItems: "flex-end", padding: spacing.xs },
+  section: { gap: spacing.xs, paddingVertical: spacing.md },
+  divider: { borderTopWidth: 1, borderTopColor: colors.border },
+  navItem: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md, borderRadius: radius.pill },
+  panel: { marginHorizontal: spacing.xl, maxHeight: "85%", backgroundColor: colors.card, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, padding: spacing.lg, gap: spacing.md },
   avatar: { width: spacing.xxl, height: spacing.xxl, borderRadius: radius.pill, overflow: "hidden", alignItems: "center", justifyContent: "center", flexShrink: 0 },
   avatarImage: { width: "100%", height: "100%" },
   initials: { ...groupFont.faint, color: colors.text, fontWeight: "600" },

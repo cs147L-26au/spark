@@ -6,6 +6,9 @@ import { useApp } from "../../state/AppStore";
 import { colors, radius, spacing } from "../../theme";
 import { ListCard, ListRow } from "../../components/ListRow";
 import { Icon, type IconName } from "../../components/Icon";
+import { ScreenBackground } from "../../components/ScreenBackground";
+import { useTabBarSpace } from "../../components/tabBarLayout";
+import { useTabBarScroll } from "../../components/TabBarVisibility";
 
 const PREFS = [
   { key: "environment", label: "Environment", options: ["Relaxed", "Balanced", "Energetic"] },
@@ -23,6 +26,8 @@ const MORE: { icon: IconName; label: string; href: Href }[] = [
 ];
 
 export default function ProfileScreen() {
+  const tabBarSpace = useTabBarSpace();
+  const onTabScroll = useTabBarScroll();
   const router = useRouter();
   const { onboarding } = useApp();
   const { name, username, city, interests, photoUri, preferences } = onboarding;
@@ -34,8 +39,11 @@ export default function ProfileScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
+      <ScreenBackground />
       <ScrollView
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, { paddingBottom: tabBarSpace }]}
+        onScroll={onTabScroll}
+        scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.topRow}>
@@ -58,7 +66,7 @@ export default function ProfileScreen() {
               <Text style={styles.avatarInitial}>{initial}</Text>
             )}
           </View>
-          <Text style={styles.name}>{name.trim() || PLACEHOLDER_NAME}</Text>
+          <Text style={styles.name} numberOfLines={2} ellipsizeMode="tail">{name.trim() || PLACEHOLDER_NAME}</Text>
           {username ? <Text style={styles.username}>@{username}</Text> : null}
           <Pressable
             hitSlop={12}

@@ -4,14 +4,16 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Logo } from "../components/Logo";
 import { Button } from "../components/Button";
 import { colors, spacing } from "../theme";
+import { ScreenBackground } from "../components/ScreenBackground";
 
 export default function WelcomeScreen() {
   const router = useRouter();
 
   return (
     <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
+      <ScreenBackground />
       <View style={styles.center}>
-        <Logo width={168} />
+        <Logo width={202} />
         <Text style={styles.title}>Welcome, friend</Text>
         <Text style={styles.subtitle}>
           Find people who like what you like, in the places you already go.
@@ -22,7 +24,7 @@ export default function WelcomeScreen() {
         <Button label="Get started" onPress={() => router.push("/(onboarding)/intro")} />
         {/* No backend: "logging in" just skips onboarding and lands on Home. */}
         <Button
-          label="Log into existing account"
+          label="Log in to an existing account"
           variant="secondary"
           onPress={() => router.replace("/(tabs)")}
         />
