@@ -90,7 +90,7 @@ Reuse these. Don't rebuild them in a screen.
 
 | Component | What it is |
 |---|---|
-| `Button` | Full-width CTA. `variant` primary/secondary, `loading`, `disabled`. Height 52. |
+| `Button` | Full-width CTA. `variant` primary/secondary, `loading`, `disabled`. Height 52. `size="compact"` is 36 px with caption-size text, for links like "See more". |
 | `TextField` | Labeled input. Gray question placeholder. |
 | `EditableTitle` | Header or name that is renamed **in place**. Shows 2 lines + "..."; tap it or its pencil to type. Blocks empty saves with `FieldError`. |
 | `FieldError` | Red-tinted inline error under a field. Stays until fixed. |
@@ -104,7 +104,7 @@ Reuse these. Don't rebuild them in a screen.
 | `Toggle` | Animated on/off switch (Figma toggle 1033:400). |
 | `FavoriteButton` | Heart save toggle: instant swap, 1.12× spring, light blue while pressed. |
 | `Icon` | Figma icon set (see list below). `color`, `filled` for active states. |
-| `SpaceCard` | Place/event card: hero, name + heart, meta line, distance, optional blue highlight. |
+| `SpaceCard` | Place/event card, 320 px tall. The photo is the top 3/4 with a rating pill. Below: name + heart, one meta line, optional blue highlight. |
 | `Tag` | Colored tag chip (blue/yellow/green). |
 | `InterestCard` | Onboarding interest tile. |
 | `ListRow` / `ListCard` | Settings-style rows inside a card (profile, settings, plan builder). Pass `style` to `ListCard` for a white card on the gradient. Pass `chevron={false}` to hide the right caret on a tappable row. |
@@ -129,7 +129,7 @@ Groups-only building blocks live in `src/app/(tabs)/groups/_layout.tsx`:
 
 **Icons:** basketball, bell, calendar, check, chevron-down/left/right/up, close, coffee,
 clock, cooking, dance, friends, globe, heart (+ hover/pressed), help, hiking, home,
-image, info, map-pin, menu, plus, profile, reading, repeat, search, settings, sparkle,
+filter, image, info, map-pin, menu, plus, profile, reading, repeat, search, settings, sparkle,
 toggle-on/off, user-circle.
 
 clock, globe, and repeat aren't from Figma yet. They were drawn to match the set:
@@ -274,18 +274,18 @@ Every pending invite card, for a group or a plan, ends with `InviteActions`:
 
 ### Filters (space lists)
 - Every Home "See more" page (`explore/[section]`) has a filter button in the top
-  right of the header. It uses the `menu` icon and turns blue with a dot when any
-  filter is on.
+  right of the header. It uses the `filter` icon (three lines with ticks at different
+  spots, like sliders), never `menu`, which reads as a hamburger. It turns blue with a
+  dot when any filter is on.
 - It opens `SpaceFilterSheet`, a `BottomSheet` titled "Filters". The groups are:
   - **Distance:** a slider from 0.5 to 10 miles. 10 means "Any distance".
   - **Type of space:** the types in the list, like Cafe, Park, or Museum.
   - **Atmosphere:** Relaxed, Balanced, Energetic, Indoors, Outdoors.
-  - **Reviews from Spark users:** 50+, 10 to 49, Under 10.
-  - **Rating:** 4.5 stars and up, 4 to 4.4, Under 4.
-  - **Hours** (pick one): Any, Open now, Custom. Custom adds Morning, Afternoon,
+  - **Rating:** 4.5+, 4.0+, 3.5+. These are minimums, so picking several keeps the
+    lowest.
+  - **Hours** (single-select): Any, Open now, Custom. Custom adds Morning, Afternoon,
     Evening, and Late night chips.
-  - **Wifi:** Free wifi.
-  - **Accessibility:** wheelchair accessible, accessible restroom, ASL-friendly staff,
+  - **Accessibility:** free wifi, wheelchair accessible, accessible restroom, ASL-friendly staff,
     hearing loop, captions on screens, sensory-friendly hours.
 - Everything except distance and hours is a multi-select `Chip`.
 - **Logic:** choices are OR'd within a group and AND'd across groups. Accessibility is
@@ -303,11 +303,17 @@ Every pending invite card, for a group or a plan, ends with `InviteActions`:
 
 ### Cards
 - Use `radius.lg`, a `colors.border` hairline, and `shadow.card`.
-- **Meta line:** type, then day/time or hours, then price, joined with " · ". Never render
+- **Proportions:** the photo takes 3/4 of the card's height and the text takes 1/4.
+- **Type:** the name is `font.title` (700). Everything else is `font.caption`; the
+  highlight is caption 600 in `primary`.
+- **Meta line:** type, then day/time or hours, then price, then distance, joined with " · ". Never render
   a value that might be `undefined`.
 - **Days:** "Today", "Tomorrow", or the full weekday ("Tuesday"). Use `dayLabel(offset)`
   from `data/homeSections.ts`. Never write "Tue".
 - **Prices** use `Space.price`: "Free", or "$" to "$$$".
+- **Rating label:** every `SpaceCard` shows a small white pill in the hero's top-left
+  corner, "★ 4.6" (`font.caption`, 600). Real places use `Space.rating`, and mock spaces
+  use `getSpaceAttributes(space).rating`.
 
 ### Toasts
 - Use `Toast` only. It sits above the floating tab bar.
@@ -351,9 +357,10 @@ Every pending invite card, for a group or a plan, ends with `InviteActions`:
   - "Happening nearby"
   - "On the rise"
 - Each section shows a horizontal row of 6 `SpaceCard`s, padded by `shadowSpace`.
-- A secondary `Button` sits under each row: "See more {section}". It opens
+- A compact secondary `Button` (`size="compact"`) sits under each row: "See more {section}". It opens
   `explore/[section]`, a scrolling list of all 30 cards, with filters.
-- Below the sections: "All nearby spaces" with filter chips.
+- Below the sections: "All nearby spaces" with filter chips, then a horizontal row of
+  `SpaceCard`s like the sections above.
 
 ### Brand graphics
 - `SparkMark` draws the mascots at 1.15× inside their box, to trim the PNGs' empty
@@ -375,6 +382,9 @@ Every pending invite card, for a group or a plan, ends with `InviteActions`:
 - Concise, casual, and friendly. Use one idea per sentence and short sentences.
 - "vs." and "collab" are fine. Spell out info, prefs, min, hr, and mi.
 - Use contractions.
+- **No fluff subtext.** Don't add subtitles, helper lines, or notes under headers,
+  groups, or fields (e.g. "Pick one", "Shows spaces with every feature you pick")
+  unless the user asks for one. Labels, values, and errors are fine.
 - No emojis in UI unless asked.
 - Example: "Take a quick selfie. Only people you match with will see it."
 
@@ -389,6 +399,13 @@ Every pending invite card, for a group or a plan, ends with `InviteActions`:
 ## Changelog
 Add a line when you change the system: date, who, and what.
 
+- 2026-12-01: `SpaceCard` redesign (photo is 3/4 of the card, caption-size meta with
+  distance inline). "All nearby spaces" is now a horizontal row. Added
+  `Button size="compact"`, used by "See more".
+- 2026-12-01: Filters use a new `filter` icon. Removed the Reviews and Wifi groups;
+  free wifi moved into Accessibility. Ratings are now 4.5+, 4.0+, 3.5+. Removed the
+  filter group notes and added the "No fluff subtext" copy rule. `SpaceCard` gained a
+  rating label (`Space.rating`).
 - 2026-12-01: Added filters to the Home "See more" pages (`SpaceFilterSheet`,
   `BottomSheet`, `Chip`, and `data/spaceFilters.ts`). Sections now have 30 placeholder
   spaces, including museums. Added a `right` prop to `ScreenHeader`.

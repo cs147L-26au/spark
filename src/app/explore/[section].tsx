@@ -50,7 +50,7 @@ export default function ExploreSectionScreen() {
           accessibilityLabel={activeCount ? `Filters, ${activeCount} on` : "Filters"}
           style={styles.filterButton}
         >
-          <Icon name="menu" size={22} color={activeCount ? colors.primary : undefined} />
+          <Icon name="filter" size={22} color={activeCount ? colors.primary : undefined} />
           {activeCount > 0 && <View style={styles.filterDot} />}
         </Pressable> : undefined}
       />

@@ -1,11 +1,12 @@
 import { View, Text, Image, StyleSheet } from "react-native";
-import { colors, radius, shadow, spacing } from "../theme";
+import { colors, font, radius, shadow, spacing } from "../theme";
 import type { Space } from "../data/spaces";
+import { getSpaceAttributes } from "../data/spaceFilters";
 import { Bounceable } from "./Bounceable";
 import { FavoriteButton } from "./FavoriteButton";
 import { Icon } from "./Icon";
 
-/** A space in a feed/list: hero color block, name, meta, and a favorite heart. */
+/** A space in a feed/list: hero color block with a rating label, name, meta, and a favorite heart. */
 export function SpaceCard({
   space,
   isFavorite,
@@ -23,6 +24,7 @@ export function SpaceCard({
   /** Fixed width, for horizontal carousels. */
   width?: number;
 }) {
+  const rating = getSpaceAttributes(space).rating.toFixed(1);
   return (
     <Bounceable
       onPress={onPress}
@@ -41,6 +43,9 @@ export function SpaceCard({
         ) : (
           <Icon name="image" size={32} color={colors.textMuted} />
         )}
+        <View style={styles.rating} accessibilityLabel={`Rated ${rating} out of 5`}>
+          <Text style={styles.ratingText}>{`\u2605 ${rating}`}</Text>
+        </View>
       </View>
 
       <View style={styles.body}>
@@ -57,9 +62,8 @@ export function SpaceCard({
           </View>
         </View>
         <Text style={styles.meta} numberOfLines={1}>
-          {[space.type, space.hours, space.price].filter(Boolean).join(" · ")}
+          {[space.type, space.hours, space.price, space.distance].filter(Boolean).join(" · ")}
         </Text>
-        <Text style={styles.distance}>{space.distance}</Text>
         {highlight ? (
           <Text style={styles.highlight} numberOfLines={1}>
             {highlight}
@@ -70,8 +74,13 @@ export function SpaceCard({
   );
 }
 
+// The photo fills 3/4 of the card; the text block gets the bottom 1/4.
+const CARD_HEIGHT = 320;
+const HERO_HEIGHT = CARD_HEIGHT * 0.75;
+
 const styles = StyleSheet.create({
   card: {
+    height: CARD_HEIGHT,
     backgroundColor: colors.card,
     borderRadius: radius.lg,
     borderWidth: 1,
@@ -80,21 +89,30 @@ const styles = StyleSheet.create({
     ...shadow.card,
   },
   hero: {
-    height: 108,
+    height: HERO_HEIGHT,
     alignItems: "center",
     justifyContent: "center",
   },
+  rating: {
+    position: "absolute",
+    top: spacing.sm,
+    left: spacing.sm,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 2,
+    borderRadius: radius.pill,
+    backgroundColor: colors.card,
+  },
+  ratingText: { ...font.caption, fontWeight: "600", color: colors.text },
   heroImg: { width: "100%", height: "100%" },
   heroEmoji: { fontSize: 40 },
-  body: { padding: spacing.lg, gap: 2 },
+  body: { flex: 1, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, gap: 2 },
   headerRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
   },
-  name: { flex: 1, fontSize: 17, fontWeight: "700", color: colors.text },
+  name: { ...font.title, flex: 1, fontWeight: "700" },
   heartBtn: { paddingLeft: spacing.sm },
-  meta: { fontSize: 14, color: colors.textSecondary },
-  distance: { fontSize: 13, color: colors.textMuted, marginTop: 2 },
-  highlight: { fontSize: 13, fontWeight: "600", color: colors.primary, marginTop: 4 },
+  meta: font.caption,
+  highlight: { ...font.caption, fontWeight: "600", color: colors.primary },
 });

@@ -21,6 +21,8 @@ export type Space = {
   checkins: number;
   /** Event cost: "Free", or "$" to "$$$" for paid events. */
   price?: string;
+  /** Star rating out of 5. Real places only; mock ratings come from `getSpaceAttributes`. */
+  rating?: number;
   /** Geo coordinates (from Google Places) for map markers. */
   lat?: number;
   lng?: number;

@@ -1,6 +1,6 @@
 import { Text, StyleSheet, ActivityIndicator, ViewStyle } from "react-native";
 import { Bounceable } from "./Bounceable";
-import { colors, radius, spacing } from "../theme";
+import { colors, font, radius, spacing } from "../theme";
 
 type Props = {
   label: string;
@@ -8,6 +8,8 @@ type Props = {
   variant?: "primary" | "secondary";
   disabled?: boolean;
   loading?: boolean;
+  /** "compact" is 36 px tall with caption-size text (e.g. "See more" links). */
+  size?: "default" | "compact";
   style?: ViewStyle;
 };
 
@@ -17,6 +19,7 @@ export function Button({
   variant = "primary",
   disabled = false,
   loading = false,
+  size = "default",
   style,
 }: Props) {
   const isPrimary = variant === "primary";
@@ -30,6 +33,7 @@ export function Button({
       style={[
         styles.base,
         isPrimary ? styles.primary : styles.secondary,
+        size === "compact" && styles.compact,
         isDisabled && styles.disabled,
         style,
       ]}
@@ -38,7 +42,7 @@ export function Button({
         <ActivityIndicator color={isPrimary ? colors.textOnPrimary : colors.primary} />
       ) : (
         <Text
-          style={[styles.label, isPrimary ? styles.labelPrimary : styles.labelSecondary]}
+          style={[styles.label, size === "compact" && styles.labelCompact, isPrimary ? styles.labelPrimary : styles.labelSecondary]}
         >
           {label}
         </Text>
@@ -55,6 +59,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: spacing.lg,
   },
+  compact: { height: 36, paddingHorizontal: spacing.md },
   primary: { backgroundColor: colors.primary },
   secondary: {
     backgroundColor: colors.bg,
@@ -63,6 +68,7 @@ const styles = StyleSheet.create({
   },
   disabled: { backgroundColor: "#B9C2DA" },
   label: { fontSize: 16, fontWeight: "700" },
+  labelCompact: { fontSize: font.caption.fontSize, fontWeight: "600" },
   labelPrimary: { color: colors.textOnPrimary },
   labelSecondary: { color: colors.text },
 });
