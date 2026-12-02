@@ -1,4 +1,5 @@
-import { View, Text, ScrollView, Alert, StyleSheet } from "react-native";
+import { useState } from "react";
+import { View, Text, ScrollView, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { ScreenHeader } from "../../components/ScreenHeader";
@@ -8,6 +9,7 @@ import { useApp, type NotificationKey } from "../../state/AppStore";
 import { VISIBILITY_FILTERS } from "../../data/people";
 import { colors, dangerColors, font, spacing } from "../../theme";
 import { ScreenBackground } from "../../components/ScreenBackground";
+import { ConfirmPanel } from "../(tabs)/groups/_layout";
 
 const NOTIFICATIONS: { key: NotificationKey; label: string; subtitle: string }[] = [
   { key: "sparks", label: "Spark requests", subtitle: "When someone checked in nearby sparks you" },
@@ -27,23 +29,8 @@ export default function SettingsScreen() {
     deleteAccount,
   } = useApp();
 
-  const confirmDelete = () =>
-    Alert.alert(
-      "Delete account?",
-      "This deletes your profile, favorites, and plans. You can't undo this.",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Delete",
-          style: "destructive",
-          onPress: () => {
-            deleteAccount();
-            router.dismissAll();
-            router.replace("/");
-          },
-        },
-      ]
-    );
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const confirmDelete = () => setConfirmingDelete(true);
 
   return (
     <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
@@ -108,6 +95,13 @@ export default function SettingsScreen() {
           </ListCard>
         </View>
       </ScrollView>
+      {confirmingDelete && <ConfirmPanel title="Delete account?"
+        message="This deletes your profile, favorites, and plans. You can't undo this."
+        confirmLabel="Yes, delete" close={() => setConfirmingDelete(false)} onConfirm={() => {
+          deleteAccount();
+          router.dismissAll();
+          router.replace("/");
+        }} />}
     </SafeAreaView>
   );
 }

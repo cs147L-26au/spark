@@ -2,13 +2,12 @@ import { Button } from "../../../../components/Button";
 import { Icon } from "../../../../components/Icon";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, TextInput, View } from "react-native";
 import type { AttendeeResponse } from "../../../../data/plans";
 import { SOLO_GROUP } from "../../../../data/friends";
 import { useApp } from "../../../../state/AppStore";
-import { colors, dangerColors, eventColors, font, radius, shadow, spacing, type EventColor } from "../../../../theme";
-import { PopupActions } from "../../../../components/PopupActions";
-import { groupFont, dateFromKey, GroupsScreen, GroupsTitle, InviteDialog, InviteeTag, InviteFriendButton, InviteStatus, Panel, PlaceTile, PlanInviteActions, ui, useGroupPlans, useGroups } from "../_layout";
+import { colors, dangerColors, font, radius, shadow, spacing } from "../../../../theme";
+import { ConfirmPanel, groupFont, dateFromKey, GroupsScreen, GroupsTitle, InviteDialog, InviteeTag, InviteFriendButton, InviteStatus, PlaceTile, PlanInviteActions, ui, useGroupPlans, useGroups } from "../_layout";
 
 const responseLabels: Record<AttendeeResponse, string> = {
   invited: "Invited",
@@ -21,18 +20,18 @@ export default function PlanEvent() {
   const router = useRouter();
   const { friends, inviteToPlan } = useApp();
   const { groups } = useGroups();
-  const { plans, acceptPlanInvite, removePlan } = useGroupPlans();
+  const { plans, acceptPlanInvite, removePlan, updatePlanDetails } = useGroupPlans();
   const [inviting, setInviting] = useState(false);
   const [confirmingRemoval, setConfirmingRemoval] = useState(false);
+  const [decliningPlan, setDecliningPlan] = useState(false);
   const plan = plans.find((entry) => entry.id === id);
+  const [notes, setNotes] = useState(plan?.notes ?? "");
   const group = groups.find((entry) => entry.id === plan?.groupId);
   if (!plan || !group) return <GroupsScreen back="My Groups"><Text style={groupFont.body}>Plan unavailable.</Text></GroupsScreen>;
 
   const attendees = friends.filter((friend) => plan.attendeeIds.includes(friend.id));
   const canEdit = !plan.invitePending;
-  const summaryColor = plan.color && Object.prototype.hasOwnProperty.call(eventColors, plan.color)
-    ? eventColors[plan.color as EventColor]
-    : colors.primaryTint;
+  const placeName = plan.location ?? plan.place.name;
   const dateLabel = dateFromKey(plan.date).toLocaleDateString("en-US", {
     weekday: "long", month: "long", day: "numeric", year: "numeric",
   });
@@ -44,18 +43,15 @@ export default function PlanEvent() {
     <GroupsTitle action={canEdit && (
       <Button size="compact" variant="secondary" label="Edit plan" onPress={() =>
         router.push({ pathname: "/groups/builder", params: { id: group.id, planId: plan.id, added } })} />
-    )}>Plan Details</GroupsTitle>
-    <View style={[ui.card, styles.summary, { backgroundColor: summaryColor }]}>
-      <Text style={styles.planTitle} numberOfLines={2} ellipsizeMode="tail">{plan.title}</Text>
-      <View style={styles.schedule}>
-        <View style={styles.scheduleRow}>
-          <Icon name="calendar" size={18} color={colors.primaryDark} />
-          <Text style={styles.scheduleText}>{dateLabel}</Text>
-        </View>
-        <View style={styles.scheduleRow}>
-          <Icon name="clock" size={18} color={colors.primaryDark} />
-          <Text style={styles.scheduleText}>{plan.time}</Text>
-        </View>
+    )}>{plan.title} at {placeName}</GroupsTitle>
+    <View style={styles.schedule}>
+      <View style={styles.scheduleRow}>
+        <Icon name="calendar" size={18} color={colors.textSecondary} />
+        <Text style={styles.scheduleText}>{dateLabel}</Text>
+      </View>
+      <View style={styles.scheduleRow}>
+        <Icon name="clock" size={18} color={colors.textSecondary} />
+        <Text style={styles.scheduleText}>{plan.time}</Text>
       </View>
     </View>
     <View style={styles.detailSection}>
@@ -77,35 +73,41 @@ export default function PlanEvent() {
             </View>
           ))}
           {canEdit && <InviteFriendButton onPress={() => setInviting(true)} />}
-          {plan.invitePending && <PlanInviteActions accept={() => acceptPlanInvite(id)} decline={() => {
-            removePlan(id);
-            returnToCalendar();
-          }} />}
+          {plan.invitePending && <PlanInviteActions accept={() => acceptPlanInvite(id)} decline={() => setDecliningPlan(true)} />}
         </View>
       </View>
     </View>}
     <View style={styles.detailSection}>
       <Text accessibilityRole="header" style={styles.sectionTitle}>Notes</Text>
       <View style={[ui.card, styles.raisedCard, styles.detailCard]}>
-        <Text style={plan.notes ? groupFont.body : groupFont.muted}>{plan.notes || "No notes yet."}</Text>
+        {canEdit ? (
+          <TextInput accessibilityLabel="Notes" value={notes} onChangeText={setNotes} multiline
+            placeholder="Anything to remember?" placeholderTextColor={colors.textMuted}
+            style={[groupFont.body, styles.notesInput]} />
+        ) : (
+          <Text style={plan.notes ? groupFont.body : groupFont.muted}>{plan.notes || "No notes yet."}</Text>
+        )}
       </View>
     </View>
     <View style={styles.planActions}>
-      <Button label="Return to group"
-        style={[styles.planAction, !canEdit && styles.singlePlanAction]} onPress={returnToCalendar} />
       {canEdit && <Button label="Remove plan" variant="secondary"
         style={[styles.planAction, styles.removePlanAction]} onPress={() => setConfirmingRemoval(true)} />}
-    </View>
-    {canEdit && confirmingRemoval && <Panel title="Remove this plan?" close={() => setConfirmingRemoval(false)}>
-      <Text style={styles.confirmHint}>It'll come off your calendar.</Text>
-      <PopupActions>
-        <Button size="compact" label="Yes, remove" onPress={() => {
-          setConfirmingRemoval(false);
-          removePlan(id);
+      <Button label="Save"
+        style={[styles.planAction, !canEdit && styles.singlePlanAction]} onPress={() => {
+          if (canEdit && notes !== plan.notes) updatePlanDetails(id, { notes });
           returnToCalendar();
         }} />
-      </PopupActions>
-    </Panel>}
+    </View>
+    {canEdit && confirmingRemoval && <ConfirmPanel title="Remove this plan?" message="It'll come off your calendar."
+      confirmLabel="Yes, remove" close={() => setConfirmingRemoval(false)} onConfirm={() => {
+        removePlan(id);
+        returnToCalendar();
+      }} />}
+    {plan.invitePending && decliningPlan && <ConfirmPanel title="Decline this plan?" message="It'll come off your calendar."
+      confirmLabel="Yes, decline" close={() => setDecliningPlan(false)} onConfirm={() => {
+        removePlan(id);
+        returnToCalendar();
+      }} />}
     {canEdit && inviting && <InviteDialog selected={plan.attendeeIds}
       statusFor={(friendId) => plan.attendeeIds.includes(friendId) ? responseLabels[plan.attendeeResponses?.[friendId] ?? "invited"] : undefined}
       invite={(friendId) => inviteToPlan(id, friendId)} close={() => setInviting(false)} />}
@@ -113,9 +115,9 @@ export default function PlanEvent() {
 }
 
 const styles = StyleSheet.create({
-  summary: { ...shadow.card, padding: spacing.xl, gap: spacing.md },
-  planTitle: { ...font.h2, color: colors.text },
-  schedule: { backgroundColor: colors.card, borderRadius: radius.md, gap: spacing.sm, padding: spacing.md },
+  // Date and time sit right under the title, not in a card.
+  schedule: { gap: spacing.xs },
+  notesInput: { minHeight: spacing.xxl * 2, padding: 0, textAlignVertical: "top" },
   scheduleRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   scheduleText: { ...font.body, flex: 1, color: colors.text },
   detailSection: { gap: spacing.sm, marginTop: spacing.xs },
@@ -123,7 +125,6 @@ const styles = StyleSheet.create({
   detailCard: { gap: spacing.md },
   sectionTitle: { ...font.title, fontWeight: "700", color: colors.text },
   detailValue: { flexShrink: 1 },
-  confirmHint: { ...groupFont.muted },
   attendeeRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
   attendeeDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: spacing.sm },
   planActions: { flexDirection: "row", justifyContent: "center", gap: spacing.md, marginTop: spacing.sm },

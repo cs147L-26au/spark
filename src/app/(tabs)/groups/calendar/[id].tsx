@@ -8,7 +8,7 @@ import { SOLO_GROUP } from "../../../../data/friends";
 import { DEMO_DATE } from "../../../../data/plans";
 import { useApp } from "../../../../state/AppStore";
 import { colors, eventColors, spacing, type EventColor } from "../../../../theme";
-import { groupFont, CalendarGrid, dateFromKey, EditButton, GroupMembers, GroupsScreen, InviteDialog, InviteeTag, PlanInviteActions, ui, useGroupPlans, useGroups } from "../_layout";
+import { ConfirmPanel, groupFont, CalendarGrid, dateFromKey, EditButton, GroupMembers, GroupsScreen, InviteDialog, InviteeTag, PlanInviteActions, ui, useGroupPlans, useGroups } from "../_layout";
 
 export default function CalendarScreen() {
   const { id, date } = useLocalSearchParams<{ id: string; date?: string }>();
@@ -19,6 +19,7 @@ export default function CalendarScreen() {
   const group = groups.find((entry) => entry.id === id);
   const [selected, setSelected] = useState(date ?? DEMO_DATE);
   const [dialog, setDialog] = useState<"invite">();
+  const [decliningPlan, setDecliningPlan] = useState<string>();
   useEffect(() => { if (date) setSelected(date); }, [date]);
 
   if (!group) return <GroupsScreen back="My Groups"><Text style={groupFont.body}>Group unavailable.</Text></GroupsScreen>;
@@ -32,7 +33,14 @@ export default function CalendarScreen() {
   const groupPlans = plans.filter((plan) => plan.groupId === group.id);
   const dayPlans = groupPlans.filter((plan) => plan.date === selected);
   const planCounts = new Map<string, number>();
-  for (const plan of groupPlans) planCounts.set(plan.date, (planCounts.get(plan.date) ?? 0) + 1);
+  const dayColors = new Map<string, string>();
+  for (const plan of groupPlans) {
+    planCounts.set(plan.date, (planCounts.get(plan.date) ?? 0) + 1);
+    // First event of the day sets the circle color; plans without a color use blue.
+    if (!dayColors.has(plan.date)) {
+      dayColors.set(plan.date, plan.color && plan.color in eventColors ? eventColors[plan.color as EventColor] : eventColors.blue);
+    }
+  }
   return <GroupsScreen back="My Groups">
     <EditableTitle value={group.name} onSave={(name) => renameGroup(id, name)}
       placeholder="What's your group called?" emptyMessage="Your group needs a name. Type one to continue."
@@ -44,7 +52,7 @@ export default function CalendarScreen() {
       <Button size="compact" label="Add friends" variant="secondary" trailingIcon="plus" onPress={() => setDialog("invite")} />
     </View>}
     <View style={styles.calendarSpacing}>
-      <CalendarGrid selected={selected} choose={setSelected} planCounts={planCounts} />
+      <CalendarGrid selected={selected} choose={setSelected} planCounts={planCounts} dayColors={dayColors} />
     </View>
     <View style={[ui.row, styles.dayRow]}>
       <Text accessibilityRole="header" style={[groupFont.subtitle, ui.flex, styles.dayHeading]}>{dateFromKey(selected).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}</Text>
@@ -64,9 +72,11 @@ export default function CalendarScreen() {
             {friends.filter((friend) => plan.attendeeIds.includes(friend.id)).map((friend) => <InviteeTag key={friend.id} friend={friend} />)}
           </View>}
         </Bounceable>
-        {plan.invitePending && <PlanInviteActions accept={() => acceptPlanInvite(plan.id)} decline={() => removePlan(plan.id)} />}
+        {plan.invitePending && <PlanInviteActions accept={() => acceptPlanInvite(plan.id)} decline={() => setDecliningPlan(plan.id)} />}
       </View>
     ))}
+    {decliningPlan && <ConfirmPanel title="Decline this plan?" message="It'll come off your calendar."
+      confirmLabel="Yes, decline" close={() => setDecliningPlan(undefined)} onConfirm={() => removePlan(decliningPlan)} />}
     {isGroupCalendar && dialog === "invite" && <InviteDialog selected={group.memberIds} statusFor={inviteStatus}
       invite={(friendId) => inviteToGroup(id, friendId)} close={() => setDialog(undefined)} />}
   </GroupsScreen>;

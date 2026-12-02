@@ -1,7 +1,12 @@
 ﻿import { FRIENDS, SELF, SOLO_GROUP } from "./friends";
 import { SPACES, type Space } from "./spaces";
 
-export const DEMO_DATE = "2026-10-18";
+/** "YYYY-MM-DD" in the phone's local time. */
+export function dateKey(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+/** The phone's real today. Calendars open here, so they match the phone's calendar. */
+export const DEMO_DATE = dateKey(new Date());
 export const MOOD_TYPES = {
   Work: ["Library", "Cafe", "Bookstore"],
   Creative: ["Studio", "Gallery", "Bookstore"],
@@ -128,34 +133,85 @@ export const GROUPS: Group[] = [
 export const GROUP_INVITES = [
   { id: "weekend-walks", name: "Weekend Walks", inviterId: FRIENDS[0].id, memberIds: [FRIENDS[0].id, FRIENDS[1].id] },
   { id: "study-circle", name: "Study Circle", inviterId: FRIENDS[2].id, memberIds: [FRIENDS[1].id, FRIENDS[2].id] },
+  { id: "board-games", name: "Board Game Night", inviterId: FRIENDS[1].id, memberIds: [FRIENDS[1].id, FRIENDS[0].id, FRIENDS[2].id] },
+  { id: "sketch-club", name: "Sunday Sketch Club", inviterId: FRIENDS[0].id, memberIds: [FRIENDS[0].id] },
 ];
 
 export const GROUP_INVITE_RESPONSES: Record<string, Record<string, "invited" | "declined">> = {
   rebecca: { [FRIENDS[2].id]: "declined" },
 };
 
+const SEED_COLORS = ["red", "orange", "yellow", "green", "blue", "purple"] as const;
+const EXTRA_TEMPLATES: ReadonlyArray<{ title: string; mood: Mood; timeOfDay: TimeOfDay; time: string; space: number }> = [
+  { title: "Coffee and catch-up", mood: "Meal", timeOfDay: "Morning", time: "9:00 AM", space: 0 },
+  { title: "Library study session", mood: "Work", timeOfDay: "Afternoon", time: "1:00 PM", space: 1 },
+  { title: "Park picnic", mood: "Meal", timeOfDay: "Afternoon", time: "12:30 PM", space: 2 },
+  { title: "Sketching in the park", mood: "Creative", timeOfDay: "Afternoon", time: "3:00 PM", space: 2 },
+  { title: "Evening run", mood: "Exercise", timeOfDay: "Night", time: "6:30 PM", space: 2 },
+  { title: "Bookstore browse", mood: "Other", timeOfDay: "Afternoon", time: "4:00 PM", space: 1 },
+  { title: "Dinner out", mood: "Meal", timeOfDay: "Night", time: "7:30 PM", space: 0 },
+];
+
+function seedHash(s: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+/**
+ * 5 extra events per calendar, on different days of the current month (never today,
+ * which has the hand-written seeds). Picked by a stable hash, so they don't move on reload.
+ */
+function extraPlans(group: Group): Plan[] {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth();
+  const length = new Date(year, month + 1, 0).getDate();
+  const days = new Set<number>();
+  for (let i = 0; days.size < 5 && i < 50; i++) {
+    const day = 1 + (seedHash(`${group.id}:day:${i}`) % length);
+    if (day !== now.getDate()) days.add(day);
+  }
+  const friends = group.memberIds.filter((id) => id !== SELF);
+  return [...days].map((day, i) => {
+    const h = seedHash(`${group.id}:plan:${i}`);
+    const t = EXTRA_TEMPLATES[h % EXTRA_TEMPLATES.length];
+    const place = SPACES[t.space % SPACES.length];
+    return {
+      id: `${group.id}-seed-${i}`, groupId: group.id, date: dateKey(new Date(year, month, day)),
+      title: t.title, timeOfDay: t.timeOfDay, time: t.time, mood: t.mood,
+      joining: friends.length ? "Group" : "Solo", attendeeIds: friends,
+      placeId: place.id, place, notes: "", color: SEED_COLORS[(h >>> 4) % SEED_COLORS.length],
+    };
+  });
+}
+
 export const SEED_PLANS: Plan[] = [
+  ...GROUPS.flatMap(extraPlans),
   // Plans with friends live on group calendars. The solo calendar only has solo plans.
   {
     id: "coffee-invite", groupId: "rebecca", date: DEMO_DATE, title: "Coffee with Rebecca",
     timeOfDay: "Afternoon", time: "2:00 PM", mood: "Meal", joining: "Group",
-    attendeeIds: [FRIENDS[0].id], placeId: SPACES[0].id, place: SPACES[0], notes: "", invitePending: true,
+    attendeeIds: [FRIENDS[0].id], placeId: SPACES[0].id, place: SPACES[0], notes: "", invitePending: true, color: "orange",
   },
   {
     id: "volleyball", groupId: "cs147", date: DEMO_DATE, title: "Volleyball Practice",
     timeOfDay: "Morning", time: "10:00 AM", mood: "Exercise", joining: "Group",
-    attendeeIds: FRIENDS.map(({ id }) => id), placeId: SPACES[2].id, place: SPACES[2], notes: "",
+    attendeeIds: FRIENDS.map(({ id }) => id), placeId: SPACES[2].id, place: SPACES[2], notes: "", color: "green",
     attendeeResponses: { [FRIENDS[0].id]: "accepted", [FRIENDS[2].id]: "rejected" },
   },
   {
     id: "study", groupId: SOLO_GROUP, date: DEMO_DATE, title: "Study",
     timeOfDay: "Afternoon", time: "5:30 PM", mood: "Work", joining: "Solo",
-    attendeeIds: [], placeId: SPACES[1].id, place: SPACES[1], notes: "",
+    attendeeIds: [], placeId: SPACES[1].id, place: SPACES[1], notes: "", color: "blue",
   },
   {
     id: "morning-walk", groupId: SOLO_GROUP, date: DEMO_DATE, title: "Morning Walk",
     timeOfDay: "Morning", time: "8:30 AM", mood: "Exercise", joining: "Solo",
-    attendeeIds: [], placeId: SPACES[2].id, place: SPACES[2], notes: "",
+    attendeeIds: [], placeId: SPACES[2].id, place: SPACES[2], notes: "", color: "purple",
   },
 ];
 

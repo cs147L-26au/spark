@@ -2,14 +2,14 @@ import { Button } from "../../../components/Button";
 import { useState } from "react";
 import { useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
-import { Alert, StyleSheet, Text, View } from "react-native";
+import { FlatList, StyleSheet, Text, View } from "react-native";
 import { Logo } from "../../../components/Logo";
 import { Toast } from "../../../components/Toast";
 import { useTabBarSpace } from "../../../components/tabBarLayout";
 import { PopupActions } from "../../../components/PopupActions";
 import { useApp } from "../../../state/AppStore";
-import { colors, font, radius, shadow, spacing } from "../../../theme";
-import { groupFont, GroupCard, GroupMembers, GroupsScreen, Icon as IconButton, InviteActions, Panel, useGroupImages, useGroups } from "./_layout";
+import { colors, font, shadowSpace, spacing } from "../../../theme";
+import { DeclineInvitePanel, groupFont, GroupCard, GroupsScreen, Icon as IconButton, InviteCard, Panel, useGroupImages, useGroups, type PendingInvite } from "./_layout";
 
 export default function MyGroups() {
   const router = useRouter();
@@ -20,6 +20,7 @@ export default function MyGroups() {
   const [pickingImage, setPickingImage] = useState(false);
   const [imageError, setImageError] = useState(false);
   const [joinedName, setJoinedName] = useState<string>();
+  const [declining, setDeclining] = useState<PendingInvite>();
   const tabBarSpace = useTabBarSpace();
 
   function closeImageEditor() {
@@ -45,28 +46,12 @@ export default function MyGroups() {
   }
 
   function renderGroup(group: (typeof groups)[number]) {
-    const photo = images[group.id];
     return (
-      <GroupCard key={group.id} group={group} friends={friends} photo={photo}
+      <GroupCard key={group.id} group={group} friends={friends} photo={images[group.id]}
         onOpen={() => router.push({ pathname: "/groups/calendar/[id]", params: { id: group.id } })}
-        photoAction={photo ? (
-          <IconButton glyph="image" label={"Change group photo for " + group.name}
-            onPress={() => setEditingImage(group.id)} />
-        ) : (
-          <IconButton glyph="plus" label={"Add a photo for " + group.name}
-            disabled={pickingImage} onPress={() => chooseImage(group.id)} />
-        )} />
-    );
-  }
-
-  function confirmDecline(invite: (typeof pendingInvites)[number]) {
-    Alert.alert(
-      "Decline this invite?",
-      "The other group members won't see that you declined.",
-      [
-        { text: "Cancel", style: "cancel" },
-        { text: "Yes, decline", style: "destructive", onPress: () => respondToInvite(invite, false) },
-      ]
+        onAddPhoto={pickingImage ? undefined : () => chooseImage(group.id)}
+        photoAction={<IconButton glyph="image" label={"Change group photo for " + group.name}
+          onPress={() => setEditingImage(group.id)} />} />
     );
   }
 
@@ -81,26 +66,25 @@ export default function MyGroups() {
     </View>
     {pendingInvites.length > 0 && <View style={styles.section}>
       <Text accessibilityRole="header" style={styles.sectionTitle}>Pending invites</Text>
-      {pendingInvites.map((invite) => {
-        const inviterName = friends.find(({ id }) => id === invite.inviterId)?.name.split(" ")[0] ?? "A friend";
-        return (
-          <View key={invite.id} style={styles.card}>
-            <View style={styles.cardContent}>
-              <View style={styles.inviteBody}>
-                <Text style={styles.inviteTitle} numberOfLines={2} ellipsizeMode="tail">
-                  {inviterName} has invited you to {invite.name}!
-                </Text>
-                <Text style={styles.meta}>{memberLabel(invite.memberIds.length)}</Text>
-                <GroupMembers memberIds={invite.memberIds} friends={friends} />
-              </View>
-              <InviteActions decline={() => confirmDecline(invite)} accept={() => {
-                respondToInvite(invite, true);
-                setJoinedName(invite.name);
-              }} />
-            </View>
-          </View>
-        );
-      })}
+      <FlatList
+        horizontal
+        data={pendingInvites}
+        keyExtractor={(invite) => invite.id}
+        showsHorizontalScrollIndicator={false}
+        style={styles.carousel}
+        contentContainerStyle={styles.carouselContent}
+        ItemSeparatorComponent={() => <View style={{ width: spacing.md }} />}
+        renderItem={({ item: invite }) => (
+          <InviteCard invite={invite} friends={friends} width={INVITE_CARD}
+            onDecline={() => setDeclining(invite)}
+            onAccept={() => {
+              respondToInvite(invite, true);
+              setJoinedName(invite.name);
+            }} />
+        )}
+      />
+      <Button label="See all pending invites" variant="secondary" size="compact"
+        onPress={() => router.push("/groups/invites")} />
     </View>}
     <View style={styles.section}>
       {pendingInvites.length > 0 && <Text accessibilityRole="header" style={styles.sectionTitle}>Your groups</Text>}
@@ -116,12 +100,12 @@ export default function MyGroups() {
         <Button size="compact" label="Choose photo" disabled={pickingImage} onPress={() => chooseImage(editingImage)} />
       </PopupActions>
     </Panel>}
+    <DeclineInvitePanel invite={declining} close={() => setDeclining(undefined)}
+      onDecline={(invite) => respondToInvite(invite, false)} />
   </GroupsScreen>;
 }
 
-function memberLabel(count: number) {
-  return count + (count === 1 ? " member" : " members");
-}
+const INVITE_CARD = 280;
 
 const styles = StyleSheet.create({
   logo: { alignItems: "center" },
@@ -129,14 +113,7 @@ const styles = StyleSheet.create({
   pageTitle: { ...font.h1, flex: 1, color: colors.text },
   section: { marginTop: spacing.md, gap: spacing.md },
   sectionTitle: { ...font.h2, color: colors.text },
-  card: { ...shadow.card, backgroundColor: colors.card, borderRadius: radius.lg },
-  cardContent: {
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    overflow: "hidden",
-  },
-  meta: { ...font.caption, color: colors.textSecondary },
-  inviteBody: { padding: spacing.md, gap: spacing.xs },
-  inviteTitle: { ...font.title, fontWeight: "700" },
+  // Bleed the row to the screen edges; pad it back in so shadows aren't clipped.
+  carousel: { marginHorizontal: -spacing.xl, marginTop: -shadowSpace.top, marginBottom: -(shadowSpace.bottom - spacing.xs) },
+  carouselContent: { paddingHorizontal: spacing.xl, paddingTop: shadowSpace.top, paddingBottom: shadowSpace.bottom },
 });

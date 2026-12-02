@@ -156,8 +156,11 @@ clock, globe, and repeat aren't from Figma yet. They were drawn to match the set
 - Explanatory text goes **above** the buttons.
 - Tapping the backdrop dismisses the popup. Its backdrop is `colors.overlay`, fading in
   place without sliding.
-- Native `Alert.alert` confirms (decline invite, delete account) follow the platform's
-  own button layout. List `Cancel` first and the destructive action second.
+- **Delete and decline confirms use `ConfirmPanel`**, never a native `Alert.alert`. It
+  matches the "Remove this plan?" popup: title + X on one row, one short line of text,
+  and a compact primary confirm ("Yes, remove", "Yes, decline", "Yes, delete") in the
+  lower right. The X and backdrop cancel. Used for removing a plan, declining a plan
+  invite, declining a group invite (`DeclineInvitePanel`), and deleting the account.
 
 ### Buttons and hierarchy
 - **Primary `Button`:** the onboarding "Get started" style. 52 px tall, filled royal,
@@ -179,8 +182,9 @@ Every pending invite card, for a group or a plan, ends with `InviteActions`:
 - Group invite copy reads "{Inviter first name} has invited you to {Group}!", followed
   by the member count and avatars.
 - Accepting shows a toast, "Successfully joined {Group}!".
-- Declining a group invite asks first: "Decline this invite?" / "The other group members
-  won't see that you declined." / Cancel · Yes, decline.
+- Declining a group invite asks first with `ConfirmPanel`: "Decline this invite?" / "The
+  other group members won't see that you declined." / Yes, decline. Declining a plan
+  invite asks "Decline this plan?" / "It'll come off your calendar." / Yes, decline.
 - The My Groups tab icon shows a red dot (`dangerColors.text`) while any invite is
   pending.
 
@@ -257,11 +261,14 @@ Every pending invite card, for a group or a plan, ends with `InviteActions`:
   - A summary sits above Save: "Fill in the fields marked in red to save."
   - Each error clears as soon as its field is filled.
 - **No sticky footers.** The form ends with one full-width primary `Button` ("Save").
-- The Edit plan button beside the Plan Details heading opens the same form with
-  the plan's values filled in.
-  "Save changes" updates the existing plan and returns to Plan Details.
-- Plan Details uses the event color on its summary card, with separate date and
-  time rows. Location uses a photo-first card when a space is selected.
+- The Edit plan button beside the plan page's title opens the same form with the
+  plan's values filled in. "Save changes" updates the plan and returns to its page.
+- **Plan page** (`groups/event/[id]`): the title is "{plan name} at {location}" (2 lines
+  max). Date and time rows sit right under it as plain icon rows, not in a card.
+  Location uses a photo-first card when a space is selected.
+- Notes are editable in place (placeholder "Anything to remember?").
+- The bottom row is "Remove plan" (secondary, danger tint) on the left and "Save"
+  (primary) on the right. Save stores the notes and returns to the group calendar.
 - **Primary button** means the `Button` component's `primary` variant: the onboarding
   "Get started" style. It's 52 px tall, filled royal, `radius.md`, with 16 px / 700
   white text.
@@ -283,6 +290,17 @@ Every pending invite card, for a group or a plan, ends with `InviteActions`:
 - The solo calendar never involves other people. There's no Who's joining card on its
   plans and no Add friends button.
 - Its seed plans are solo only. Plans with friends live on group calendars.
+
+### Calendars (group detail)
+- The month grid follows the phone's real date: it opens on today's month with today
+  selected (`DEMO_DATE` is today). Today's number is bold `primary`.
+- Each day with an event gets a filled circle in that day's first event color
+  (`eventColors`). Plans without a color use blue. The selected day keeps the spark shape.
+- Every calendar is seeded with 5 extra events on different days of the current month,
+  picked by a stable hash of the group id, with colors from `eventColors`.
+
+- **Calendar card:** white (`colors.card`) with black (`colors.text`) dates and weekday
+  letters. Only the month name and the arrows are `primary` blue.
 
 ### Filters (space lists)
 - Every Home "See more" page (`explore/[section]`) has a filter button in the top
@@ -384,11 +402,16 @@ Every pending invite card, for a group or a plan, ends with `InviteActions`:
 ### My Groups
 - Match Home's centered wordmark, ink page title, and section spacing. Place the
   compact white "New group" button beside the title.
-- List pending invites first in compact cards with member avatars and the shared
-  invite footer. Keep groups in a vertical list of `GroupCard`s.
+- **Pending invites** come first, as a horizontal row of 280 px `InviteCard`s padded by
+  `shadowSpace` (like Home's sections). A compact secondary "See all pending invites"
+  button sits under the row and opens `groups/invites`, a vertical list of every
+  invite. Both use `DeclineInvitePanel` and the "Successfully joined" toast.
+- Keep groups in a vertical list of `GroupCard`s.
 - **Group card:** a row. The photo is a 96 px wide square on the left, stretched to the
   text block's height. Name, caption-size member count, and avatars sit on the right.
-  The add/change photo button sits on the photo's bottom-left corner.
+  With no photo, the whole photo slot is a gray tap target with a centered plus that
+  adds one (no image placeholder icon). With a photo, a change-photo button sits on
+  its bottom-left corner.
 - **Group card color:** each card is filled with one `eventColors` pastel, picked by a
   stable hash of the group id (`groupCardColor`), so colors vary but stay the same
   between reloads.
@@ -430,6 +453,15 @@ Every pending invite card, for a group or a plan, ends with `InviteActions`:
 ## Changelog
 Add a line when you change the system: date, who, and what.
 
+- 2026-12-02: Added `ConfirmPanel`, the one delete/decline confirm (matches "Remove this
+  plan?"). It replaces the native alerts for declining invites and deleting the account,
+  and plan invite declines now confirm too.
+- 2026-12-02: Calendar card is white with black dates and a blue month and arrows. The plan
+  page title is "{name} at {location}" with plain date and time rows. Notes are editable.
+  The bottom buttons are Remove plan, then Save.
+- 2026-12-02: My Groups pending invites are a horizontal row with "See all pending
+  invites" (`InviteCard`, `groups/invites`). Empty group photos are a centered plus.
+  Group calendars use the real date, color-coded event days, and 5 seeded events each.
 - 2026-12-02: Space detail: Check in is primary and Get directions is secondary.
 - 2026-12-02: `SpaceCard` photo is 168 px (0.7x), with even 17 px text padding and
   wrapping text. Added `GroupCard` (row layout, photo left) with per-group

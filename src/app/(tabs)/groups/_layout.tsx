@@ -6,7 +6,7 @@ import Svg, { Path } from "react-native-svg";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon as AppIcon, type IconName } from "../../../components/Icon";
 import { SELF, type Friend } from "../../../data/friends";
-import { GROUP_INVITES, GROUP_INVITE_RESPONSES, type Group, type PlanDetails } from "../../../data/plans";
+import { DEMO_DATE, GROUP_INVITES, GROUP_INVITE_RESPONSES, type Group, type PlanDetails } from "../../../data/plans";
 import type { Space } from "../../../data/spaces";
 import { useApp } from "../../../state/AppStore";
 import { PopupActions } from "../../../components/PopupActions";
@@ -257,11 +257,11 @@ export function GroupsScreen({ back, home = false, onBack, footer, overlay, chil
   </SafeAreaView>;
 }
 
-export function Icon({ label, glyph, onPress, disabled }: { label: string; glyph: IconName; onPress: () => void; disabled?: boolean }) {
+export function Icon({ label, glyph, onPress, disabled, color }: { label: string; glyph: IconName; onPress: () => void; disabled?: boolean; color?: string }) {
   return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }}
     hitSlop={spacing.sm} onPress={onPress} disabled={disabled}
     style={({ pressed }) => [ui.iconButton, pressed && ui.pressed]}>
-    <AppIcon name={glyph} size={18} color={disabled ? colors.textMuted : undefined} />
+    <AppIcon name={glyph} size={18} color={disabled ? colors.textMuted : color} />
   </Pressable>;
 }
 
@@ -411,8 +411,10 @@ export function dateFromKey(key: string): Date {
   return new Date(year, month - 1, day);
 }
 
-export function CalendarGrid({ selected, choose, planCounts }: {
+export function CalendarGrid({ selected, choose, planCounts, dayColors }: {
   selected: string; choose: (date: string) => void; planCounts?: ReadonlyMap<string, number>;
+  /** Fill color (an `eventColors` pastel) for each day that has an event. */
+  dayColors?: ReadonlyMap<string, string>;
 }) {
   const date = dateFromKey(selected);
   const [offset, setOffset] = useState(0);
@@ -423,15 +425,15 @@ export function CalendarGrid({ selected, choose, planCounts }: {
   const length = new Date(year, monthIndex + 1, 0).getDate();
   const rows = Math.ceil((start + length) / 7);
 
-  return <View style={[ui.card, ui.blueSurface, ui.calendar]}>
+  return <View style={[ui.card, ui.calendar]}>
     <View style={[ui.row, ui.calendarHeader]}>
-      <Text style={[groupFont.subtitle, ui.flex]}>{month.toLocaleDateString("en-US", { month: "long", year: "numeric" })}</Text>
-      <Icon label="Previous month" glyph="chevron-left" onPress={() => setOffset(offset - 1)} />
-      <Icon label="Next month" glyph="chevron-right" onPress={() => setOffset(offset + 1)} />
+      <Text style={[groupFont.subtitle, ui.flex, ui.calendarMonth]}>{month.toLocaleDateString("en-US", { month: "long", year: "numeric" })}</Text>
+      <Icon label="Previous month" glyph="chevron-left" color={colors.primary} onPress={() => setOffset(offset - 1)} />
+      <Icon label="Next month" glyph="chevron-right" color={colors.primary} onPress={() => setOffset(offset + 1)} />
     </View>
     <View style={[ui.calendarRow, ui.weekdays]}>
       {["S", "M", "T", "W", "T", "F", "S"].map((letter, index) => (
-        <Text key={index} style={[groupFont.faint, ui.calendarCell]}>{letter}</Text>
+        <Text key={index} style={[groupFont.faint, ui.calendarCell, ui.calendarText]}>{letter}</Text>
       ))}
     </View>
     {Array.from({ length: rows }, (_, row) => <View key={row} style={ui.calendarRow}>
@@ -441,18 +443,21 @@ export function CalendarGrid({ selected, choose, planCounts }: {
         const key = `${year}-${String(monthIndex + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
         const active = selected === key;
         const planCount = planCounts?.get(key) ?? 0;
+        const fill = dayColors?.get(key);
+        const isToday = key === DEMO_DATE;
         const dayLabel = dateFromKey(key).toLocaleDateString("en-US", { dateStyle: "full" });
         return <Pressable key={col} accessibilityRole="button" accessibilityState={{ selected: active }}
           accessibilityLabel={planCount ? `${dayLabel}, ${planCount} ${planCount === 1 ? "plan" : "plans"}` : dayLabel}
           style={ui.calendarCell} onPress={() => { choose(key); setOffset(0); }}>
           <View style={ui.day}>
+            {fill && !active && <View style={[ui.dayFill, { backgroundColor: fill }]} />}
             {active && <Svg width="100%" height="100%" viewBox="0 0 32 32" style={StyleSheet.absoluteFill}>
               <Path d="M13.5 4.4 Q16 0.6 18.5 4.4 Q23 10 27.6 13.5 Q31.4 16 27.6 18.5 Q23 22 18.5 27.6 Q16 31.4 13.5 27.6 Q9 22 4.4 18.5 Q0.6 16 4.4 13.5 Q9 10 13.5 4.4Z"
                 fill={colors.primaryDark} />
             </Svg>}
-            <Text style={[groupFont.muted, active && ui.onPrimary]}>{day}</Text>
+            <Text style={[groupFont.muted, ui.calendarText, (fill || isToday) && ui.dayStrong, isToday && !active && ui.today, active && ui.onPrimary]}>{day}</Text>
           </View>
-          {planCounts && <View style={ui.dayMarkerSlot}>
+          {planCounts && !dayColors && <View style={ui.dayMarkerSlot}>
             {planCount > 0 && <View style={ui.dayMarker} />}
           </View>}
         </Pressable>;
@@ -542,6 +547,10 @@ export const ui = StyleSheet.create({
   darkText: { color: colors.primaryDark },
   selected: { backgroundColor: colors.primaryTintBorder, borderColor: colors.primaryDark },
   onPrimary: { color: colors.textOnPrimary },
+  // Event day: a pastel circle behind the number, in the first event's color.
+  dayFill: { position: "absolute", top: spacing.xs / 2, bottom: spacing.xs / 2, left: spacing.xs / 2, right: spacing.xs / 2, borderRadius: radius.pill },
+  dayStrong: { color: colors.text, fontWeight: "600" },
+  today: { color: colors.primary, fontWeight: "700" },
   muted: { color: colors.textMuted },
   pressed: { opacity: 0.7 },
   editDialogInput: { ...font.body, minHeight: spacing.xxl + spacing.lg, paddingHorizontal: spacing.md,
@@ -567,8 +576,11 @@ export const ui = StyleSheet.create({
   inviteList: { flexGrow: 0, flexShrink: 1 },
   inviteContent: { gap: spacing.lg, paddingVertical: spacing.xs },
   pager: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.xl, paddingVertical: spacing.sm },
-  calendar: { overflow: "hidden" },
-  calendarHeader: { backgroundColor: colors.bg, marginTop: -spacing.lg, marginHorizontal: -spacing.lg, paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
+  // White card, black dates; only the month name and arrows are blue.
+  calendar: { overflow: "hidden", backgroundColor: colors.card },
+  calendarMonth: { color: colors.primary },
+  calendarText: { color: colors.text },
+  calendarHeader: { backgroundColor: colors.card, marginTop: -spacing.lg, marginHorizontal: -spacing.lg, paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
   calendarRow: { flexDirection: "row", alignItems: "center" },
   weekdays: { marginTop: spacing.md, marginBottom: spacing.sm },
   calendarCell: { flex: 1, alignItems: "center", textAlign: "center" },
@@ -599,12 +611,14 @@ export function groupCardColor(id: string): string {
  * A group in the My Groups list, separate from `SpaceCard`: a square photo on the
  * left (as tall as the text), then name, member count, and avatars.
  */
-export function GroupCard({ group, friends, photo, onOpen, photoAction }: {
+export function GroupCard({ group, friends, photo, onOpen, onAddPhoto, photoAction }: {
   group: Group;
   friends: Friend[];
   photo?: string;
   onOpen: () => void;
-  /** Add/change photo button, shown on the photo's corner. */
+  /** No photo yet: the photo slot becomes a centered plus that adds one. */
+  onAddPhoto?: () => void;
+  /** Change-photo button on the photo's corner (shown only when there is a photo). */
   photoAction?: ReactNode;
 }) {
   const count = group.memberIds.length;
@@ -612,7 +626,7 @@ export function GroupCard({ group, friends, photo, onOpen, photoAction }: {
     <View style={cardUi.card}>
       <View style={[cardUi.content, { backgroundColor: groupCardColor(group.id) }]}>
         <View style={cardUi.photo} pointerEvents="none">
-          <GroupImage uri={photo} edgeToEdge />
+          {photo || !onAddPhoto ? <GroupImage uri={photo} edgeToEdge /> : null}
         </View>
         <View style={cardUi.body} pointerEvents="none">
           <View style={cardUi.titleRow}>
@@ -624,7 +638,12 @@ export function GroupCard({ group, friends, photo, onOpen, photoAction }: {
         </View>
         <Pressable accessibilityRole="button" accessibilityLabel={"Open " + group.name} onPress={onOpen}
           style={({ pressed }) => [StyleSheet.absoluteFill, pressed && cardUi.pressed]} />
-        {photoAction ? <View style={cardUi.photoAction}>{photoAction}</View> : null}
+        {!photo && onAddPhoto ? (
+          <View style={cardUi.photoOverlay}>
+            <GroupImage edgeToEdge onAdd={onAddPhoto} label={"Add a photo for " + group.name} />
+          </View>
+        ) : null}
+        {photo && photoAction ? <View style={cardUi.photoAction}>{photoAction}</View> : null}
       </View>
     </View>
   );
@@ -650,4 +669,80 @@ const cardUi = StyleSheet.create({
   pressed: { backgroundColor: colors.primaryTint, opacity: 0.28 },
   // Over the photo's bottom-left corner, clear of the name and chevron.
   photoAction: { position: "absolute", left: spacing.xs, bottom: spacing.xs },
+  // Sits above the card's open-group press area so the plus gets the tap.
+  photoOverlay: { position: "absolute", left: 0, top: 0, bottom: 0, width: GROUP_PHOTO },
+});
+
+export type PendingInvite = (typeof GROUP_INVITES)[number];
+
+/**
+ * The one confirmation popup for deleting or declining anything (plans, invites,
+ * accounts). Title + X on one row, a short line of text, and the confirm in the
+ * lower right. Same look as the "Remove this plan?" popup.
+ */
+export function ConfirmPanel({ title, message, confirmLabel, onConfirm, close }: {
+  title: string;
+  message: string;
+  confirmLabel: string;
+  onConfirm: () => void;
+  close: () => void;
+}) {
+  return <Panel title={title} close={close}>
+    <Text style={groupFont.muted}>{message}</Text>
+    <PopupActions>
+      <Button size="compact" label={confirmLabel} onPress={() => {
+        close();
+        onConfirm();
+      }} />
+    </PopupActions>
+  </Panel>;
+}
+
+/** Confirm popup for declining a group invite (My Groups and the full invite list). */
+export function DeclineInvitePanel({ invite, onDecline, close }: {
+  invite?: PendingInvite; onDecline: (invite: PendingInvite) => void; close: () => void;
+}) {
+  if (!invite) return null;
+  return <ConfirmPanel title="Decline this invite?" message="The other group members won't see that you declined."
+    confirmLabel="Yes, decline" onConfirm={() => onDecline(invite)} close={close} />;
+}
+
+/** A pending group invite: who invited you, members, and the shared invite footer. */
+export function InviteCard({ invite, friends, onAccept, onDecline, width }: {
+  invite: PendingInvite;
+  friends: Friend[];
+  onAccept: () => void;
+  onDecline: () => void;
+  /** Fixed width, for the horizontal row. */
+  width?: number;
+}) {
+  const inviterName = friends.find(({ id }) => id === invite.inviterId)?.name.split(" ")[0] ?? "A friend";
+  const count = invite.memberIds.length;
+  return (
+    <View style={[cardUi.card, { backgroundColor: colors.card }, width != null && { width }]}>
+      <View style={[inviteUi.inviteContent, width != null && inviteUi.fill]}>
+        <View style={inviteUi.inviteBody}>
+          <Text style={inviteUi.inviteTitle} numberOfLines={2} ellipsizeMode="tail">
+            {inviterName} has invited you to {invite.name}!
+          </Text>
+          <Text style={cardUi.meta}>{count} {count === 1 ? "member" : "members"}</Text>
+          <GroupMembers memberIds={invite.memberIds} friends={friends} />
+        </View>
+        <InviteActions decline={onDecline} accept={onAccept} />
+      </View>
+    </View>
+  );
+}
+
+const inviteUi = StyleSheet.create({
+  inviteContent: {
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    borderRadius: radius.lg,
+    overflow: "hidden",
+    justifyContent: "space-between",
+  },
+  fill: { flex: 1 },
+  inviteBody: { padding: spacing.md, gap: spacing.xs },
+  inviteTitle: { ...font.title, fontWeight: "700" },
 });
