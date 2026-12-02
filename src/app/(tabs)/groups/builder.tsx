@@ -43,7 +43,7 @@ export default function PlanBuilder() {
     router.push({ pathname: "/groups/details", params: { draft: JSON.stringify(input) } });
   }
 
-  return <GroupsScreen back={group.name} footer={mood && joining && <CenteredAction label="Generate plan" onPress={generate} />}>
+  return <GroupsScreen back={group.name} footer={<CenteredAction label="Generate plan" primary fullWidth disabled={!mood || !joining} onPress={generate} />}>
     <GroupsTitle>Let's make some plans!</GroupsTitle>
     <View style={[ui.card, ui.skySurface, styles.cardSections]}>
       <Pressable accessibilityRole="button" accessibilityLabel={`Choose date, ${formattedDate}`}
@@ -93,7 +93,7 @@ export default function PlanBuilder() {
     </View>
     {dialog === "date" && <Panel close={() => setDialog(undefined)}><CalendarGrid selected={date} choose={(value) => { setDate(value); setDialog(undefined); }} /></Panel>}
     {dialog === "invite" && <InviteDialog selected={attendeeIds} invite={toggleAttendee} close={() => setDialog(undefined)} addedLabel="Added to plan!" />}
-    {dialog === "activity" && <TextDialog placeholder="What would you like to do?" initial={activity}
+    {dialog === "activity" && <TextDialog title="Plan activity" placeholder="What would you like to do?" initial={activity}
       save={(value) => { setActivity(value); setMood("Other"); }} close={() => setDialog(undefined)} />}
   </GroupsScreen>;
 }

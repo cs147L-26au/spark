@@ -64,7 +64,7 @@ export default function CalendarScreen() {
         {plan.invitePending && <PlanInviteActions accept={() => acceptPlanInvite(plan.id)} decline={() => removePlan(plan.id)} />}
       </View>
     ))}
-    {dialog === "name" && <TextDialog placeholder={group.name === "New Group" ? "Name your new group" : "Group name"}
+    {dialog === "name" && <TextDialog title="Group name" placeholder={group.name === "New Group" ? "Name your new group" : "Enter a group name"}
       initial={group.name}
       save={(name) => renameGroup(id, name)} close={() => setDialog(undefined)} />}
     {isGroupCalendar && dialog === "invite" && <InviteDialog selected={group.memberIds} statusFor={inviteStatus}

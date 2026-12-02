@@ -1,15 +1,16 @@
-import { Stack, useRouter, type Href } from "expo-router";
+import { Stack, useRouter } from "expo-router";
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { Button } from "../../../components/Button";
 import { Icon as AppIcon, type IconName } from "../../../components/Icon";
 import { SparkMark } from "../../../components/Logo";
 import { SELF, type Friend } from "../../../data/friends";
 import { GROUP_INVITES, GROUP_INVITE_RESPONSES, type Group, type PlanDetails } from "../../../data/plans";
 import type { Space } from "../../../data/spaces";
 import { useApp } from "../../../state/AppStore";
-import { colors, font, radius, spacing } from "../../../theme";
+import { colors, font, radius, shadow, spacing } from "../../../theme";
 
 const groupAccents = {
   skyTint: "#ECF8FF",
@@ -192,53 +193,7 @@ export function GroupsHeader({ back, home = false, onBack }: { back?: string; ho
         <Text numberOfLines={1} style={ui.headerBackText}>{back}</Text>
       </Pressable>
     )}
-    <View style={ui.headerMenu}><GroupsMenu activeGroups={home} /></View>
   </View>;
-}
-
-export function GroupsMenu({ activeGroups = false }: { activeGroups?: boolean }) {
-  const router = useRouter();
-  const { spaces, checkedIn } = useApp();
-  const [open, setOpen] = useState(false);
-  const checkInId = checkedIn[0] ?? spaces[0]?.id;
-  const checkIn: Href = checkInId ? { pathname: "/space/[id]", params: { id: checkInId } } : "/(tabs)/discover";
-  const sections: { label: string; items: [IconName, string, Href][] }[] = [
-    { label: "Main", items: [
-      ["calendar", "My Groups", "/groups"], ["profile", "My Profile", { pathname: "/groups/[section]", params: { section: "profile" } }],
-      ["friends", "My Friends", { pathname: "/groups/[section]", params: { section: "friends" } }], ["map-pin", "Check In", checkIn],
-    ] },
-    { label: "Explore", items: [["heart", "My Favorites", "/(tabs)/favorites"], ["sparkle", "Discover", "/(tabs)/discover"]] },
-    { label: "Settings", items: [
-      ["bell", "Notifications", { pathname: "/groups/[section]", params: { section: "notifications" } }],
-      ["settings", "Settings", { pathname: "/groups/[section]", params: { section: "settings" } }],
-    ] },
-    { label: "Support", items: [["help", "Help & Feedback", { pathname: "/groups/[section]", params: { section: "help" } }]] },
-  ];
-  return <>
-    <Icon label="Open menu" glyph="menu" onPress={() => setOpen(true)} />
-    <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-      <View style={[ui.overlay, ui.drawerOverlay]}>
-        <Pressable accessibilityLabel="Dismiss menu" onPress={() => setOpen(false)} style={StyleSheet.absoluteFill} />
-        <SafeAreaView edges={["top", "bottom", "left"]} style={ui.drawer}>
-          <View style={ui.close}><Icon label="Close menu" glyph="close" onPress={() => setOpen(false)} /></View>
-          <ScrollView>
-            {sections.map(({ label, items }, index) => <View key={label} style={[ui.section, index >= 2 && ui.divider]}>
-              <Text style={groupFont.faint}>{label.toUpperCase()}</Text>
-              {items.map(([glyph, name, href]) => {
-                const active = activeGroups && name === "My Groups";
-                return <Pressable key={name} accessibilityRole="button" accessibilityState={{ selected: active }}
-                  onPress={() => { setOpen(false); if (!active) router.navigate(href); }}
-                  style={[ui.navItem, active && ui.darkPill]}>
-                  <AppIcon name={glyph} size={20} color={active ? colors.textOnPrimary : undefined} />
-                  <Text style={[groupFont.body, active && ui.onPrimary]}>{name}</Text>
-                </Pressable>;
-              })}
-            </View>)}
-          </ScrollView>
-        </SafeAreaView>
-      </View>
-    </Modal>
-  </>;
 }
 
 export function GroupsTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
@@ -294,16 +249,16 @@ export function PlanInviteActions({ accept, decline }: { accept: () => void; dec
   </View>;
 }
 
-export function Panel({ children, close, field, saveAndClose, hideCloseButton = false }: {
-  children?: ReactNode; close: () => void; field?: ReactNode; saveAndClose?: () => void; hideCloseButton?: boolean;
+export function Panel({ children, close, field, closeLabel = "Close dialog", hideCloseButton = false }: {
+  children?: ReactNode; close: () => void; field?: ReactNode; closeLabel?: string; hideCloseButton?: boolean;
 }) {
   return <Modal visible transparent animationType="fade" onRequestClose={close}>
     <KeyboardAvoidingView style={ui.overlay} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <Pressable accessibilityLabel="Dismiss dialog" onPress={close} style={StyleSheet.absoluteFill} />
       <View accessibilityViewIsModal style={ui.panel}>
-        {(field || !hideCloseButton) && <View style={field ? ui.row : ui.close}>
+        {(field || !hideCloseButton) && <View style={field ? [ui.row, ui.panelHeader] : ui.close}>
           {field && <View style={ui.flex}>{field}</View>}
-          {!hideCloseButton && <Icon label={saveAndClose ? "Save and close" : "Close dialog"} glyph="close" onPress={saveAndClose ?? close} />}
+          {!hideCloseButton && <Icon label={closeLabel} glyph="close" onPress={close} />}
         </View>}
         {children}
       </View>
@@ -311,21 +266,28 @@ export function Panel({ children, close, field, saveAndClose, hideCloseButton = 
   </Modal>;
 }
 
-export function TextDialog({ placeholder, initial = "", save, close }: {
-  placeholder: string; initial?: string; save: (value: string) => void; close: () => void;
+export function TextDialog({ title, placeholder, initial = "", save, close, confirm = false }: {
+  title: string; placeholder: string; initial?: string; save: (value: string) => void; close: () => void; confirm?: boolean;
 }) {
   const [value, setValue] = useState(initial);
   function saveAndClose() {
     const trimmed = value.trim();
-    if (trimmed && trimmed !== initial) save(trimmed);
+    if (confirm && !trimmed) return;
+    if (trimmed && (confirm || trimmed !== initial)) save(trimmed);
     close();
   }
 
-  return <Panel close={close} saveAndClose={saveAndClose} field={
-    <TextInput accessibilityLabel={placeholder} value={value} onChangeText={setValue} placeholder={placeholder}
-      placeholderTextColor={colors.textMuted} autoFocus maxLength={60} onSubmitEditing={saveAndClose}
-      style={[ui.inviteField, groupFont.body]} />
-  } />;
+  return <Panel close={close} closeLabel={confirm ? "Cancel group creation" : "Cancel edit"} field={
+    <Text accessibilityRole="header" style={ui.editDialogTitle}>{title}</Text>
+  }>
+    <TextInput accessibilityLabel={title} value={value} onChangeText={setValue} placeholder={placeholder}
+      placeholderTextColor={colors.textSecondary} selectionColor={colors.primary}
+      autoFocus maxLength={60} returnKeyType="done" onSubmitEditing={saveAndClose}
+      style={ui.editDialogInput} />
+    {confirm ? <CenteredAction label="Confirm" primary disabled={!value.trim()} onPress={saveAndClose} /> : <View style={ui.editDialogActions}>
+      <Button label="Done" onPress={saveAndClose} style={ui.primaryAction} />
+    </View>}
+  </Panel>;
 }
 
 export function InviteStatus({ label }: { label: string }) {
@@ -386,8 +348,13 @@ export function Pager({ page, count, onChange }: { page: number; count: number; 
   </View>;
 }
 
-export function CenteredAction({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
-  return <View style={ui.centeredAction}><Pill label={label} onPress={onPress} disabled={disabled} /></View>;
+export function CenteredAction({ label, onPress, disabled, primary, fullWidth }: {
+  label: string; onPress: () => void; disabled?: boolean; primary?: boolean; fullWidth?: boolean;
+}) {
+  return <View style={ui.centeredAction}>
+    {primary ? <Button label={label} onPress={onPress} disabled={disabled} style={fullWidth ? ui.fullWidthAction : ui.primaryAction} />
+      : <Pill label={label} onPress={onPress} disabled={disabled} />}
+  </View>;
 }
 
 export function dateFromKey(key: string): Date {
@@ -481,8 +448,7 @@ export const ui = StyleSheet.create({
     paddingTop: spacing.sm, paddingBottom: spacing.md, minHeight: 48, backgroundColor: colors.bg },
   headerBack: { flexShrink: 1, marginRight: spacing.md },
   headerBackText: { ...font.title, flexShrink: 1, fontWeight: "700" },
-  headerMenu: { marginLeft: "auto" },
-  groupTitle: { color: colors.primaryDark },
+  groupTitle: { color: colors.primaryDark, letterSpacing: -0.5 },
   blueSurface: { backgroundColor: colors.primaryTint },
   skySurface: { backgroundColor: groupAccents.skyTint },
   tealSurface: { backgroundColor: groupAccents.tealTint },
@@ -516,21 +482,24 @@ export const ui = StyleSheet.create({
   pillLabel: { ...font.caption, fontWeight: "600" },
   classifierLabel: { ...font.label, fontWeight: "700" },
   centeredAction: { alignItems: "center" },
-  darkPill: { backgroundColor: colors.primaryDark, borderColor: colors.primaryDark },
   darkText: { color: colors.primaryDark },
   selected: { backgroundColor: colors.primaryTintBorder, borderColor: colors.primaryDark },
   onPrimary: { color: colors.textOnPrimary },
   muted: { color: colors.textMuted },
   disabled: { opacity: 0.55 },
   pressed: { opacity: 0.7 },
-  overlay: { flex: 1, justifyContent: "center", backgroundColor: colors.border },
-  drawerOverlay: { justifyContent: "flex-start" },
-  drawer: { width: "84%", flex: 1, backgroundColor: colors.bg, paddingHorizontal: spacing.lg },
-  close: { alignItems: "flex-end", padding: spacing.xs },
-  section: { gap: spacing.xs, paddingVertical: spacing.md },
-  divider: { borderTopWidth: 1, borderTopColor: colors.border },
-  navItem: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md, borderRadius: radius.pill },
-  panel: { marginHorizontal: spacing.xl, maxHeight: "85%", backgroundColor: colors.card, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, padding: spacing.lg, gap: spacing.md },
+  overlay: { flex: 1, justifyContent: "center", backgroundColor: colors.overlay },
+  close: { alignItems: "flex-end" },
+  panelHeader: { alignItems: "flex-start" },
+  panel: { ...shadow.card, marginHorizontal: spacing.xl, maxHeight: "85%", backgroundColor: colors.card,
+    borderRadius: radius.xl, padding: spacing.xl, gap: spacing.lg },
+  editDialogTitle: { ...font.h2, color: colors.primaryDark },
+  editDialogInput: { ...font.body, minHeight: spacing.xxl + spacing.lg, paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md, borderRadius: radius.md, backgroundColor: colors.primaryTint,
+    borderWidth: 1, borderColor: colors.primaryTintBorder },
+  editDialogActions: { alignItems: "flex-end" },
+  primaryAction: { minWidth: spacing.xxl * 3, borderRadius: radius.pill },
+  fullWidthAction: { alignSelf: "stretch", height: spacing.xxl + spacing.xl, borderRadius: radius.pill },
   avatar: { width: spacing.xxl, height: spacing.xxl, borderRadius: radius.pill, overflow: "hidden", alignItems: "center", justifyContent: "center", flexShrink: 0 },
   avatarImage: { width: "100%", height: "100%" },
   initials: { ...groupFont.faint, color: colors.text, fontWeight: "600" },

@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useRef, useState, type ComponentRef } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SparkMark } from "../../../../components/Logo";
 import type { AttendeeResponse } from "../../../../data/plans";
 import { useApp } from "../../../../state/AppStore";
@@ -59,6 +59,7 @@ export default function PlanEvent() {
   const [inviting, setInviting] = useState(false);
   const [confirmingRemoval, setConfirmingRemoval] = useState(false);
   const [draft, setDraft] = useState<PlanDraft>();
+  const [choosingDate, setChoosingDate] = useState(false);
   const plan = plans.find((entry) => entry.id === id);
   const group = groups.find((entry) => entry.id === plan?.groupId);
   if (!plan || !group) return <GroupsScreen back="My Groups"><Text style={groupFont.body}>Plan unavailable.</Text></GroupsScreen>;
@@ -82,22 +83,37 @@ export default function PlanEvent() {
   });
 
   return <GroupsScreen back={group.name} onBack={added ? returnToCalendar : undefined}>
-    {draft && canEdit && <Panel close={() => setDraft(undefined)} field={draft.kind === "notes" ?
+    {draft && canEdit && <Panel closeLabel="Cancel edit" close={() => setDraft(undefined)} field={
+      <Text accessibilityRole="header" style={ui.editDialogTitle}>{draft.kind === "notes" ? "Edit notes" : "Edit plan"}</Text>
+    }>
+      {draft.kind === "notes" ?
       <TextInput accessibilityLabel="Notes" autoFocus value={draft.notes}
         onChangeText={(notes) => setDraft({ kind: "notes", notes })} multiline
-        style={[styles.input, styles.notes, ui.neutralSurface]} /> : undefined
-    }>
-      {draft.kind === "summary" && <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.summaryFields}>
-        <TextInput accessibilityLabel="Plan name" value={draft.title} onChangeText={(title) => editSummary({ title })} style={styles.input} />
-        <CalendarGrid selected={draft.date} choose={(date) => editSummary({ date })} />
-        <View style={[ui.card, ui.row, styles.timePicker]}>
+        style={[styles.input, styles.notes, ui.neutralSurface]} /> :
+      <View style={styles.summaryFields}>
+        <TextInput accessibilityLabel="Plan name" placeholder="Plan name" value={draft.title}
+          onChangeText={(title) => editSummary({ title })} onFocus={() => setChoosingDate(false)}
+          returnKeyType="done" style={styles.input} />
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: choosingDate }}
+          onPress={() => {
+            Keyboard.dismiss();
+            setChoosingDate((current) => !current);
+          }} style={[ui.row, styles.input, ui.blueSurface]}>
+          <Text style={[groupFont.label, ui.darkText]}>Date</Text>
+          <Text style={[groupFont.body, ui.flex]}>{dateFromKey(draft.date).toLocaleDateString("en-US", { dateStyle: "medium" })}</Text>
+          <Text style={[groupFont.label, ui.darkText]}>{choosingDate ? "Hide" : "Change"}</Text>
+        </Pressable>
+        {choosingDate ? <CalendarGrid selected={draft.date} choose={(date) => {
+          editSummary({ date });
+          setChoosingDate(false);
+        }} /> : <View style={[ui.card, ui.row, styles.timePicker]}>
           <TimeWheel label="Hour" options={hours} selected={time.hour} choose={(value) => updateTime("hour", value)} />
           <Text style={groupFont.label}>:</Text>
           <TimeWheel label="Minute" options={minutes} selected={time.minute} choose={(value) => updateTime("minute", value)} />
           <TimeWheel label="AM or PM" options={periods} selected={time.period} choose={(value) => updateTime("period", value)} />
-        </View>
-      </ScrollView>}
-      <CenteredAction label="Confirm changes?"
+        </View>}
+      </View>}
+      <CenteredAction label="Confirm changes?" primary
         disabled={!valid}
         onPress={() => {
           if (!valid) return;
@@ -114,9 +130,10 @@ export default function PlanEvent() {
         <Text style={groupFont.section}>{plan.title}</Text>
         <Text style={groupFont.muted}>{dateFromKey(plan.date).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })} · {plan.time}</Text>
       </View>
-      {canEdit && <View style={ui.cornerEdit}><EditButton label="Edit plan name, date, and time" onPress={() => setDraft({
-        kind: "summary", title: plan.title, date: plan.date, time: plan.time,
-      })} /></View>}
+      {canEdit && <View style={ui.cornerEdit}><EditButton label="Edit plan name, date, and time" onPress={() => {
+        setChoosingDate(false);
+        setDraft({ kind: "summary", title: plan.title, date: plan.date, time: plan.time });
+      }} /></View>}
     </View>
     {plan.location ? <View style={[ui.card, canEdit && ui.editableContent]}>
       <Text style={groupFont.body}>{location}</Text>

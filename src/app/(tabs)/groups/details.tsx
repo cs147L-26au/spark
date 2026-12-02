@@ -47,9 +47,9 @@ export default function PlanDetails() {
   const attendees = friends.filter(({ id }) => input.attendeeIds.includes(id));
   const { timeOfDay } = planSchedule(input);
 
-  return <GroupsScreen back="Plan Details" footer={selected && <View style={styles.footer}>
-    <CenteredAction label={plan ? "Confirm changes?" : "Add to group"} onPress={() => {
-      if (saved.current) return;
+  return <GroupsScreen back="Plan Details" footer={count > 0 && <View style={styles.footer}>
+    <CenteredAction label={plan ? "Confirm changes?" : "Add to group"} primary fullWidth={!plan} disabled={!selected} onPress={() => {
+      if (!selected || saved.current) return;
       saved.current = true;
       if (plan) {
         updatePlanDetails(plan.id, { place: selected, placeId: selected.id, location: undefined });
