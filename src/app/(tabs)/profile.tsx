@@ -14,6 +14,7 @@ const PLACEHOLDER_NAME = "Jane Stanford";
 
 const MORE: { icon: IconName; label: string; href: Href }[] = [
   { icon: "friends", label: "My Friends", href: "/profile/friends" },
+  { icon: "heart", label: "My Favorites", href: "/profile/favorites" },
   { icon: "settings", label: "Settings", href: "/profile/settings" },
   { icon: "help", label: "Help & Feedback", href: "/profile/help" },
 ];
@@ -46,7 +47,6 @@ export default function ProfileScreen() {
         <ProfileDetails {...onboarding} name={onboarding.name.trim() || PLACEHOLDER_NAME}
           onEditLocation={() => router.push({ pathname: "/(onboarding)/location", params: { edit: "1" } })} />
 
-        {/* Groups, friends, settings, help (formerly the side menu) */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>More</Text>
           <ListCard>

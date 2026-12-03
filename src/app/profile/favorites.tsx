@@ -7,12 +7,9 @@ import { useApp } from "../../state/AppStore";
 import { colors, spacing } from "../../theme";
 import { Icon } from "../../components/Icon";
 import { ScreenBackground } from "../../components/ScreenBackground";
-import { useTabBarSpace } from "../../components/tabBarLayout";
-import { useTabBarScroll } from "../../components/TabBarVisibility";
+import { ScreenHeader } from "../../components/ScreenHeader";
 
 export default function FavoritesScreen() {
-  const tabBarSpace = useTabBarSpace();
-  const onTabScroll = useTabBarScroll();
   const router = useRouter();
   const { favorites, findSpace, isFavorite, toggleFavorite } = useApp();
 
@@ -21,16 +18,9 @@ export default function FavoritesScreen() {
     .filter((s): s is Space => !!s);
 
   return (
-    <SafeAreaView style={styles.safe} edges={["top"]}>
+    <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
       <ScreenBackground />
-      <View style={styles.header}>
-        <Text style={styles.h1}>My favorites</Text>
-        <Text style={styles.sub}>
-          {saved.length === 0
-            ? "No saved spaces yet"
-            : `${saved.length} saved space${saved.length === 1 ? "" : "s"}`}
-        </Text>
-      </View>
+      <ScreenHeader title="My Favorites" />
 
       {saved.length === 0 ? (
         <View style={styles.empty}>
@@ -44,9 +34,7 @@ export default function FavoritesScreen() {
         <FlatList
           data={saved}
           keyExtractor={(s) => s.id}
-          contentContainerStyle={[styles.listContent, { paddingBottom: tabBarSpace }]}
-        onScroll={onTabScroll}
-        scrollEventThrottle={16}
+          contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
           renderItem={({ item }) => (
             <SpaceCard
@@ -65,10 +53,7 @@ export default function FavoritesScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
-  header: { paddingHorizontal: spacing.xl, paddingTop: spacing.md, paddingBottom: spacing.lg },
-  h1: { fontSize: 26, fontWeight: "700", color: colors.text },
-  sub: { marginTop: 4, fontSize: 14, color: colors.textSecondary },
-  listContent: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xl },
+  listContent: { padding: spacing.xl },
   empty: {
     flex: 1,
     alignItems: "center",

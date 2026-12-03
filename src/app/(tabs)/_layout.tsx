@@ -145,8 +145,6 @@ function TabsNavigator() {
           tabBarIcon: ({ color, focused }) => <TabItem name="profile" label="Profile" color={color} focused={focused} />,
         }}
       />
-      {/* Favorites is still a route, just not a tab. */}
-      <Tabs.Screen name="favorites" options={{ href: null }} />
     </Tabs>
   );
 }
