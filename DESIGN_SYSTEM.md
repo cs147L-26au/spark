@@ -498,6 +498,9 @@ Every pending invite card, for a group or a plan, ends with `InviteActions`:
 ## Changelog
 Add a line when you change the system: date, who, and what.
 
+- 2026-12-02: Polish. `SparkMark` float now moves an inner transform-only view inside a
+  fixed-size box. Paged lists that show sparks (onboarding intro) mount every slide and
+  don't clip off-screen ones, so floating sparks always draw.
 - 2026-12-02: Every spark mascot floats (built into `SparkMark`; replaces the onboarding
   and check-in-only floats). Discover map sparks are 44 px, float, and open a
   "Someone's nearby!" popup when tapped.

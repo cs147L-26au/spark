@@ -161,6 +161,11 @@ export default function IntroScreen() {
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
+        // Mount every slide up front and never clip off-screen ones, so each
+        // slide's floating spark is drawn before you swipe to it.
+        initialNumToRender={SLIDES.length}
+        windowSize={SLIDES.length * 2 + 1}
+        removeClippedSubviews={false}
         onMomentumScrollEnd={(e) =>
           setIndex(Math.round(e.nativeEvent.contentOffset.x / width))
         }

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { AccessibilityInfo, Animated, Easing, Image } from "react-native";
+import { AccessibilityInfo, Animated, Easing, Image, View } from "react-native";
 import { MASCOTS, type MascotVariant } from "./mascots";
 
 const MAIN_LOGO = require("../../assets/splash-icon.png");
@@ -67,13 +67,18 @@ export function SparkMark({
   }, [float, size, y]);
 
   return (
-    <Animated.View style={{ width: size, height: size * m.ratio, alignItems: "center", justifyContent: "center", transform: [{ translateY: y }] }}>
-      <Image
-        source={m.source}
-        style={{ width, height: width * m.ratio }}
-        resizeMode="contain"
-        accessibilityIgnoresInvertColors
-      />
-    </Animated.View>
+    // Static sized box outside, transform-only Animated.View inside (the same
+    // shape as the original onboarding float). Keeps layout stable so the
+    // native-driven transform never moves or hides the box in paged lists.
+    <View style={{ width: size, height: size * m.ratio, alignItems: "center", justifyContent: "center" }} collapsable={false}>
+      <Animated.View style={{ transform: [{ translateY: y }] }} collapsable={false}>
+        <Image
+          source={m.source}
+          style={{ width, height: width * m.ratio }}
+          resizeMode="contain"
+          accessibilityIgnoresInvertColors
+        />
+      </Animated.View>
+    </View>
   );
 }
