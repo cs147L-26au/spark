@@ -11,7 +11,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { SparkMark } from "../../components/Logo";
+import { Logo, SparkMark } from "../../components/Logo";
 import { Button } from "../../components/Button";
 import { colors, spacing } from "../../theme";
 import { Icon } from "../../components/Icon";
@@ -146,10 +146,13 @@ export default function IntroScreen() {
     <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
       <ScreenBackground />
       <View style={styles.topBar}>
-        <Pressable hitSlop={12} onPress={() => router.back()} style={styles.backBtn}>
+        <Pressable hitSlop={12} onPress={() => router.back()} style={styles.headerAction}
+          accessibilityRole="button" accessibilityLabel="Back">
           <Icon name="chevron-left" />
         </Pressable>
-        <Pressable hitSlop={12} onPress={goToQuestions}>
+        <Logo width={88} />
+        <Pressable hitSlop={12} onPress={goToQuestions} style={[styles.headerAction, styles.skipAction]}
+          accessibilityRole="button">
           <Text style={styles.skip}>Skip</Text>
         </Pressable>
       </View>
@@ -201,9 +204,10 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: spacing.xl,
     paddingTop: spacing.sm,
-    height: 36,
+    minHeight: 56,
   },
-  backBtn: { width: 32, justifyContent: "center" },
+  headerAction: { width: 56, justifyContent: "center" },
+  skipAction: { alignItems: "flex-end" },
   skip: { fontSize: 15, fontWeight: "600", color: colors.textSecondary },
 
   slide: {
