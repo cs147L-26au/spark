@@ -4,17 +4,22 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { PlacesMap, type MapMarker } from "../../components/PlacesMap";
 import { useApp } from "../../state/AppStore";
-import { colors, radius, shadow, spacing } from "../../theme";
+import { colors, font, radius, shadow, spacing } from "../../theme";
 import { Icon } from "../../components/Icon";
 import { ScreenBackground } from "../../components/ScreenBackground";
-import { getNearbySparks } from "../../data/nearbySparks";
+import { describeNearbySpark, getNearbySparks } from "../../data/nearbySparks";
+import { Button } from "../../components/Button";
+import { PopupActions } from "../../components/PopupActions";
+import { Panel } from "./groups/_layout";
 
 // Fallback center (Stanford area) when we have no location yet.
 const DEFAULT_CENTER = { lat: 37.4275, lng: -122.1697 };
 
 export default function DiscoverScreen() {
   const router = useRouter();
-  const { spaces, coords } = useApp();
+  const { spaces, coords, onboarding } = useApp();
+  // The nearby spark the user tapped on the map (popup open while set).
+  const [tappedSpark, setTappedSpark] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [focused, setFocused] = useState(false);
 
@@ -49,6 +54,13 @@ export default function DiscoverScreen() {
 
   // Autocomplete: top nearby matches while the search box is focused.
   const suggestions = focused && q ? results.slice(0, 5) : [];
+
+  // Popup copy for the tapped spark. Their name stays hidden.
+  const tapped = people.find((p) => p.id === tappedSpark);
+  const tappedInfo = tapped ? describeNearbySpark(tapped, onboarding.interests, spaces) : null;
+  const interestText = tappedInfo
+    ? tappedInfo.interests.map((label) => label.toLowerCase()).join(" and ")
+    : "";
 
   const openSpace = (id: string) => {
     Keyboard.dismiss();
@@ -126,9 +138,24 @@ export default function DiscoverScreen() {
         markers={markers}
         onSelect={(id) => router.push(`/space/${id}`)}
         people={people}
+        onSelectPerson={setTappedSpark}
         style={styles.map}
       />
 
+      {tappedInfo && <Panel title="Someone's nearby!" close={() => setTappedSpark(null)}>
+        <Text style={styles.popupText}>
+          {tappedInfo.space
+            ? `Someone interested in ${interestText} is at ${tappedInfo.space.name}! Move closer to ${tappedInfo.space.name} to see more.`
+            : `Someone interested in ${interestText} is nearby! Move closer to see more.`}
+        </Text>
+        {tappedInfo.space && <PopupActions>
+          <Button size="compact" label="View space" onPress={() => {
+            const id = tappedInfo.space!.id;
+            setTappedSpark(null);
+            router.push(`/space/${id}`);
+          }} />
+        </PopupActions>}
+      </Panel>}
     </SafeAreaView>
   );
 }
@@ -172,4 +199,5 @@ const styles = StyleSheet.create({
   searchInput: { flex: 1, fontSize: 15, color: colors.text },
   // The map fills the rest of the page; the floating tab bar sits over its bottom.
   map: { flex: 1 },
+  popupText: { ...font.body, color: colors.textSecondary },
 });

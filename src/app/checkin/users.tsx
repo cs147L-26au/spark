@@ -72,7 +72,7 @@ export default function CheckinUsersScreen() {
       onBack={backToSpace}
       footer={
         <CheckinButton
-          label={selectedPerson ? `Spark ${selectedPerson.name}` : "Spark"}
+          label={selectedPerson ? `Spark ${selectedPerson.name}!` : "Spark this user!"}
           disabled={!selectedPerson}
           onPress={spark}
         />
@@ -193,8 +193,9 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     ...shadow.card,
   },
-  dropdownOpen: { backgroundColor: colors.surface },
-  dropdownText: { ...font.title, color: checkinColors.ink },
+  dropdownOpen: { backgroundColor: checkinColors.subtle },
+  // Secondary text: the hidden-users row shouldn't compete with the people list.
+  dropdownText: { ...font.caption, color: colors.textSecondary },
   list: { gap: spacing.md },
   // White shadowed card. The transparent border keeps the selected outline
   // from shifting the layout.

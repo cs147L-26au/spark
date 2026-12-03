@@ -1,5 +1,4 @@
-import { useEffect, useRef } from "react";
-import { Animated, Easing, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { SparkMark } from "../Logo";
 import { colors } from "../../theme";
 
@@ -13,39 +12,23 @@ export function SparkHero({
   size = 120,
   decoration = "sparkles",
   ground = false,
-  bounce = false,
 }: {
   size?: number;
   decoration?: Decoration;
   /** Soft ground shadow under the mascot. */
   ground?: boolean;
-  /** Gentle float animation. */
+  /** Kept for older callers. Every spark floats now (see `SparkMark`). */
   bounce?: boolean;
 }) {
-  const y = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    if (!bounce) return;
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(y, { toValue: -8, duration: 700, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-        Animated.timing(y, { toValue: 0, duration: 700, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-      ])
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [bounce, y]);
-
   const box = size * 1.8;
 
   return (
     <View style={[styles.wrap, { width: box, height: box * 0.85 }]} accessible={false}>
-      <Animated.View style={{ transform: [{ translateY: y }] }}>
-        <SparkMark
-          size={size}
-          variant={decoration === "notes" ? "music" : decoration === "sparkles" ? "sparkles" : "teal"}
-        />
-      </Animated.View>
+      {/* SparkMark floats on its own (the standard spark float). */}
+      <SparkMark
+        size={size}
+        variant={decoration === "notes" ? "music" : decoration === "sparkles" ? "sparkles" : "teal"}
+      />
       {ground ? <View style={[styles.ground, { width: size * 0.55 }]} /> : null}
     </View>
   );

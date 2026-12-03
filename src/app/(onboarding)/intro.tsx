@@ -50,22 +50,6 @@ const SLIDES: Slide[] = [
 // Tall enough for the orbiting stars (radius 87 + half a 90px star, each side).
 const VISUAL_HEIGHT = 270;
 
-/** Gently floats its children up and down 10px on a loop. */
-function Float({ children }: { children: ReactNode }) {
-  const y = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(y, { toValue: -10, duration: 1400, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-        Animated.timing(y, { toValue: 0, duration: 1400, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-      ])
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [y]);
-  return <Animated.View style={{ transform: [{ translateY: y }] }}>{children}</Animated.View>;
-}
-
 const ORBIT_STAR = 90;
 const ORBIT_VARIANTS = ["teal", "purple", "yellow"] as const;
 
@@ -134,7 +118,8 @@ function SlideVisual({ visual }: { visual: Visual }) {
   else art = <MeetingStars />;
   return (
     <View style={styles.visual}>
-      <Float>{art}</Float>
+      {/* Every SparkMark floats on its own (standard spark float). */}
+      {art}
     </View>
   );
 }
@@ -176,6 +161,11 @@ export default function IntroScreen() {
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
+        // Mount every slide up front and never clip off-screen ones, so each
+        // slide's floating spark is drawn before you swipe to it.
+        initialNumToRender={SLIDES.length}
+        windowSize={SLIDES.length * 2 + 1}
+        removeClippedSubviews={false}
         onMomentumScrollEnd={(e) =>
           setIndex(Math.round(e.nativeEvent.contentOffset.x / width))
         }
