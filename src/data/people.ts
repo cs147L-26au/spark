@@ -67,10 +67,10 @@ export const HIDDEN_REASONS: HiddenReason[] = [
 /** Which hidden reasons the viewer has turned on (Settings → Check-in visibility). */
 export type VisibilityPrefs = Record<HiddenReason, boolean>;
 
-/** Every filter starts on, so the demo shows hidden users out of the box. */
+/** The filters shown in Settings start on for the demo. */
 export const DEFAULT_VISIBILITY_PREFS: VisibilityPrefs = {
   "has prior check-in history": true,
-  "age range": true,
+  "age range": false,
   "no mutual friends": true,
   "new account": true,
 };
@@ -82,7 +82,6 @@ export const VISIBILITY_FILTERS: { reason: HiddenReason; label: string; subtitle
     label: "Prior check-in history",
     subtitle: "Hide people with a history of past check-ins",
   },
-  { reason: "age range", label: "Outside my age range", subtitle: "Hide people outside your age range" },
   {
     reason: "no mutual friends",
     label: "No mutual friends",
