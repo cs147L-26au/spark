@@ -17,7 +17,7 @@ import {
 import type { MeetupRecord } from "../data/meetups";
 import { getUserLocation, geocodeCity, type Coords, type LocationResult } from "../services/location";
 import { fetchNearbySpaces, hasPlacesKey } from "../services/places";
-import { FRIENDS, SELF, type Friend } from "../data/friends";
+import { FRIENDS, FRIEND_DIRECTORY, INCOMING_FRIEND_REQUESTS, SELF, type Friend } from "../data/friends";
 import { GROUPS, SEED_PLANS, planSchedule, suggestSpaces, type Group, type Plan, type PlanInput } from "../data/plans";
 import { getPlaceholderSpace } from "../data/homeSections";
 import { DEVICE_ID, joinSpace, type LiveUser } from "../services/live";
@@ -90,8 +90,11 @@ type AppContextValue = {
   addMeetup: (record: Omit<MeetupRecord, "id" | "endedAt">) => MeetupRecord;
   groups: Group[];
   friends: Friend[];
-  /** Adds friends (e.g. from the phone's contacts). Skips ids already added. */
-  addFriends: (people: Friend[]) => void;
+  incomingFriendRequests: Friend[];
+  sentFriendRequests: Friend[];
+  sendFriendRequest: (id: string) => void;
+  acceptFriendRequest: (id: string) => void;
+  rejectFriendRequest: (id: string) => void;
   plans: Plan[];
   /** Adds a group. Details are optional so a bare call still makes "New Group". */
   createGroup: (details?: { name?: string; memberIds?: string[]; description?: string }) => string;
@@ -159,13 +162,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [spacesLoading, setSpacesLoading] = useState(false);
   const [spacesError, setSpacesError] = useState<string | null>(null);
   const [favorites, setFavorites] = useState<string[]>(["library-xyz"]);
+  const favoriteSpaces = useRef(new Map<string, Space>());
   const [checkedIn, setCheckedIn] = useState<string[]>([]);
   const [hasSeenCheckinIntro, setHasSeenCheckinIntro] = useState(false);
   const [sparks, setSparks] = useState<Record<string, string[]>>({});
   const [meetups, setMeetups] = useState<MeetupRecord[]>([]);
   const [groups, setGroups] = useState(GROUPS);
   const [plans, setPlans] = useState(SEED_PLANS);
-  const [friends, setFriends] = useState<Friend[]>(FRIENDS);
+  const [friendState, setFriendState] = useState({
+    friends: FRIENDS,
+    incoming: INCOMING_FRIEND_REQUESTS,
+    sent: [] as Friend[],
+  });
   const [notificationPrefs, setNotificationPrefs] =
     useState<NotificationPrefs>(defaultNotificationPrefs);
   const [visibilityPrefs, setVisibilityPrefs] =
@@ -245,6 +253,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     (id: string) =>
       spaces.find((s) => s.id === id) ??
       SPACES.find((s) => s.id === id) ??
+      favoriteSpaces.current.get(id) ??
       // Home section placeholder cards ("ph-events-3"), so they open normally.
       getPlaceholderSpace(id),
     [spaces]
@@ -392,8 +401,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
       favorites,
       isFavorite: (id) => favorites.includes(id),
-      toggleFavorite: (id) =>
-        setFavorites((f) => (f.includes(id) ? f.filter((x) => x !== id) : [...f, id])),
+      toggleFavorite: (id) => {
+        const space = findSpace(id);
+        if (space) favoriteSpaces.current.set(id, space);
+        setFavorites((f) => (f.includes(id) ? f.filter((x) => x !== id) : [...f, id]));
+      },
 
       checkedIn,
       isCheckedIn: (id) => checkedIn.includes(id),
@@ -414,8 +426,31 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       meetups,
       addMeetup,
       groups,
-      friends,
-      addFriends: (people) => setFriends((cur) => [...cur, ...people.filter((p) => !cur.some((f) => f.id === p.id))]),
+      friends: friendState.friends,
+      incomingFriendRequests: friendState.incoming,
+      sentFriendRequests: friendState.sent,
+      sendFriendRequest: (id) => {
+        const person = FRIEND_DIRECTORY.find((entry) => entry.id === id);
+        if (!person) return;
+        setFriendState((current) => {
+          const alreadyConnected = [current.friends, current.incoming, current.sent]
+            .some((people) => people.some((entry) => entry.id === id));
+          return alreadyConnected ? current : { ...current, sent: [...current.sent, person] };
+        });
+      },
+      acceptFriendRequest: (id) => setFriendState((current) => {
+        const person = current.incoming.find((entry) => entry.id === id);
+        if (!person) return current;
+        return {
+          ...current,
+          friends: [...current.friends, person],
+          incoming: current.incoming.filter((entry) => entry.id !== id),
+        };
+      }),
+      rejectFriendRequest: (id) => setFriendState((current) => ({
+        ...current,
+        incoming: current.incoming.filter((entry) => entry.id !== id),
+      })),
       plans,
       createGroup: (details) => {
         const id = `group-${++nextGroup.current}`;
@@ -465,13 +500,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         coordsRef.current = null;
         setCoords(null);
         setFavorites([]);
+        favoriteSpaces.current.clear();
         setCheckedIn([]);
         setHasSeenCheckinIntro(false);
         setSparks({});
         setMeetups([]);
         setGroups(GROUPS);
         setPlans(SEED_PLANS);
-        setFriends(FRIENDS);
+        setFriendState({ friends: FRIENDS, incoming: INCOMING_FRIEND_REQUESTS, sent: [] });
         setNotificationPrefs(defaultNotificationPrefs);
         setVisibilityPrefs(DEFAULT_VISIBILITY_PREFS);
       },
@@ -509,7 +545,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       plans,
       notificationPrefs,
       visibilityPrefs,
-      friends,
+      friendState,
       liveUsers,
       userId,
       signUp,

@@ -5,10 +5,14 @@ import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { EditableTitle } from "../../../../components/EditableTitle";
 import { SOLO_GROUP } from "../../../../data/friends";
-import { DEMO_DATE } from "../../../../data/plans";
+import { DEMO_DATE, parseTime, type Plan } from "../../../../data/plans";
 import { useApp } from "../../../../state/AppStore";
 import { colors, eventColors, spacing, type EventColor } from "../../../../theme";
 import { ConfirmPanel, groupFont, CalendarGrid, dateFromKey, EditButton, GroupMembers, GroupsScreen, InviteDialog, InviteeTag, PlanInviteActions, ui, useGroupPlans, useGroups } from "../_layout";
+
+function planStartMinutes(plan: Plan): number {
+  return parseTime(plan.startTime ?? "") ?? parseTime(plan.time) ?? 24 * 60;
+}
 
 export default function CalendarScreen() {
   const { id, date } = useLocalSearchParams<{ id: string; date?: string }>();
@@ -31,7 +35,9 @@ export default function CalendarScreen() {
     if (response === "invited") return "Invited";
   }
   const groupPlans = plans.filter((plan) => plan.groupId === group.id);
-  const dayPlans = groupPlans.filter((plan) => plan.date === selected);
+  const dayPlans = groupPlans
+    .filter((plan) => plan.date === selected)
+    .sort((a, b) => planStartMinutes(a) - planStartMinutes(b));
   const planCounts = new Map<string, number>();
   const dayColors = new Map<string, string>();
   for (const plan of groupPlans) {

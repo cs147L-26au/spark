@@ -250,7 +250,7 @@ export function GroupsScreen({ back, home = false, onBack, footer, overlay, chil
   const tabBarSpace = useTabBarSpace();
   const { bottom } = useSafeAreaInsets();
   const bottomSpace = home ? tabBarSpace : bottom + spacing.xl;
-  const tabScroll = useTabBarScroll();
+  const tabScroll = useTabBarScroll(home);
   const onTabScroll = home ? tabScroll : undefined;
   return <SafeAreaView edges={["top", "left", "right"]} style={ui.screen}>
     <ScreenBackground />
@@ -659,7 +659,7 @@ export function GroupCard({ group, friends, photo, onOpen, onAddPhoto, photoActi
 const GROUP_PHOTO = 96;
 
 const cardUi = StyleSheet.create({
-  card: { ...shadow.card, borderRadius: radius.lg },
+  card: { ...shadow.card, backgroundColor: colors.card, borderRadius: radius.lg },
   content: {
     flexDirection: "row",
     borderWidth: StyleSheet.hairlineWidth,

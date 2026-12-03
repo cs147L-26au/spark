@@ -4,7 +4,7 @@ import { colors, radius } from "../theme";
 import { Icon } from "./Icon";
 
 type Props = {
-  label: string;
+  label?: string;
   value: string;
   onChangeText: (t: string) => void;
   placeholder?: string;
@@ -16,6 +16,7 @@ type Props = {
   valid?: boolean;
 } & Pick<
   TextInputProps,
+  | "accessibilityLabel"
   | "autoCapitalize"
   | "autoCorrect"
   | "keyboardType"
@@ -48,7 +49,7 @@ export function TextField({
 
   return (
     <View style={styles.wrap}>
-      <Text style={styles.label}>{label}</Text>
+      {label && <Text style={styles.label}>{label}</Text>}
       <View style={[styles.inputRow, { borderColor }]}>
         <TextInput
           value={value}

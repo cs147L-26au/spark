@@ -31,3 +31,9 @@ export const FRIENDS: Friend[] = getPeopleHere("calendar-friends", demoProfiles.
 
 export const SELF = "self";
 export const SOLO_GROUP = "solo";
+
+export const FRIEND_DIRECTORY: Friend[] = getPeopleHere("friend-directory", 24).map(
+  ({ id, name, color }) => ({ id, name, color })
+);
+
+export const INCOMING_FRIEND_REQUESTS = FRIEND_DIRECTORY.slice(0, 2);

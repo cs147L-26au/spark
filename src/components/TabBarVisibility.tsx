@@ -44,12 +44,13 @@ const SCROLL_THRESHOLD = 6;
  * bar away, scrolling up (or reaching the top) brings it back.
  * Pass with `scrollEventThrottle={16}`.
  */
-export function useTabBarScroll() {
-  const { setVisible } = useTabBarVisibility();
+export function useTabBarScroll(enabled = true) {
+  const setVisible = useContext(TabBarVisibilityContext)?.setVisible;
   const lastY = useRef(0);
 
   return useCallback(
     (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+      if (!enabled || !setVisible) return;
       const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
       const y = contentOffset.y;
       const dy = y - lastY.current;
@@ -60,6 +61,6 @@ export function useTabBarScroll() {
       else if (dy > SCROLL_THRESHOLD) setVisible(false);
       else if (dy < -SCROLL_THRESHOLD) setVisible(true);
     },
-    [setVisible]
+    [enabled, setVisible]
   );
 }
