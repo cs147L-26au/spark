@@ -114,7 +114,7 @@ export default function CheckinUsersScreen() {
                 <Avatar label="?" />
                 <View style={styles.cardText}>
                   <Text style={styles.name}>{p.username}</Text>
-                  <Text style={styles.meta}>Hidden by your setting: {p.hiddenReason}</Text>
+                  <Text style={styles.meta}>Hidden by your settings: {p.hiddenReason}</Text>
                 </View>
               </View>
             ))

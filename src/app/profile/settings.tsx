@@ -61,7 +61,7 @@ export default function SettingsScreen() {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Check-in visibility</Text>
           <Text style={styles.sectionNote}>
-            Choose who's hidden when you check in. People you hide can't see you either.
+            Choose who you'll see when you check in. People you don't see can't see you either.
           </Text>
           <ListCard>
             {VISIBILITY_FILTERS.map((f, i) => (
@@ -74,7 +74,7 @@ export default function SettingsScreen() {
                   <Toggle
                     value={visibilityPrefs[f.reason]}
                     onValueChange={(on) => setVisibilityPref(f.reason, on)}
-                    accessibilityLabel={`Hide: ${f.label}`}
+                    accessibilityLabel={f.label}
                   />
                 }
               />

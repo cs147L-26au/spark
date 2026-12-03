@@ -52,13 +52,13 @@ export function getPeopleHere(seed: string, count: number): Person[] {
 
 /** Why a checked-in user is hidden from you (shown for transparency). */
 export type HiddenReason =
-  | "has prior check-in history"
+  | "no check-in history"
   | "age range"
   | "no mutual friends"
   | "new account";
 
 export const HIDDEN_REASONS: HiddenReason[] = [
-  "has prior check-in history",
+  "no check-in history",
   "age range",
   "no mutual friends",
   "new account",
@@ -69,28 +69,33 @@ export type VisibilityPrefs = Record<HiddenReason, boolean>;
 
 /** The filters shown in Settings start on for the demo. */
 export const DEFAULT_VISIBILITY_PREFS: VisibilityPrefs = {
-  "has prior check-in history": true,
+  "no check-in history": true,
   "age range": false,
   "no mutual friends": true,
   "new account": true,
 };
 
-/** Settings copy for each visibility filter, in display order. */
+/**
+ * Settings copy for each visibility filter, in display order. Each toggle is a
+ * requirement ("Has …"): turning it on only shows people who meet it, so on is
+ * always the safer choice. `reason` is what the hidden list shows when someone
+ * doesn't meet it.
+ */
 export const VISIBILITY_FILTERS: { reason: HiddenReason; label: string; subtitle: string }[] = [
   {
-    reason: "has prior check-in history",
-    label: "Prior check-in history",
-    subtitle: "Hide people with a history of past check-ins",
+    reason: "no check-in history",
+    label: "Has check-in history",
+    subtitle: "Only show people who've checked in before",
   },
   {
     reason: "no mutual friends",
-    label: "No mutual friends",
-    subtitle: "Hide people who aren't your friends or friends of friends",
+    label: "Has mutual friends",
+    subtitle: "Only show your friends and friends of friends",
   },
   {
     reason: "new account",
-    label: "New accounts",
-    subtitle: "Hide people who joined Spark less than a week ago",
+    label: "Has an account over a week old",
+    subtitle: "Only show people who joined Spark more than a week ago",
   },
 ];
 
