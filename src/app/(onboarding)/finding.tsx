@@ -9,7 +9,7 @@ import { ScreenBackground } from "../../components/ScreenBackground";
 
 export default function FindingScreen() {
   const router = useRouter();
-  const { onboarding, refreshSpaces } = useApp();
+  const { onboarding, refreshSpaces, saveProfile } = useApp();
   const progress = useRef(new Animated.Value(0)).current;
   const pulse = useRef(new Animated.Value(1)).current;
 
@@ -50,7 +50,10 @@ export default function FindingScreen() {
       done = true;
       router.replace("/(tabs)");
     };
-    refreshSpaces().finally(() => {
+    // Logged in: save the onboarding answers to the account (no-op otherwise).
+    // Best effort, so a network hiccup never blocks landing on Home.
+    const saved = saveProfile().catch(() => undefined);
+    Promise.all([refreshSpaces(), saved]).finally(() => {
       const wait = Math.max(0, MIN_MS - (Date.now() - start));
       setTimeout(go, wait);
     });

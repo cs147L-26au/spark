@@ -10,7 +10,12 @@ import { Icon } from "../../components/checkin/Icon";
 import { HIDDEN_INFO, InfoModal } from "../../components/checkin/InfoModal";
 import { Avatar, InterestChips, SparkSticker } from "../../components/checkin/People";
 import { useCheckinParams } from "../../components/checkin/useCheckinSpace";
-import { checkedInAgoLabel, getCheckinRoster, type CheckinPerson } from "../../data/people";
+import {
+  checkedInAgoLabel,
+  getCheckinRoster,
+  liveToCheckinPerson,
+  type CheckinPerson,
+} from "../../data/people";
 import { useApp } from "../../state/AppStore";
 import { checkinColors, colors, font, radius, shadow, spacing } from "../../theme";
 
@@ -18,7 +23,8 @@ import { checkinColors, colors, font, radius, shadow, spacing } from "../../them
 export default function CheckinUsersScreen() {
   const router = useRouter();
   const { spaceId, space } = useCheckinParams();
-  const { onboarding, visibilityPrefs, sendSpark, hasSparked, isMutual } = useApp();
+  const { onboarding, visibilityPrefs, sendSpark, hasSparked, isMutual, liveUsersAt } = useApp();
+  const liveUsers = liveUsersAt(spaceId);
   const [selected, setSelected] = useState<string | null>(null);
   const [hiddenOpen, setHiddenOpen] = useState(false);
   const [showHiddenInfo, setShowHiddenInfo] = useState(false);
@@ -29,10 +35,16 @@ export default function CheckinUsersScreen() {
     if (timer.current) clearTimeout(timer.current);
   }, []);
 
+  // Real people on other phones (Supabase) first, then the generated roster.
   const roster = useMemo(
     () =>
-      space ? getCheckinRoster(space.id, space.checkins, onboarding.interests, visibilityPrefs) : [],
-    [space, onboarding.interests, visibilityPrefs]
+      space
+        ? [
+            ...liveUsers.map((u) => liveToCheckinPerson(u, onboarding.interests)),
+            ...getCheckinRoster(space.id, space.checkins, onboarding.interests, visibilityPrefs),
+          ]
+        : [],
+    [space, liveUsers, onboarding.interests, visibilityPrefs]
   );
   const visible = roster.filter((p) => !p.hidden);
   const hidden = roster.filter((p) => p.hidden);

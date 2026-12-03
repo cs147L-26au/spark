@@ -16,7 +16,14 @@ type Props = {
   valid?: boolean;
 } & Pick<
   TextInputProps,
-  "autoCapitalize" | "autoCorrect" | "keyboardType" | "maxLength" | "autoFocus"
+  | "autoCapitalize"
+  | "autoCorrect"
+  | "keyboardType"
+  | "maxLength"
+  | "autoFocus"
+  | "secureTextEntry"
+  | "textContentType"
+  | "autoComplete"
 >;
 
 export function TextField({

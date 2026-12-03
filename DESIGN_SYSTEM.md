@@ -515,6 +515,15 @@ Every pending invite card, for a group or a plan, ends with `InviteActions`:
 ## Changelog
 Add a line when you change the system: date, who, and what.
 
+- 2026-12-02: Asset filenames must not contain spaces (use hyphens). iOS re-encodes
+  asset URLs with spaces, so the dev server 404s (`.%2Fassets` ENOENT) and the image
+  is blank. Renamed the `spark-*.png` mascots.
+
+- 2026-12-02: Accounts. New `AuthForm` (email + password on `OnboardingScaffold`, no
+  progress bar, `FieldError` for failed submits, "Log in" / "Create an account" switch
+  link). `TextField` now passes through `secureTextEntry`, `textContentType`, and
+  `autoComplete`.
+
 - 2026-12-02: Polish. `SparkMark` float now moves an inner transform-only view inside a
   fixed-size box. Paged lists that show sparks (onboarding intro) mount every slide and
   don't clip off-screen ones, so floating sparks always draw.

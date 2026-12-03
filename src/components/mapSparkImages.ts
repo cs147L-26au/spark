@@ -1,4 +1,4 @@
-// GENERATED from assets/spark teal.png, spark purple 2.png, spark yellow.png.
+// GENERATED from assets/spark-teal.png, spark-purple-2.png, spark-yellow.png.
 // The map runs in a WebView, so the mascot PNGs are inlined as data URIs.
 // Regenerate if those PNGs change; don't hand-edit.
 

@@ -112,6 +112,7 @@ export function isMutualSpark(personId: string): boolean {
 
 /** "1 minute ago" / "5 minutes ago" / "2 hours ago". */
 export function minutesAgoLabel(minsAgo: number): string {
+  if (minsAgo < 1) return "just now";
   if (minsAgo < 60) return `${minsAgo} ${minsAgo === 1 ? "minute" : "minutes"} ago`;
   const hours = Math.floor(minsAgo / 60);
   return `${hours} ${hours === 1 ? "hour" : "hours"} ago`;
@@ -163,4 +164,32 @@ export function getCheckinRoster(
       })),
     };
   });
+}
+
+/**
+ * A real person checked in on another phone (Supabase presence), shaped like
+ * a roster entry so the existing list + screens render them unchanged.
+ * Live users are never hidden by visibility filters.
+ */
+export function liveToCheckinPerson(
+  user: { id: string; name: string; interests: string[]; checkedInAt: number },
+  myInterestIds: string[] = [],
+  now: number = Date.now()
+): CheckinPerson {
+  const h = hash(user.id);
+  const interest = INTERESTS.find((i) => i.id === user.interests[0]);
+  return {
+    id: user.id,
+    name: user.name,
+    interest: interest?.label ?? "",
+    icon: interest?.icon ?? "",
+    minsAgo: Math.max(0, Math.floor((now - user.checkedInAt) / 60000)),
+    color: AVATAR_COLORS[h % AVATAR_COLORS.length],
+    username: user.name,
+    interests: user.interests.map((id) => ({
+      id,
+      label: INTERESTS.find((i) => i.id === id)?.label ?? id,
+      shared: myInterestIds.includes(id),
+    })),
+  };
 }

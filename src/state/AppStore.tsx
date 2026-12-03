@@ -2,6 +2,7 @@ import React, {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -19,6 +20,9 @@ import { fetchNearbySpaces, hasPlacesKey } from "../services/places";
 import { FRIENDS, SELF, type Friend } from "../data/friends";
 import { GROUPS, SEED_PLANS, planSchedule, suggestSpaces, type Group, type Plan, type PlanInput } from "../data/plans";
 import { getPlaceholderSpace } from "../data/homeSections";
+import { DEVICE_ID, joinSpace, type LiveUser } from "../services/live";
+import { hasSupabase } from "../services/supabase";
+import * as auth from "../services/auth";
 
 /**
  * Lightweight in-memory store for the prototype. Holds onboarding answers,
@@ -107,6 +111,22 @@ type AppContextValue = {
   // Settings → Check-in visibility (Agent C): who's hidden on "Other checked-in users".
   visibilityPrefs: VisibilityPrefs;
   setVisibilityPref: (reason: HiddenReason, on: boolean) => void;
+
+  // Live check-ins (Supabase Realtime): real people checked in on other phones.
+  liveEnabled: boolean;
+  /** Other phones checked in at this space. Empty unless you're checked in too. */
+  liveUsersAt: (spaceId: string) => LiveUser[];
+
+  // Accounts (Supabase Auth + `profiles` table). Off when Supabase isn't configured.
+  accountsEnabled: boolean;
+  /** Logged-in Supabase user id, or null. */
+  userId: string | null;
+  /** Creates the account. Onboarding answers are saved at the end of onboarding. */
+  signUp: (email: string, password: string) => Promise<{ error?: string; needsConfirm?: boolean }>;
+  /** Logs in and loads the saved profile. `hasProfile` false → send them through onboarding. */
+  logIn: (email: string, password: string) => Promise<{ error?: string; hasProfile?: boolean }>;
+  /** Saves the onboarding answers to the account. Later edits auto-save. */
+  saveProfile: () => Promise<void>;
 };
 
 export type NotificationKey = "sparks" | "mutualSparks" | "planReminders" | "groupInvites" | "nearby";
@@ -150,6 +170,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     useState<NotificationPrefs>(defaultNotificationPrefs);
   const [visibilityPrefs, setVisibilityPrefs] =
     useState<VisibilityPrefs>(DEFAULT_VISIBILITY_PREFS);
+  const [liveUsers, setLiveUsers] = useState<Record<string, LiveUser[]>>({});
+  const [userId, setUserId] = useState<string | null>(null);
+  const userIdRef = useRef<string | null>(null);
+  // True once this account has a saved profile, so later edits auto-save.
+  const [profileSaved, setProfileSaved] = useState(false);
+  const onboardingRef = useRef<OnboardingData>(defaultOnboarding);
+  onboardingRef.current = onboarding;
   const nextGroup = useRef(0);
   const nextPlan = useRef(0);
 
@@ -232,6 +259,108 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     },
     []
   );
+
+  // Live check-ins: hold a presence channel open for every space you're checked
+  // in to, sharing your name + interests. Leaving a space closes its channel.
+  const liveChannels = useRef<Record<string, NonNullable<ReturnType<typeof joinSpace>>>>({});
+  const liveJoinedAt = useRef<Record<string, number>>({});
+  useEffect(() => {
+    if (!hasSupabase) return;
+    const me = (spaceId: string): LiveUser => ({
+      id: DEVICE_ID,
+      name: onboarding.name.trim() || "Spark user",
+      interests: onboarding.interests,
+      checkedInAt: liveJoinedAt.current[spaceId] ?? Date.now(),
+    });
+    for (const spaceId of checkedIn) {
+      const open = liveChannels.current[spaceId];
+      if (open) {
+        void open.channel.track(me(spaceId)); // name/interests may have changed
+        continue;
+      }
+      liveJoinedAt.current[spaceId] = Date.now();
+      const joined = joinSpace(spaceId, me(spaceId), (users) =>
+        setLiveUsers((cur) => ({ ...cur, [spaceId]: users }))
+      );
+      if (joined) liveChannels.current[spaceId] = joined;
+    }
+    for (const spaceId of Object.keys(liveChannels.current)) {
+      if (checkedIn.includes(spaceId)) continue;
+      liveChannels.current[spaceId].leave();
+      delete liveChannels.current[spaceId];
+      delete liveJoinedAt.current[spaceId];
+      setLiveUsers((cur) => {
+        const { [spaceId]: _gone, ...rest } = cur;
+        return rest;
+      });
+    }
+  }, [checkedIn, onboarding.name, onboarding.interests]);
+
+  // Close every channel if the provider unmounts.
+  useEffect(
+    () => () => {
+      for (const c of Object.values(liveChannels.current)) c.leave();
+      liveChannels.current = {};
+    },
+    []
+  );
+
+  const toProfile = (o: OnboardingData): auth.Profile => ({
+    name: o.name.trim(),
+    username: o.username,
+    interests: o.interests,
+    preferences: o.preferences,
+    city: o.city,
+  });
+
+  const signUp = useCallback(async (email: string, password: string) => {
+    const res = await auth.signUp(email, password);
+    if (res.userId) {
+      userIdRef.current = res.userId;
+      setUserId(res.userId);
+      setProfileSaved(false);
+    }
+    return { error: res.error, needsConfirm: res.needsConfirm };
+  }, []);
+
+  const logIn = useCallback(async (email: string, password: string) => {
+    const res = await auth.logIn(email, password);
+    if (!res.userId) return { error: res.error };
+    userIdRef.current = res.userId;
+    setUserId(res.userId);
+    try {
+      const profile = await auth.loadProfile(res.userId);
+      if (!profile) {
+        setProfileSaved(false);
+        return { hasProfile: false };
+      }
+      setOnboarding((o) => ({ ...o, ...profile, photoUri: o.photoUri }));
+      setProfileSaved(true);
+      // Geocode their saved city so Home suggests spaces near it.
+      if (profile.city) await resolveCity(profile.city);
+      return { hasProfile: true };
+    } catch (e) {
+      return { error: e instanceof Error ? e.message : "Couldn't load your profile." };
+    }
+  }, [resolveCity]);
+
+  const saveProfile = useCallback(async () => {
+    const id = userIdRef.current;
+    if (!id) return;
+    await auth.saveProfile(id, toProfile(onboardingRef.current));
+    setProfileSaved(true);
+  }, []);
+
+  // After the first save, keep the account in sync with profile edits (debounced).
+  useEffect(() => {
+    if (!userId || !profileSaved) return;
+    const t = setTimeout(() => {
+      auth.saveProfile(userId, toProfile(onboarding)).catch(() => {
+        // Best effort: the in-app profile is still correct, and the next edit retries.
+      });
+    }, 800);
+    return () => clearTimeout(t);
+  }, [userId, profileSaved, onboarding]);
 
   const value = useMemo<AppContextValue>(
     () => ({
@@ -327,6 +456,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       notificationPrefs,
       setNotificationPref: (key, on) => setNotificationPrefs((p) => ({ ...p, [key]: on })),
       deleteAccount: () => {
+        const id = userIdRef.current;
+        if (id) void auth.deleteProfile(id).finally(() => auth.logOut());
+        userIdRef.current = null;
+        setUserId(null);
+        setProfileSaved(false);
         setOnboarding(defaultOnboarding);
         coordsRef.current = null;
         setCoords(null);
@@ -344,6 +478,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
       visibilityPrefs,
       setVisibilityPref: (reason, on) => setVisibilityPrefs((p) => ({ ...p, [reason]: on })),
+
+      liveEnabled: hasSupabase,
+      liveUsersAt: (spaceId) => liveUsers[spaceId] ?? [],
+
+      accountsEnabled: hasSupabase,
+      userId,
+      signUp,
+      logIn,
+      saveProfile,
     }),
     [
       onboarding,
@@ -367,6 +510,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       notificationPrefs,
       visibilityPrefs,
       friends,
+      liveUsers,
+      userId,
+      signUp,
+      logIn,
+      saveProfile,
     ]
   );
 

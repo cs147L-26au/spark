@@ -5,9 +5,11 @@ import { Logo } from "../components/Logo";
 import { Button } from "../components/Button";
 import { colors, spacing } from "../theme";
 import { ScreenBackground } from "../components/ScreenBackground";
+import { useApp } from "../state/AppStore";
 
 export default function WelcomeScreen() {
   const router = useRouter();
+  const { accountsEnabled } = useApp();
 
   return (
     <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
@@ -21,12 +23,20 @@ export default function WelcomeScreen() {
       </View>
 
       <View style={styles.footer}>
-        <Button label="Get started" onPress={() => router.push("/(onboarding)/intro")} />
-        {/* No backend: "logging in" just skips onboarding and lands on Home. */}
+        {/* With Supabase: real sign up / log in. Without it, the old demo
+            shortcuts (Get started → onboarding, Log in → Home). */}
+        <Button
+          label="Get started"
+          onPress={() =>
+            router.push(accountsEnabled ? "/(auth)/signup" : "/(onboarding)/intro")
+          }
+        />
         <Button
           label="Log in to an existing account"
           variant="secondary"
-          onPress={() => router.replace("/(tabs)")}
+          onPress={() =>
+            accountsEnabled ? router.push("/(auth)/login") : router.replace("/(tabs)")
+          }
         />
         <Text style={styles.caption}>Takes about a minute</Text>
       </View>
