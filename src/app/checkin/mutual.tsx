@@ -8,12 +8,15 @@ import { InterestChips, PhotoPlaceholder } from "../../components/checkin/People
 import { Confetti } from "../../components/Confetti";
 import { celebrate } from "../../components/haptics";
 import { useCheckinPerson } from "../../components/checkin/useCheckinSpace";
+import { LiveStatus } from "../../components/checkin/LiveStatus";
+import { liveStatusLine, useLiveMeetup } from "../../components/checkin/useLiveMeetup";
 import { colors, font, radius, shadow, spacing } from "../../theme";
 
 /** Step 8 — mutual spark: both people sparked each other, so photos are revealed. */
 export default function CheckinMutualScreen() {
   const router = useRouter();
-  const { spaceId, person } = useCheckinPerson();
+  const { spaceId, person, personId, isHere } = useCheckinPerson();
+  const meetup = useLiveMeetup(spaceId, personId, isHere);
   const celebrated = useRef(false);
 
   // A mutual spark is the payoff of the whole flow — mark it with a haptic.
@@ -41,11 +44,20 @@ export default function CheckinMutualScreen() {
           <>
             <CheckinButton
               label={`Meet up with ${person.name}`}
-              onPress={() =>
-                router.push({ pathname: "/checkin/find", params: { spaceId, personId: person.id } })
-              }
+              disabled={meetup.gone}
+              onPress={() => {
+                meetup.setStage("accepted");
+                router.push({ pathname: "/checkin/find", params: { spaceId, personId: person.id } });
+              }}
             />
-            <CheckinButton label="Changed my mind" variant="secondary" onPress={() => router.back()} />
+            <CheckinButton
+              label="Changed my mind"
+              variant="secondary"
+              onPress={() => {
+                if (meetup.live) meetup.setStage("declined");
+                router.back();
+              }}
+            />
           </>
         }
       >
@@ -54,6 +66,12 @@ export default function CheckinMutualScreen() {
           <PhotoPlaceholder initial={person.name[0]} color={person.color} width={240} />
           <InterestChips interests={person.interests} center />
         </View>
+        {meetup.live ? (
+          <LiveStatus
+            text={liveStatusLine(person.name, meetup.theirs, meetup.gone)}
+            highlight={meetup.theirs?.stage === "accepted"}
+          />
+        ) : null}
       </CheckinScaffold>
       <Confetti />
     </View>

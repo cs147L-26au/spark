@@ -515,6 +515,15 @@ Every pending invite card, for a group or a plan, ends with `InviteActions`:
 ## Changelog
 Add a line when you change the system: date, who, and what.
 
+- 2026-12-03, Claude (Agent C). New `LiveStatus` (`components/checkin/LiveStatus.tsx`): a
+  centered tint pill with a sparkle for live updates from the other phone during a meetup
+  ("Alex found you! Say hi."). `highlight` switches it to `checkinColors.accent`. Copy
+  comes from `liveStatusLine` in `useLiveMeetup.ts`.
+- 2026-12-03: Check-in. New `ConfirmModal` (in `components/checkin/InfoModal.tsx`): the
+  check-in sheet with Cancel on the left and the confirm in the lower right. New
+  `CheckOutButton`: "I'm done here, check me out" (secondary), confirms, checks out,
+  and returns to the tabs. It's on "Other checked-in users" and "Meetup ended".
+
 - 2026-12-02: Check-in. `Confetti` takes `shape="star"` and `from={{x, y}}` (thrown up
   from a point across the whole screen, then falling). The default burst is unchanged.
   New `CheerMascot` + `StarBurst` (`components/checkin/CheerBurst.tsx`) for small wins:

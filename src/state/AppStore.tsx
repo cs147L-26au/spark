@@ -20,7 +20,14 @@ import { fetchNearbySpaces, hasPlacesKey } from "../services/places";
 import { FRIENDS, FRIEND_DIRECTORY, INCOMING_FRIEND_REQUESTS, SELF, type Friend } from "../data/friends";
 import { GROUPS, SEED_PLANS, planSchedule, suggestSpaces, type Group, type Plan, type PlanInput } from "../data/plans";
 import { getPlaceholderSpace } from "../data/homeSections";
-import { DEVICE_ID, joinSpace, type LiveUser } from "../services/live";
+import {
+  DEVICE_ID,
+  isLiveId,
+  joinSpace,
+  type LiveMeetup,
+  type LiveMeetupStage,
+  type LiveUser,
+} from "../services/live";
 import { hasSupabase } from "../services/supabase";
 import * as auth from "../services/auth";
 
@@ -84,7 +91,10 @@ type AppContextValue = {
   sparks: Record<string, string[]>;
   sendSpark: (spaceId: string, personId: string) => void;
   hasSparked: (personId: string) => boolean;
-  /** True once you've sparked them AND they (deterministically) spark back. */
+  /**
+   * True once you've sparked them AND they spark back. Demo people decide
+   * deterministically. Live people (other phones) must really spark you.
+   */
   isMutual: (personId: string) => boolean;
   meetups: MeetupRecord[];
   addMeetup: (record: Omit<MeetupRecord, "id" | "endedAt">) => MeetupRecord;
@@ -119,6 +129,15 @@ type AppContextValue = {
   liveEnabled: boolean;
   /** Other phones checked in at this space. Empty unless you're checked in too. */
   liveUsersAt: (spaceId: string) => LiveUser[];
+  /** Your side and the live person's side of a meetup. Both null for demo people. */
+  liveMeetupWith: (
+    spaceId: string,
+    personId: string
+  ) => { mine: LiveMeetup | null; theirs: LiveMeetup | null };
+  /** Shares your meetup stage with a live person. No-op for demo people. */
+  setLiveMeetupStage: (spaceId: string, personId: string, stage: LiveMeetupStage) => void;
+  /** Shares the meetup ideas you've checked off with your live meetup partner. */
+  setLiveMeetupIdeas: (spaceId: string, ideas: string[]) => void;
 
   // Accounts (Supabase Auth + `profiles` table). Off when Supabase isn't configured.
   accountsEnabled: boolean;
@@ -179,6 +198,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [visibilityPrefs, setVisibilityPrefs] =
     useState<VisibilityPrefs>(DEFAULT_VISIBILITY_PREFS);
   const [liveUsers, setLiveUsers] = useState<Record<string, LiveUser[]>>({});
+  // Your current meetup per space, shared over presence with the other phone.
+  const [liveMeetups, setLiveMeetups] = useState<Record<string, LiveMeetup | null>>({});
   const [userId, setUserId] = useState<string | null>(null);
   const userIdRef = useRef<string | null>(null);
   // True once this account has a saved profile, so later edits auto-save.
@@ -280,6 +301,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       name: onboarding.name.trim() || "Spark user",
       interests: onboarding.interests,
       checkedInAt: liveJoinedAt.current[spaceId] ?? Date.now(),
+      sparked: (sparks[spaceId] ?? []).filter(isLiveId),
+      meetup: liveMeetups[spaceId] ?? null,
     });
     for (const spaceId of checkedIn) {
       const open = liveChannels.current[spaceId];
@@ -302,8 +325,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         const { [spaceId]: _gone, ...rest } = cur;
         return rest;
       });
+      setLiveMeetups((cur) => {
+        if (!(spaceId in cur)) return cur;
+        const { [spaceId]: _gone, ...rest } = cur;
+        return rest;
+      });
     }
-  }, [checkedIn, onboarding.name, onboarding.interests]);
+  }, [checkedIn, onboarding.name, onboarding.interests, sparks, liveMeetups]);
 
   // Close every channel if the provider unmounts.
   useEffect(
@@ -421,8 +449,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           return list.includes(personId) ? s : { ...s, [spaceId]: [...list, personId] };
         }),
       hasSparked: (personId) => Object.values(sparks).some((l) => l.includes(personId)),
-      isMutual: (personId) =>
-        Object.values(sparks).some((l) => l.includes(personId)) && isMutualSpark(personId),
+      isMutual: (personId) => {
+        if (!Object.values(sparks).some((l) => l.includes(personId))) return false;
+        if (!isLiveId(personId)) return isMutualSpark(personId);
+        return Object.values(liveUsers).some((users) =>
+          users.some((u) => u.id === personId && u.sparked.includes(DEVICE_ID))
+        );
+      },
       meetups,
       addMeetup,
       groups,
@@ -504,6 +537,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setCheckedIn([]);
         setHasSeenCheckinIntro(false);
         setSparks({});
+        setLiveMeetups({});
         setMeetups([]);
         setGroups(GROUPS);
         setPlans(SEED_PLANS);
@@ -517,6 +551,28 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
       liveEnabled: hasSupabase,
       liveUsersAt: (spaceId) => liveUsers[spaceId] ?? [],
+      liveMeetupWith: (spaceId, personId) => {
+        if (!isLiveId(personId)) return { mine: null, theirs: null };
+        const mine = liveMeetups[spaceId];
+        const them = (liveUsers[spaceId] ?? []).find((u) => u.id === personId);
+        return {
+          mine: mine && mine.with === personId ? mine : null,
+          theirs: them?.meetup && them.meetup.with === DEVICE_ID ? them.meetup : null,
+        };
+      },
+      setLiveMeetupStage: (spaceId, personId, stage) => {
+        if (!isLiveId(personId)) return;
+        setLiveMeetups((cur) => {
+          const prev = cur[spaceId];
+          const ideas = prev && prev.with === personId ? prev.ideas : [];
+          return { ...cur, [spaceId]: { with: personId, stage, ideas } };
+        });
+      },
+      setLiveMeetupIdeas: (spaceId, ideas) =>
+        setLiveMeetups((cur) => {
+          const prev = cur[spaceId];
+          return prev ? { ...cur, [spaceId]: { ...prev, ideas } } : cur;
+        }),
 
       accountsEnabled: hasSupabase,
       userId,
@@ -547,6 +603,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       visibilityPrefs,
       friendState,
       liveUsers,
+      liveMeetups,
       userId,
       signUp,
       logIn,

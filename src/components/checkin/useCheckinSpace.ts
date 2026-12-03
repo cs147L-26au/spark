@@ -1,6 +1,7 @@
+import { useRef } from "react";
 import { useLocalSearchParams } from "expo-router";
 import { useApp } from "../../state/AppStore";
-import { getCheckinRoster, liveToCheckinPerson } from "../../data/people";
+import { getCheckinRoster, liveToCheckinPerson, type CheckinPerson } from "../../data/people";
 
 /** Reads the `spaceId` (and optional `personId`) params shared by every check-in screen. */
 export function useCheckinParams() {
@@ -15,7 +16,11 @@ export function useCheckinParams() {
   };
 }
 
-/** The checked-in person named by the `personId` param (deterministic roster lookup). */
+/**
+ * The checked-in person named by the `personId` param: a live person from
+ * another phone, or a demo person from the deterministic roster. A live person
+ * is remembered after they check out, so the screen can still show their name.
+ */
 export function useCheckinPerson() {
   const p = useCheckinParams();
   const { onboarding, visibilityPrefs, liveUsersAt } = useApp();
@@ -27,5 +32,8 @@ export function useCheckinPerson() {
         (x) => x.id === p.personId
       )
     : undefined;
-  return { ...p, person };
+  const last = useRef<CheckinPerson | undefined>(undefined);
+  if (person) last.current = person;
+  const sticky = person ?? (last.current?.id === p.personId ? last.current : undefined);
+  return { ...p, person: sticky, isHere: !!person };
 }

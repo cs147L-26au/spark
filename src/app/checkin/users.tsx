@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { useRouter } from "expo-router";
+import { useIsFocused, useRouter } from "expo-router";
 import { AnimatedIn } from "../../components/AnimatedIn";
 import { Bounceable } from "../../components/Bounceable";
 import { tapLight } from "../../components/haptics";
 import { CheckinButton } from "../../components/checkin/CheckinButton";
+import { CheckOutButton } from "../../components/checkin/CheckOutButton";
 import { CheckinScaffold, InfoLink } from "../../components/checkin/CheckinScaffold";
 import { Icon } from "../../components/checkin/Icon";
 import { HIDDEN_INFO, InfoModal } from "../../components/checkin/InfoModal";
@@ -16,6 +17,7 @@ import {
   liveToCheckinPerson,
   type CheckinPerson,
 } from "../../data/people";
+import { isLiveId } from "../../services/live";
 import { useApp } from "../../state/AppStore";
 import { checkinColors, colors, font, radius, shadow, spacing } from "../../theme";
 
@@ -50,6 +52,24 @@ export default function CheckinUsersScreen() {
   const hidden = roster.filter((p) => p.hidden);
   const selectedPerson = visible.find((p) => p.id === selected) ?? null;
 
+  // A real person (another phone) can spark you back at any time. Open the
+  // match the moment it lands, once per person, while this screen is in front.
+  const focused = useIsFocused();
+  const liveMutualIds = visible.filter((p) => isLiveId(p.id) && isMutual(p.id)).map((p) => p.id);
+  const announced = useRef<Set<string> | null>(null);
+  if (announced.current === null) announced.current = new Set(liveMutualIds);
+  const liveMutualKey = liveMutualIds.join(",");
+  useEffect(() => {
+    const seen = announced.current;
+    if (!seen || !focused || sentTo) return;
+    const fresh = liveMutualIds.find((id) => !seen.has(id));
+    if (!fresh) return;
+    seen.add(fresh);
+    router.push({ pathname: "/checkin/mutual", params: { spaceId, personId: fresh } });
+    // liveMutualKey stands in for the id list.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [liveMutualKey, focused, sentTo, spaceId]);
+
   const backToSpace = () => router.dismissTo({ pathname: "/space/[id]", params: { id: spaceId } });
 
   const openMutual = (personId: string) =>
@@ -66,8 +86,11 @@ export default function CheckinUsersScreen() {
   const closeSent = () => {
     const p = sentTo;
     setSentTo(null);
-    // Simulate them sparking back a beat later (decided deterministically by the seed).
-    if (p && isMutual(p.id)) timer.current = setTimeout(() => openMutual(p.id), 600);
+    if (!p || !isMutual(p.id)) return;
+    // Demo people "spark back" a beat later (decided by the seed). A live person
+    // who already sparked you is a match right now.
+    announced.current?.add(p.id);
+    timer.current = setTimeout(() => openMutual(p.id), 600);
   };
 
   if (!space) {
@@ -83,11 +106,14 @@ export default function CheckinUsersScreen() {
       title="Other checked-in users"
       onBack={backToSpace}
       footer={
-        <CheckinButton
-          label={selectedPerson ? `Spark ${selectedPerson.name}!` : "Spark this user!"}
-          disabled={!selectedPerson}
-          onPress={spark}
-        />
+        <>
+          <CheckinButton
+            label={selectedPerson ? `Spark ${selectedPerson.name}!` : "Spark this user!"}
+            disabled={!selectedPerson}
+            onPress={spark}
+          />
+          <CheckOutButton spaceId={spaceId} spaceName={space.name} />
+        </>
       }
     >
       {/* Hidden users dropdown */}

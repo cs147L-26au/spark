@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
 import { useRouter } from "expo-router";
 import { AnimatedIn } from "../../components/AnimatedIn";
 import { CheckinButton } from "../../components/checkin/CheckinButton";
@@ -16,6 +16,10 @@ import { checkinColors, colors, font, radius, shadow, spacing } from "../../them
 
 type InfoKey = "location" | "picture" | "hidden";
 const INFO = { location: LOCATION_INFO, picture: PICTURE_INFO, hidden: HIDDEN_INFO };
+
+/** Full spark size, and SparkHero's box height per unit of size (1.8 × 0.85). */
+const HERO_MAX = 90;
+const HERO_BOX_RATIO = 1.8 * 0.85;
 
 const STEPS: { text: string; link: string; info: InfoKey }[] = [
   {
@@ -40,12 +44,15 @@ export default function CheckinHowScreen() {
   const router = useRouter();
   const { spaceId } = useCheckinParams();
   const [open, setOpen] = useState<InfoKey | null>(null);
+  // The spark fills whatever height the cards leave, up to its full size.
+  const [heroH, setHeroH] = useState(0);
+  const onHeroLayout = (e: LayoutChangeEvent) => setHeroH(e.nativeEvent.layout.height);
+  const heroSize = heroH > 0 ? Math.max(40, Math.min(HERO_MAX, heroH / HERO_BOX_RATIO)) : HERO_MAX;
 
   return (
     <CheckinScaffold
       title="How shared space check-ins work"
-      spread
-      // One page: sized to fit without scrolling.
+      // One page, no scrolling: the cards keep their size and the spark flexes.
       scroll={false}
       footer={
         <CheckinButton
@@ -54,19 +61,23 @@ export default function CheckinHowScreen() {
         />
       }
     >
-      <SparkHero decoration="none" size={90} ground bounce />
+      <View style={styles.hero} onLayout={onHeroLayout}>
+        <SparkHero decoration="none" size={heroSize} ground bounce />
+      </View>
 
-      {STEPS.map((s, i) => (
-        <AnimatedIn key={s.info} index={i + 1} style={styles.step}>
-          <View style={styles.stepRow}>
-            <View style={styles.num}>
-              <Text style={styles.numText}>{i + 1}</Text>
+      <View style={styles.steps}>
+        {STEPS.map((s, i) => (
+          <AnimatedIn key={s.info} index={i + 1} style={styles.step}>
+            <View style={styles.stepRow}>
+              <View style={styles.num}>
+                <Text style={styles.numText}>{i + 1}</Text>
+              </View>
+              <Text style={styles.stepText}>{s.text}</Text>
             </View>
-            <Text style={styles.stepText}>{s.text}</Text>
-          </View>
-          <InfoLink label={s.link} onPress={() => setOpen(s.info)} />
-        </AnimatedIn>
-      ))}
+            <InfoLink label={s.link} onPress={() => setOpen(s.info)} />
+          </AnimatedIn>
+        ))}
+      </View>
 
       <InfoModal
         visible={open !== null}
@@ -79,6 +90,9 @@ export default function CheckinHowScreen() {
 }
 
 const styles = StyleSheet.create({
+  // Takes the leftover height between the title and the cards, and can shrink to 0.
+  hero: { flex: 1, minHeight: 0, alignItems: "center", justifyContent: "center" },
+  steps: { gap: spacing.md, paddingBottom: spacing.sm },
   step: { gap: spacing.md, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.card, ...shadow.card },
   stepRow: { flexDirection: "row", alignItems: "center", gap: spacing.lg },
   num: {

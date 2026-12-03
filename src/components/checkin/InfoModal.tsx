@@ -55,6 +55,47 @@ export function InfoModal({
   );
 }
 
+/**
+ * Yes/no version of the same sheet: title, a short line, then Cancel on the
+ * left and the confirm in the lower right (`PopupActions`). Backdrop cancels.
+ */
+export function ConfirmModal({
+  visible,
+  title,
+  body,
+  confirmLabel,
+  cancelLabel = "Cancel",
+  onConfirm,
+  onCancel,
+}: {
+  visible: boolean;
+  title: string;
+  body: string;
+  confirmLabel: string;
+  cancelLabel?: string;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
+      <Pressable style={styles.backdrop} onPress={onCancel} accessibilityLabel="Cancel">
+        <Pressable style={styles.sheet} onPress={() => {}} accessibilityViewIsModal>
+          <Text style={styles.title} accessibilityRole="header">
+            {title}
+          </Text>
+          <View style={styles.points}>
+            <Text style={styles.text}>{body}</Text>
+          </View>
+          <PopupActions>
+            <Button label={cancelLabel} variant="secondary" style={styles.button} onPress={onCancel} />
+            <Button label={confirmLabel} style={styles.button} onPress={onConfirm} />
+          </PopupActions>
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
 /** Copy for the three disclaimers, shared by every screen that links to them. */
 export const LOCATION_INFO: { title: string; rows: InfoRow[] } = {
   title: "How we use your location",

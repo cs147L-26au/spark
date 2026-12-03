@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { CheckinButton } from "../../components/checkin/CheckinButton";
+import { CheckOutButton } from "../../components/checkin/CheckOutButton";
 import { CheckinScaffold } from "../../components/checkin/CheckinScaffold";
 import { SparkHero } from "../../components/checkin/SparkHero";
 import { useCheckinParams } from "../../components/checkin/useCheckinSpace";
@@ -11,7 +12,7 @@ import { colors, font, radius, shadow, spacing } from "../../theme";
 /** Step 11 — meetup ended. */
 export default function CheckinEndedScreen() {
   const router = useRouter();
-  const { spaceId, meetupId } = useCheckinParams();
+  const { spaceId, space, meetupId } = useCheckinParams();
   const { meetups } = useApp();
   const meetup = meetups.find((m) => m.id === meetupId);
 
@@ -31,6 +32,7 @@ export default function CheckinEndedScreen() {
             }
           />
           <CheckinButton label="Back to checked-in users" variant="secondary" onPress={backToUsers} />
+          <CheckOutButton spaceId={spaceId} spaceName={space?.name} />
         </>
       }
     >
