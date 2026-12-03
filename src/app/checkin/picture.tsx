@@ -6,6 +6,7 @@ import { CameraView, useCameraPermissions } from "expo-camera";
 import { CheckinButton } from "../../components/checkin/CheckinButton";
 import { CheckinScaffold, InfoLink } from "../../components/checkin/CheckinScaffold";
 import { Icon } from "../../components/checkin/Icon";
+import { CheerMascot, StarBurst, type BurstOrigin } from "../../components/checkin/CheerBurst";
 import { InfoModal, PICTURE_INFO } from "../../components/checkin/InfoModal";
 import { useCheckinParams } from "../../components/checkin/useCheckinSpace";
 import { checkinColors, colors, font, radius, spacing } from "../../theme";
@@ -26,6 +27,8 @@ export default function CheckinPictureScreen() {
   const [photoUri, setPhotoUri] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showInfo, setShowInfo] = useState(false);
+  // Where the cheering spark sits, so the stars are thrown from it.
+  const [burstFrom, setBurstFrom] = useState<BurstOrigin | null>(null);
   const [frameW, setFrameW] = useState(0);
   const onFrameLayout = (e: LayoutChangeEvent) => setFrameW(e.nativeEvent.layout.width);
   // Capsule: round the ends fully, whatever height the frame ends up filling.
@@ -46,6 +49,7 @@ export default function CheckinPictureScreen() {
   };
 
   const retake = () => {
+    setBurstFrom(null);
     setPhotoUri(null);
     setReady(false);
     setShot("idle");
@@ -119,58 +123,64 @@ export default function CheckinPictureScreen() {
     ) : undefined;
 
   return (
-    <CheckinScaffold title="Verifying you're here" footer={footer} scroll={false}>
-      <View style={styles.linkWrap}>
-        <InfoLink label="How is my picture used?" onPress={() => setShowInfo(true)} />
-      </View>
-
-      <View style={styles.frameWrap} onLayout={onFrameLayout}>
-        {renderFrame()}
-      </View>
-
-      {shot === "taken" ? (
-        <View style={styles.doneRow} accessibilityLiveRegion="polite">
-          <Icon name="check" size={18} color={colors.success} />
-          <Text style={styles.done}>Picture successfully taken!</Text>
+    <View style={styles.root}>
+      <CheckinScaffold title="Verifying you're here" footer={footer} scroll={false}>
+        <View style={styles.linkWrap}>
+          <InfoLink label="How is my picture used?" onPress={() => setShowInfo(true)} />
         </View>
-      ) : granted ? (
-        <>
-          <Text style={styles.hint}>Center your face in the frame</Text>
-          <Pressable
-            onPress={capture}
-            disabled={!ready || shot === "capturing"}
-            hitSlop={12}
-            style={({ pressed }) => [
-              styles.shutter,
-              (!ready || shot === "capturing") && styles.disabled,
-              pressed && styles.pressed,
-            ]}
-            accessibilityRole="button"
-            accessibilityLabel="Take selfie"
-            accessibilityState={{ disabled: !ready || shot === "capturing" }}
-          >
-            <Icon name="camera" size={26} color={checkinColors.textOnPrimary} />
-          </Pressable>
-        </>
-      ) : null}
 
-      {error ? (
-        <Text style={styles.error} accessibilityLiveRegion="polite">
-          {error}
-        </Text>
-      ) : null}
+        <View style={styles.frameWrap} onLayout={onFrameLayout}>
+          {renderFrame()}
+          {shot === "taken" ? <CheerMascot onOrigin={setBurstFrom} /> : null}
+        </View>
 
-      <InfoModal
-        visible={showInfo}
-        title={PICTURE_INFO.title}
-        rows={PICTURE_INFO.rows}
-        onClose={() => setShowInfo(false)}
-      />
-    </CheckinScaffold>
+        {shot === "taken" ? (
+          <View style={styles.doneRow} accessibilityLiveRegion="polite">
+            <Icon name="check" size={18} color={colors.success} />
+            <Text style={styles.done}>Picture successfully taken!</Text>
+          </View>
+        ) : granted ? (
+          <>
+            <Text style={styles.hint}>Center your face in the frame</Text>
+            <Pressable
+              onPress={capture}
+              disabled={!ready || shot === "capturing"}
+              hitSlop={12}
+              style={({ pressed }) => [
+                styles.shutter,
+                (!ready || shot === "capturing") && styles.disabled,
+                pressed && styles.pressed,
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel="Take selfie"
+              accessibilityState={{ disabled: !ready || shot === "capturing" }}
+            >
+              <Icon name="camera" size={26} color={checkinColors.textOnPrimary} />
+            </Pressable>
+          </>
+        ) : null}
+
+        {error ? (
+          <Text style={styles.error} accessibilityLiveRegion="polite">
+            {error}
+          </Text>
+        ) : null}
+
+        <InfoModal
+          visible={showInfo}
+          title={PICTURE_INFO.title}
+          rows={PICTURE_INFO.rows}
+          onClose={() => setShowInfo(false)}
+        />
+      </CheckinScaffold>
+      {/* Over everything, header and buttons included. */}
+      {shot === "taken" && burstFrom ? <StarBurst from={burstFrom} /> : null}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  root: { flex: 1 },
   linkWrap: { marginTop: -spacing.sm },
   // Fills whatever height is left between the info link and the shutter/footer.
   frameWrap: { flex: 1, minHeight: 240 },

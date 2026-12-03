@@ -45,6 +45,8 @@ export default function CheckinHowScreen() {
     <CheckinScaffold
       title="How shared space check-ins work"
       spread
+      // One page: sized to fit without scrolling.
+      scroll={false}
       footer={
         <CheckinButton
           label="Continue to check-in"
@@ -88,5 +90,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   numText: { ...font.h2, fontSize: 24, color: colors.tagYellowText },
-  stepText: { ...font.body, fontSize: 17, lineHeight: 24, color: checkinColors.icon, flex: 1 },
+  // Slightly smaller than before (was 17/24) so the page fits without scrolling.
+  stepText: { ...font.body, fontSize: 16, lineHeight: 22, color: checkinColors.icon, flex: 1 },
 });

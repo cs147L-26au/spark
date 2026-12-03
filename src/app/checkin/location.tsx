@@ -7,6 +7,7 @@ import { ProgressBar } from "../../components/ProgressBar";
 import { CheckinScaffold, InfoLink } from "../../components/checkin/CheckinScaffold";
 import { InfoModal, LOCATION_INFO } from "../../components/checkin/InfoModal";
 import { Icon } from "../../components/checkin/Icon";
+import { CheerMascot, StarBurst, type BurstOrigin } from "../../components/checkin/CheerBurst";
 import { useCheckinParams } from "../../components/checkin/useCheckinSpace";
 import { distanceMiles, type Coords } from "../../services/location";
 import { useApp } from "../../state/AppStore";
@@ -35,12 +36,15 @@ export default function CheckinLocationScreen() {
   const [status, setStatus] = useState<Status>({ kind: "verifying" });
   const [progress, setProgress] = useState(0);
   const [showInfo, setShowInfo] = useState(false);
+  // Where the cheering spark sits, so the stars are thrown from it.
+  const [burstFrom, setBurstFrom] = useState<BurstOrigin | null>(null);
   const alive = useRef(true);
   const coordsRef = useRef<Coords | null>(coords);
   coordsRef.current = coords;
 
   const verify = useCallback(async () => {
     setStatus({ kind: "verifying" });
+    setBurstFrom(null);
     setProgress(0);
     const started = Date.now();
     const tick = setInterval(() => {
@@ -100,85 +104,94 @@ export default function CheckinLocationScreen() {
   const failed = status.kind === "far" || status.kind === "no-location";
 
   return (
-    <CheckinScaffold
-      title="Verifying you're here"
-      scroll={false}
-      footer={
-        <>
-          <CheckinButton
-            label="Continue"
-            disabled={status.kind !== "verified"}
-            onPress={() => router.push({ pathname: "/checkin/picture", params: { spaceId } })}
-          />
-          <CheckinButton
-            label="Retry verification"
-            variant="secondary"
-            disabled={status.kind === "verifying"}
-            onPress={verify}
-          />
-        </>
-      }
-    >
-      <View style={styles.linkWrap}>
-        <InfoLink label="How is my location used?" onPress={() => setShowInfo(true)} />
-      </View>
-
-      {/* Map + status fill the space under the title, centered vertically. */}
-      <View style={styles.centered}>
-        <View style={styles.mapFrame}>
-          {center ? (
-            <PlacesMap center={center} markers={markers} onSelect={() => {}} style={styles.map} />
-          ) : (
-            <View style={styles.mapEmpty}>
-              <Text style={styles.mapEmptyText}>Map unavailable without your location</Text>
-            </View>
-          )}
-        </View>
-
-        <View style={styles.statusWrap} accessibilityLiveRegion="polite">
-          <ProgressBar step={progress} total={100} showLabel={false} />
-          <View style={styles.statusRow}>
-          {status.kind === "verified" ? (
-            <Icon name="check" size={16} color={colors.success} />
-          ) : null}
-          <Text
-            style={[
-              styles.status,
-              status.kind === "verified" && styles.statusOk,
-              failed && styles.statusWarn,
-            ]}
-          >
-            {message}
-          </Text>
-          </View>
-          {failed ? (
-            <Pressable
-              hitSlop={12}
+    <View style={styles.root}>
+      <CheckinScaffold
+        title="Verifying you're here"
+        scroll={false}
+        footer={
+          <>
+            <CheckinButton
+              label="Continue"
+              disabled={status.kind !== "verified"}
               onPress={() => router.push({ pathname: "/checkin/picture", params: { spaceId } })}
-              accessibilityRole="button"
-            >
-              <Text style={styles.skip}>Skip verification (demo)</Text>
-            </Pressable>
-          ) : null}
+            />
+            <CheckinButton
+              label="Retry verification"
+              variant="secondary"
+              disabled={status.kind === "verifying"}
+              onPress={verify}
+            />
+          </>
+        }
+      >
+        <View style={styles.linkWrap}>
+          <InfoLink label="How is my location used?" onPress={() => setShowInfo(true)} />
         </View>
-      </View>
 
-      <InfoModal
-        visible={showInfo}
-        title={LOCATION_INFO.title}
-        rows={LOCATION_INFO.rows}
-        onClose={() => setShowInfo(false)}
-      />
-    </CheckinScaffold>
+        {/* Map + status fill the space under the title, centered vertically. */}
+        <View style={styles.centered}>
+          {/* The frame clips the map, so the cheering spark perches on this wrapper. */}
+          <View style={styles.mapWrap}>
+            <View style={styles.mapFrame}>
+              {center ? (
+                <PlacesMap center={center} markers={markers} onSelect={() => {}} style={styles.map} />
+              ) : (
+                <View style={styles.mapEmpty}>
+                  <Text style={styles.mapEmptyText}>Map unavailable without your location</Text>
+                </View>
+              )}
+            </View>
+            {status.kind === "verified" ? <CheerMascot onOrigin={setBurstFrom} /> : null}
+          </View>
+
+          <View style={styles.statusWrap} accessibilityLiveRegion="polite">
+            <ProgressBar step={progress} total={100} showLabel={false} />
+            <View style={styles.statusRow}>
+            {status.kind === "verified" ? (
+              <Icon name="check" size={16} color={colors.success} />
+            ) : null}
+            <Text
+              style={[
+                styles.status,
+                status.kind === "verified" && styles.statusOk,
+                failed && styles.statusWarn,
+              ]}
+            >
+              {message}
+            </Text>
+            </View>
+            {failed ? (
+              <Pressable
+                hitSlop={12}
+                onPress={() => router.push({ pathname: "/checkin/picture", params: { spaceId } })}
+                accessibilityRole="button"
+              >
+                <Text style={styles.skip}>Skip verification (demo)</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        </View>
+
+        <InfoModal
+          visible={showInfo}
+          title={LOCATION_INFO.title}
+          rows={LOCATION_INFO.rows}
+          onClose={() => setShowInfo(false)}
+        />
+      </CheckinScaffold>
+      {/* Over everything, header and buttons included. */}
+      {status.kind === "verified" && burstFrom ? <StarBurst from={burstFrom} /> : null}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  root: { flex: 1 },
   linkWrap: { marginTop: -spacing.sm },
   centered: { flex: 1, justifyContent: "center", gap: spacing.lg, paddingBottom: spacing.lg },
+  mapWrap: { flex: 1, maxHeight: 380 },
   mapFrame: {
     flex: 1,
-    maxHeight: 380,
     borderRadius: radius.lg,
     borderWidth: 4,
     borderColor: checkinColors.accent,

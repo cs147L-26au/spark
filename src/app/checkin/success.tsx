@@ -53,5 +53,6 @@ export default function CheckinSuccessScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  body: { ...font.body, fontSize: 17, lineHeight: 25, color: checkinColors.icon },
+  // Standard body text, same as onboarding subtitles.
+  body: { ...font.body, lineHeight: 22, color: checkinColors.icon },
 });

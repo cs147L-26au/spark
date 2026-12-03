@@ -515,6 +515,13 @@ Every pending invite card, for a group or a plan, ends with `InviteActions`:
 ## Changelog
 Add a line when you change the system: date, who, and what.
 
+- 2026-12-02: Check-in. `Confetti` takes `shape="star"` and `from={{x, y}}` (thrown up
+  from a point across the whole screen, then falling). The default burst is unchanged.
+  New `CheerMascot` + `StarBurst` (`components/checkin/CheerBurst.tsx`) for small wins:
+  an energetic spark pops onto a frame's corner with a success haptic, and the stars are
+  thrown from it over the full page. Used when location is verified and when the selfie
+  is taken.
+
 - 2026-12-02: Asset filenames must not contain spaces (use hyphens). iOS re-encodes
   asset URLs with spaces, so the dev server 404s (`.%2Fassets` ENOENT) and the image
   is blank. Renamed the `spark-*.png` mascots.
