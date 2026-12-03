@@ -1,5 +1,43 @@
-import { StyleSheet, Text, View } from "react-native";
+import { useEffect, useRef } from "react";
+import { Animated, StyleSheet, Text, View } from "react-native";
+import { SparkMark } from "../Logo";
+import { useReduceMotion } from "../useReduceMotion";
 import { checkinColors, colors, radius, spacing } from "../../theme";
+
+const STICKER_SIZE = 36;
+
+/**
+ * A tiny tilted Spark mascot "sticker" stuck on the top-right corner of a card
+ * (e.g. people you've sent a spark to). Pops in with a little spring; under
+ * Reduce Motion it just appears. Decorative, so it's hidden from screen readers.
+ * The parent card needs `position: "relative"` (the RN default) and no overflow clipping.
+ */
+export function SparkSticker() {
+  const reduce = useReduceMotion();
+  const scale = useRef(new Animated.Value(reduce ? 1 : 0)).current;
+
+  useEffect(() => {
+    if (reduce) {
+      scale.setValue(1);
+      return;
+    }
+    const anim = Animated.spring(scale, { toValue: 1, useNativeDriver: true, speed: 14, bounciness: 14 });
+    anim.start();
+    return () => anim.stop();
+  }, [reduce, scale]);
+
+  return (
+    <Animated.View
+      pointerEvents="none"
+      accessible={false}
+      importantForAccessibility="no-hide-descendants"
+      accessibilityElementsHidden
+      style={[styles.sticker, { transform: [{ scale }, { rotate: "14deg" }] }]}
+    >
+      <SparkMark size={STICKER_SIZE} variant="yellow" />
+    </Animated.View>
+  );
+}
 
 /** Outline interest pill; shared interests are tinted royal. */
 export function InterestChip({ label, shared }: { label: string; shared?: boolean }) {
@@ -69,6 +107,7 @@ export function PhotoPlaceholder({
 }
 
 const styles = StyleSheet.create({
+  sticker: { position: "absolute", top: -spacing.md, right: -spacing.sm },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs + 2 },
   chipsCenter: { justifyContent: "center" },
   chip: {

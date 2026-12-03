@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
+import { AnimatedIn } from "../../components/AnimatedIn";
 import { CheckinButton } from "../../components/checkin/CheckinButton";
 import { CheckinScaffold, InfoLink } from "../../components/checkin/CheckinScaffold";
 import {
@@ -11,7 +12,7 @@ import {
 } from "../../components/checkin/InfoModal";
 import { SparkHero } from "../../components/checkin/SparkHero";
 import { useCheckinParams } from "../../components/checkin/useCheckinSpace";
-import { checkinColors, font, spacing } from "../../theme";
+import { checkinColors, colors, font, radius, shadow, spacing } from "../../theme";
 
 type InfoKey = "location" | "picture" | "hidden";
 const INFO = { location: LOCATION_INFO, picture: PICTURE_INFO, hidden: HIDDEN_INFO };
@@ -54,7 +55,7 @@ export default function CheckinHowScreen() {
       <SparkHero decoration="none" size={90} ground bounce />
 
       {STEPS.map((s, i) => (
-        <View key={s.info} style={styles.step}>
+        <AnimatedIn key={s.info} index={i + 1} style={styles.step}>
           <View style={styles.stepRow}>
             <View style={styles.num}>
               <Text style={styles.numText}>{i + 1}</Text>
@@ -62,7 +63,7 @@ export default function CheckinHowScreen() {
             <Text style={styles.stepText}>{s.text}</Text>
           </View>
           <InfoLink label={s.link} onPress={() => setOpen(s.info)} />
-        </View>
+        </AnimatedIn>
       ))}
 
       <InfoModal
@@ -76,16 +77,16 @@ export default function CheckinHowScreen() {
 }
 
 const styles = StyleSheet.create({
-  step: { gap: spacing.md, marginBottom: spacing.md },
+  step: { gap: spacing.md, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.card, ...shadow.card },
   stepRow: { flexDirection: "row", alignItems: "center", gap: spacing.lg },
   num: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: 48,
+    height: 48,
+    borderRadius: radius.pill,
     backgroundColor: checkinColors.accent,
     alignItems: "center",
     justifyContent: "center",
   },
-  numText: { ...font.h2, fontSize: 24, color: checkinColors.icon },
+  numText: { ...font.h2, fontSize: 24, color: colors.tagYellowText },
   stepText: { ...font.body, fontSize: 17, lineHeight: 24, color: checkinColors.icon, flex: 1 },
 });

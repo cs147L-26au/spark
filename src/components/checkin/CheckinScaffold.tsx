@@ -4,6 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { Icon } from "./Icon";
 import { checkinColors, colors, font, spacing } from "../../theme";
+import { AnimatedIn } from "../AnimatedIn";
 import { ScreenBackground } from "../ScreenBackground";
 
 /**
@@ -70,7 +71,7 @@ export function CheckinScaffold({
       </View>
 
       <Body {...bodyProps}>
-        <View style={[styles.titleBlock, topSpacing && !spread && styles.titleRowSpaced]}>
+        <AnimatedIn style={[styles.titleBlock, topSpacing && !spread && styles.titleRowSpaced]}>
           <View style={styles.titleRow}>
             <Text style={styles.title} accessibilityRole="header">
               {title}
@@ -78,7 +79,7 @@ export function CheckinScaffold({
             {titleAccessory}
           </View>
           {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
-        </View>
+        </AnimatedIn>
         {children}
       </Body>
 
@@ -124,7 +125,8 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   subtitle: { ...font.body, color: checkinColors.icon },
   titleRowSpaced: { marginTop: spacing.xxl * 2 },
-  title: { ...font.h1, color: checkinColors.ink, flex: 1, lineHeight: 34 },
+  // Same deep-blue, tight title as the Groups pages.
+  title: { ...font.h1, color: colors.primaryDark, letterSpacing: -0.5, flex: 1, lineHeight: 34 },
   footer: {
     paddingHorizontal: spacing.xl,
     paddingTop: spacing.sm,

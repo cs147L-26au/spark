@@ -8,7 +8,7 @@
       "android"
     ],
     "scheme": "cs147l-26au-spark",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/app-logo.png",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "edu.stanford.cs147l.au2026.spark"

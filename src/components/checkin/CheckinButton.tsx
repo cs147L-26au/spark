@@ -1,10 +1,12 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, type ViewStyle } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, type ViewStyle } from "react-native";
+import { Bounceable } from "../Bounceable";
 import { checkinColors, radius, spacing } from "../../theme";
 
 /**
- * Pill button in the complex-flow Figma colors: filled royal for primary,
+ * Button in the complex-flow Figma colors (same `radius.md` corners as `Button`): filled royal for primary,
  * white with a royal outline + label for secondary, light grey when disabled.
  * Same props as the shared `Button`, so it is a drop-in swap in this lane.
+ * Springs down on press (`Bounceable`), like every other button in the app.
  */
 export function CheckinButton({
   label,
@@ -25,17 +27,15 @@ export function CheckinButton({
   const isDisabled = disabled || loading;
 
   return (
-    <Pressable
+    <Bounceable
       onPress={onPress}
       disabled={isDisabled}
-      accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ disabled: isDisabled, busy: loading }}
-      style={({ pressed }) => [
+      accessibilityState={{ disabled: isDisabled }}
+      style={[
         styles.base,
         isPrimary ? styles.primary : styles.secondary,
         disabled && styles.disabled,
-        pressed && !isDisabled && styles.pressed,
         style,
       ]}
     >
@@ -46,14 +46,14 @@ export function CheckinButton({
           {label}
         </Text>
       )}
-    </Pressable>
+    </Bounceable>
   );
 }
 
 const styles = StyleSheet.create({
   base: {
     height: 52,
-    borderRadius: radius.pill,
+    borderRadius: radius.md,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: spacing.lg,
@@ -65,7 +65,6 @@ const styles = StyleSheet.create({
     borderColor: checkinColors.link,
   },
   disabled: { backgroundColor: checkinColors.subtle, borderColor: checkinColors.subtle },
-  pressed: { opacity: 0.85 },
   label: { fontSize: 16, fontWeight: "700" },
   labelPrimary: { color: checkinColors.textOnPrimary },
   labelSecondary: { color: checkinColors.link },

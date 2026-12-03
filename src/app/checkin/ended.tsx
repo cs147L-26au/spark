@@ -6,7 +6,7 @@ import { SparkHero } from "../../components/checkin/SparkHero";
 import { useCheckinParams } from "../../components/checkin/useCheckinSpace";
 import { meetupSummary } from "../../data/meetups";
 import { useApp } from "../../state/AppStore";
-import { checkinColors, font, radius, spacing } from "../../theme";
+import { colors, font, radius, shadow, spacing } from "../../theme";
 
 /** Step 11 — meetup ended. */
 export default function CheckinEndedScreen() {
@@ -50,11 +50,11 @@ export default function CheckinEndedScreen() {
 
 const styles = StyleSheet.create({
   card: {
-    borderWidth: 1,
-    borderColor: checkinColors.border,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     padding: spacing.lg,
     gap: spacing.xs,
+    backgroundColor: colors.card,
+    ...shadow.card,
   },
   title: { ...font.label, fontSize: 16 },
   meta: { ...font.caption },

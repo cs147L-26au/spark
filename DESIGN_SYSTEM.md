@@ -458,6 +458,22 @@ Every pending invite card, for a group or a plan, ends with `InviteActions`:
 - Favorite heart: the icon swaps instantly. It springs to 1.12× over 90 ms, then settles.
 - Toggles animate smoothly between states.
 - Onboarding mascots float 10 px up and down on a loop.
+- Check-in lists and cards fade and lift in with an `AnimatedIn` cascade. Check-in
+  buttons and tappable cards spring on press (`Bounceable`).
+
+### Check-in look
+- Cards are white with no outline, `radius.lg`, and `shadow.card`. That covers person
+  cards, the "How check-ins work" steps, meetup ideas, meetup records, and the
+  meetup-ended card. No pastel fills.
+- A selected person card is tinted (`checkinColors.tint`) with a 2 px primary outline.
+  The highlighted meetup record gets the same outline.
+- People you've sparked get a `SparkSticker` (`checkin/People.tsx`): a 36 px yellow
+  mascot tilted 14°, stuck on the card's top-right corner. It springs in and is hidden
+  from screen readers. Sending a spark counts as a delight moment for the mascot rule.
+- A checked meetup idea turns yellow (`eventColors.yellow`), with a round check. That's
+  the only colored fill in check-in.
+- Check-in titles use `primaryDark` with -0.5 letter spacing, like Groups titles.
+- `CheckinButton` uses `radius.md` corners, the same as `Button`.
 
 ### Copy
 - Concise, casual, and friendly. Use one idea per sentence and short sentences.
@@ -485,6 +501,10 @@ Add a line when you change the system: date, who, and what.
 - 2026-12-02: Added `CitySearchField` (every location input uses the onboarding dropdown)
   and `ListRow leading`. Profile More drops My Groups. My Friends gets a search bar,
   photo-first rows, and Add from contacts.
+- 2026-12-02, Claude (Agent C). Check-in flow now matches the Groups look: white
+  shadowed cards instead of outlines, `AnimatedIn` cascades, springy `CheckinButton`s and
+  cards, `primaryDark` titles, and a `SparkSticker` on sparked people. Checked meetup
+  ideas turn yellow. See "Check-in look".
 - 2026-12-02: Added `ConfirmPanel`, the one delete/decline confirm (matches "Remove this
   plan?"). It replaces the native alerts for declining invites and deleting the account,
   and plan invite declines now confirm too.

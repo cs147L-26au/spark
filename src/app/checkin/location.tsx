@@ -123,41 +123,44 @@ export default function CheckinLocationScreen() {
         <InfoLink label="How is my location used?" onPress={() => setShowInfo(true)} />
       </View>
 
-      <View style={styles.mapFrame}>
-        {center ? (
-          <PlacesMap center={center} markers={markers} onSelect={() => {}} style={styles.map} />
-        ) : (
-          <View style={styles.mapEmpty}>
-            <Text style={styles.mapEmptyText}>Map unavailable without your location</Text>
-          </View>
-        )}
-      </View>
-
-      <View style={styles.statusWrap} accessibilityLiveRegion="polite">
-        <ProgressBar step={progress} total={100} showLabel={false} />
-        <View style={styles.statusRow}>
-        {status.kind === "verified" ? (
-          <Icon name="check" size={16} color={colors.success} />
-        ) : null}
-        <Text
-          style={[
-            styles.status,
-            status.kind === "verified" && styles.statusOk,
-            failed && styles.statusWarn,
-          ]}
-        >
-          {message}
-        </Text>
+      {/* Map + status fill the space under the title, centered vertically. */}
+      <View style={styles.centered}>
+        <View style={styles.mapFrame}>
+          {center ? (
+            <PlacesMap center={center} markers={markers} onSelect={() => {}} style={styles.map} />
+          ) : (
+            <View style={styles.mapEmpty}>
+              <Text style={styles.mapEmptyText}>Map unavailable without your location</Text>
+            </View>
+          )}
         </View>
-        {failed ? (
-          <Pressable
-            hitSlop={12}
-            onPress={() => router.push({ pathname: "/checkin/picture", params: { spaceId } })}
-            accessibilityRole="button"
+
+        <View style={styles.statusWrap} accessibilityLiveRegion="polite">
+          <ProgressBar step={progress} total={100} showLabel={false} />
+          <View style={styles.statusRow}>
+          {status.kind === "verified" ? (
+            <Icon name="check" size={16} color={colors.success} />
+          ) : null}
+          <Text
+            style={[
+              styles.status,
+              status.kind === "verified" && styles.statusOk,
+              failed && styles.statusWarn,
+            ]}
           >
-            <Text style={styles.skip}>Skip verification (demo)</Text>
-          </Pressable>
-        ) : null}
+            {message}
+          </Text>
+          </View>
+          {failed ? (
+            <Pressable
+              hitSlop={12}
+              onPress={() => router.push({ pathname: "/checkin/picture", params: { spaceId } })}
+              accessibilityRole="button"
+            >
+              <Text style={styles.skip}>Skip verification (demo)</Text>
+            </Pressable>
+          ) : null}
+        </View>
       </View>
 
       <InfoModal
@@ -172,6 +175,7 @@ export default function CheckinLocationScreen() {
 
 const styles = StyleSheet.create({
   linkWrap: { marginTop: -spacing.sm },
+  centered: { flex: 1, justifyContent: "center", gap: spacing.lg, paddingBottom: spacing.lg },
   mapFrame: {
     flex: 1,
     maxHeight: 380,

@@ -1,6 +1,9 @@
 import { useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
+import { AnimatedIn } from "../../components/AnimatedIn";
+import { Bounceable } from "../../components/Bounceable";
+import { tapSelection } from "../../components/haptics";
 import { CheckinButton } from "../../components/checkin/CheckinButton";
 import { SparkMark } from "../../components/Logo";
 import { CheckinScaffold } from "../../components/checkin/CheckinScaffold";
@@ -8,7 +11,7 @@ import { Icon } from "../../components/checkin/Icon";
 import { useCheckinPerson } from "../../components/checkin/useCheckinSpace";
 import { getMeetupIdeas } from "../../data/meetups";
 import { useApp } from "../../state/AppStore";
-import { checkinColors, font, radius, spacing } from "../../theme";
+import { checkinColors, colors, eventColors, font, radius, shadow, spacing } from "../../theme";
 
 /** Step 10 — meetup ideas checklist, tailored to the space type. */
 export default function CheckinIdeasScreen() {
@@ -18,8 +21,10 @@ export default function CheckinIdeasScreen() {
   const ideas = useMemo(() => getMeetupIdeas(space?.type), [space?.type]);
   const [done, setDone] = useState<string[]>([]);
 
-  const toggle = (idea: string) =>
+  const toggle = (idea: string) => {
+    tapSelection();
     setDone((d) => (d.includes(idea) ? d.filter((x) => x !== idea) : [...d, idea]));
+  };
 
   const finish = () => {
     const record = addMeetup({
@@ -43,22 +48,23 @@ export default function CheckinIdeasScreen() {
       footer={<CheckinButton label="Done with meetup" onPress={finish} />}
     >
       <View style={styles.list}>
-        {ideas.map((idea) => {
+        {ideas.map((idea, i) => {
           const checked = done.includes(idea);
           return (
-            <Pressable
-              key={idea}
-              onPress={() => toggle(idea)}
-              style={[styles.row, checked && styles.rowChecked]}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked }}
-              accessibilityLabel={idea}
-            >
-              <View style={[styles.box, checked && styles.boxChecked]}>
-                {checked ? <Icon name="check" size={16} color={checkinColors.textOnPrimary} strokeWidth={2.6} /> : null}
-              </View>
-              <Text style={styles.label}>{idea}</Text>
-            </Pressable>
+            <AnimatedIn key={idea} index={i}>
+              <Bounceable
+                scaleTo={0.98}
+                onPress={() => toggle(idea)}
+                style={[styles.row, checked && styles.rowChecked]}
+                accessibilityLabel={`${idea}${checked ? ", done" : ""}`}
+                accessibilityState={{ selected: checked }}
+              >
+                <View style={[styles.box, checked && styles.boxChecked]}>
+                  {checked ? <Icon name="check" size={16} color={checkinColors.textOnPrimary} strokeWidth={2.6} /> : null}
+                </View>
+                <Text style={styles.label}>{idea}</Text>
+              </Bounceable>
+            </AnimatedIn>
           );
         })}
       </View>
@@ -72,19 +78,20 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
-    borderWidth: 1,
-    borderColor: checkinColors.border,
-    borderRadius: radius.md,
+    backgroundColor: colors.card,
+    borderRadius: radius.lg,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
+    ...shadow.card,
   },
-  rowChecked: { borderColor: checkinColors.primary, backgroundColor: checkinColors.tint },
+  rowChecked: { backgroundColor: eventColors.yellow },
   box: {
     width: 24,
     height: 24,
-    borderRadius: 4,
+    borderRadius: radius.pill,
     borderWidth: 1.5,
     borderColor: checkinColors.border,
+    backgroundColor: colors.card,
     alignItems: "center",
     justifyContent: "center",
   },

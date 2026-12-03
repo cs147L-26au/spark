@@ -1,15 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
+import { AnimatedIn } from "../../components/AnimatedIn";
+import { Bounceable } from "../../components/Bounceable";
+import { tapLight } from "../../components/haptics";
 import { CheckinButton } from "../../components/checkin/CheckinButton";
 import { CheckinScaffold, InfoLink } from "../../components/checkin/CheckinScaffold";
 import { Icon } from "../../components/checkin/Icon";
 import { HIDDEN_INFO, InfoModal } from "../../components/checkin/InfoModal";
-import { Avatar, InterestChips } from "../../components/checkin/People";
+import { Avatar, InterestChips, SparkSticker } from "../../components/checkin/People";
 import { useCheckinParams } from "../../components/checkin/useCheckinSpace";
 import { checkedInAgoLabel, getCheckinRoster, type CheckinPerson } from "../../data/people";
 import { useApp } from "../../state/AppStore";
-import { checkinColors, font, radius, spacing } from "../../theme";
+import { checkinColors, colors, font, radius, shadow, spacing } from "../../theme";
 
 /** Steps 6 + 7 — other checked-in users, hidden users, and sending a spark. */
 export default function CheckinUsersScreen() {
@@ -42,6 +45,7 @@ export default function CheckinUsersScreen() {
 
   const spark = () => {
     if (!selectedPerson) return;
+    tapLight();
     sendSpark(spaceId, selectedPerson.id);
     setSentTo(selectedPerson);
     setSelected(null);
@@ -118,43 +122,45 @@ export default function CheckinUsersScreen() {
           </Text>
         ) : null}
 
-        {visible.map((p) => {
+        {visible.map((p, i) => {
           const sparked = hasSparked(p.id);
           const mutual = isMutual(p.id);
           const isSelected = selected === p.id;
           return (
-            <Pressable
-              key={p.id}
-              onPress={() => {
-                if (mutual) openMutual(p.id);
-                else if (!sparked) setSelected(isSelected ? null : p.id);
-              }}
-              disabled={sparked && !mutual}
-              style={[styles.card, isSelected && styles.cardSelected]}
-              accessibilityRole="button"
-              accessibilityState={{ selected: isSelected, disabled: sparked && !mutual }}
-              accessibilityLabel={`${p.name}, ${checkedInAgoLabel(p.minsAgo)}`}
-            >
-              <Avatar label={p.name[0]} />
-              <View style={styles.cardText}>
-                <Text style={styles.name}>{p.name}</Text>
-                <Text style={styles.meta}>{checkedInAgoLabel(p.minsAgo)}</Text>
-                <InterestChips interests={p.interests} />
-                {mutual ? (
-                  <View style={[styles.badge, styles.badgeMutual]}>
-                    <View style={styles.badgeRow}>
-                      <Icon name="sparkle" size={14} color={checkinColors.ink} />
-                      <Text style={styles.badgeText}>Sparked you back · Meet up</Text>
-                      <Icon name="chevronRight" size={14} color={checkinColors.ink} />
+            <AnimatedIn key={p.id} index={i}>
+              <Bounceable
+                scaleTo={0.98}
+                onPress={() => {
+                  if (mutual) openMutual(p.id);
+                  else if (!sparked) setSelected(isSelected ? null : p.id);
+                }}
+                disabled={sparked && !mutual}
+                style={[styles.card, isSelected && styles.cardSelected]}
+                accessibilityState={{ selected: isSelected, disabled: sparked && !mutual }}
+                accessibilityLabel={`${p.name}, ${checkedInAgoLabel(p.minsAgo)}`}
+              >
+                <Avatar label={p.name[0]} />
+                <View style={styles.cardText}>
+                  <Text style={styles.name}>{p.name}</Text>
+                  <Text style={styles.meta}>{checkedInAgoLabel(p.minsAgo)}</Text>
+                  <InterestChips interests={p.interests} />
+                  {mutual ? (
+                    <View style={[styles.badge, styles.badgeMutual]}>
+                      <View style={styles.badgeRow}>
+                        <Icon name="sparkle" size={14} color={checkinColors.ink} />
+                        <Text style={styles.badgeText}>Sparked you back · Meet up</Text>
+                        <Icon name="chevronRight" size={14} color={checkinColors.ink} />
+                      </View>
                     </View>
-                  </View>
-                ) : sparked ? (
-                  <View style={styles.badge}>
-                    <Text style={styles.badgeTextMuted}>Spark sent · waiting to hear back</Text>
-                  </View>
-                ) : null}
-              </View>
-            </Pressable>
+                  ) : sparked ? (
+                    <View style={styles.badge}>
+                      <Text style={styles.badgeTextMuted}>Spark sent · waiting to hear back</Text>
+                    </View>
+                  ) : null}
+                </View>
+                {sparked ? <SparkSticker /> : null}
+              </Bounceable>
+            </AnimatedIn>
           );
         })}
       </View>
@@ -181,29 +187,29 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    borderWidth: 1,
-    borderColor: checkinColors.border,
-    borderRadius: radius.md,
+    backgroundColor: colors.card,
+    borderRadius: radius.lg,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
+    ...shadow.card,
   },
-  dropdownOpen: { backgroundColor: checkinColors.subtle },
+  dropdownOpen: { backgroundColor: colors.surface },
   dropdownText: { ...font.title, color: checkinColors.ink },
   list: { gap: spacing.md },
+  // White shadowed card. The transparent border keeps the selected outline
+  // from shifting the layout.
   card: {
     flexDirection: "row",
     alignItems: "flex-start",
     gap: spacing.md,
-    borderWidth: 1,
-    borderColor: checkinColors.border,
-    borderRadius: radius.md,
-    padding: spacing.md,
-  },
-  cardSelected: {
-    borderColor: checkinColors.primary,
     borderWidth: 2,
-    backgroundColor: checkinColors.tint,
+    borderColor: "transparent",
+    borderRadius: radius.lg,
+    padding: spacing.md,
+    backgroundColor: colors.card,
+    ...shadow.card,
   },
+  cardSelected: { borderColor: checkinColors.primary, backgroundColor: checkinColors.tint },
   cardText: { flex: 1, gap: spacing.xs },
   name: { ...font.label, fontSize: 16, color: checkinColors.ink },
   meta: { ...font.caption, color: checkinColors.textSubtle },

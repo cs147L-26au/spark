@@ -1,10 +1,11 @@
 import { StyleSheet, Text, View } from "react-native";
+import { AnimatedIn } from "../../components/AnimatedIn";
 import { CheckinScaffold } from "../../components/checkin/CheckinScaffold";
 import { Icon } from "../../components/checkin/Icon";
 import { useCheckinParams } from "../../components/checkin/useCheckinSpace";
 import { meetupSummary } from "../../data/meetups";
 import { useApp } from "../../state/AppStore";
-import { checkinColors, colors, font, radius, spacing } from "../../theme";
+import { checkinColors, colors, font, radius, shadow, spacing } from "../../theme";
 
 /** "View as record" — your past meetups (in-memory, resets on reload). */
 export default function CheckinRecordsScreen() {
@@ -17,10 +18,11 @@ export default function CheckinRecordsScreen() {
         <Text style={styles.empty}>No meetups yet. Spark someone to get started!</Text>
       ) : null}
 
-      {meetups.map((m) => {
+      {meetups.map((m, i) => {
         const highlight = m.id === meetupId;
         return (
-          <View key={m.id} style={[styles.card, highlight && styles.cardHighlight]}>
+          <AnimatedIn key={m.id} index={i}
+            style={[styles.card, highlight && styles.cardHighlight]}>
             <Text style={styles.title}>
               {m.personName}
               {m.spaceName ? ` · ${m.spaceName}` : ""}
@@ -38,7 +40,7 @@ export default function CheckinRecordsScreen() {
             ) : (
               <Text style={styles.meta}>No ideas checked off — just good conversation.</Text>
             )}
-          </View>
+          </AnimatedIn>
         );
       })}
     </CheckinScaffold>
@@ -46,12 +48,16 @@ export default function CheckinRecordsScreen() {
 }
 
 const styles = StyleSheet.create({
+  // White shadowed card. The transparent border keeps the highlight outline
+  // from shifting the layout.
   card: {
-    borderWidth: 1,
-    borderColor: checkinColors.border,
-    borderRadius: radius.md,
+    borderWidth: 2,
+    borderColor: "transparent",
+    borderRadius: radius.lg,
     padding: spacing.lg,
     gap: spacing.xs,
+    backgroundColor: colors.card,
+    ...shadow.card,
   },
   cardHighlight: { borderColor: checkinColors.primary },
   title: { ...font.label, fontSize: 16 },

@@ -8,7 +8,7 @@ import { InterestChips, PhotoPlaceholder } from "../../components/checkin/People
 import { Confetti } from "../../components/Confetti";
 import { celebrate } from "../../components/haptics";
 import { useCheckinPerson } from "../../components/checkin/useCheckinSpace";
-import { checkinColors, font, radius, spacing } from "../../theme";
+import { colors, font, radius, shadow, spacing } from "../../theme";
 
 /** Step 8 — mutual spark: both people sparked each other, so photos are revealed. */
 export default function CheckinMutualScreen() {
@@ -63,9 +63,9 @@ export default function CheckinMutualScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   card: {
-    borderWidth: 1,
-    borderColor: checkinColors.border,
+    backgroundColor: colors.card,
     borderRadius: radius.lg,
+    ...shadow.card,
     padding: spacing.lg,
     gap: spacing.md,
     alignItems: "center",
