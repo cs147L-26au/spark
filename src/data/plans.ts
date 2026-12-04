@@ -124,8 +124,10 @@ export type PlanDetails = Pick<Plan,
   "mood" | "moods" | "activity" | "color" | "description" | "syncTo" | "location" | "notes" | "place" | "placeId"
 >;
 
+export const SOLO_CALENDAR: Group = { id: SOLO_GROUP, name: "My Solo Group", memberIds: [SELF], calendarId: SOLO_GROUP };
+
 export const GROUPS: Group[] = [
-  { id: SOLO_GROUP, name: "My Solo Group", memberIds: [SELF], calendarId: SOLO_GROUP },
+  SOLO_CALENDAR,
   { id: "rebecca", name: "Katherine + Rebecca", memberIds: [SELF, FRIENDS[0].id], calendarId: "rebecca" },
   { id: "cs147", name: "CS 147 Group", memberIds: [SELF, ...FRIENDS.map(({ id }) => id)], calendarId: "cs147" },
 ];

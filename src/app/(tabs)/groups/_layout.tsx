@@ -68,8 +68,13 @@ const GroupsContext = createContext<GroupsContextValue | null>(null);
 const SEED_GROUP_IDS = new Set(SEED_GROUPS.map((g) => g.id));
 
 export function GroupsProvider({ children }: { children: ReactNode }) {
+  const { userId } = useApp();
+  return <GroupDetailsProvider key={userId ?? "demo"} demo={userId === null}>{children}</GroupDetailsProvider>;
+}
+
+function GroupDetailsProvider({ children, demo }: { children: ReactNode; demo: boolean }) {
   const [groupInvites, setGroupInvites] = useState<GroupsContextValue["groupInvites"]>({});
-  const [sentGroupInvites, setSentGroupInvites] = useState(GROUP_INVITE_RESPONSES);
+  const [sentGroupInvites, setSentGroupInvites] = useState(demo ? GROUP_INVITE_RESPONSES : {});
   const [edits, setEdits] = useState<Record<string, Partial<PlanDetails>>>({});
   const [images, setImages] = useState<Record<string, string | undefined>>({});
   const [planActions, setPlanActions] = useState<GroupsContextValue["planActions"]>({});
@@ -115,8 +120,9 @@ export function useGroups() {
       ...joined,
       ...app.groups.filter((g) => SEED_GROUP_IDS.has(g.id)),
     ],
-    pendingInvites: GROUP_INVITES.filter((invite) => !groupInvites[invite.id]),
+    pendingInvites: app.userId ? [] : GROUP_INVITES.filter((invite) => !groupInvites[invite.id]),
     respondToInvite: (invite: (typeof GROUP_INVITES)[number], accept: boolean) => {
+      if (app.userId) return;
       setGroupInvites((current) => current[invite.id] ? current : {
         ...current,
         [invite.id]: accept ? { id: invite.id, calendarId: invite.id, name: invite.name, memberIds: [SELF, ...invite.memberIds] } : "declined",

@@ -18,7 +18,7 @@ import type { MeetupRecord } from "../data/meetups";
 import { getUserLocation, geocodeCity, type Coords, type LocationResult } from "../services/location";
 import { fetchNearbySpaces, hasPlacesKey } from "../services/places";
 import { FRIENDS, FRIEND_DIRECTORY, INCOMING_FRIEND_REQUESTS, SELF, type Friend } from "../data/friends";
-import { GROUPS, SEED_PLANS, planSchedule, suggestSpaces, type Group, type Plan, type PlanInput } from "../data/plans";
+import { GROUPS, SEED_PLANS, SOLO_CALENDAR, planSchedule, suggestSpaces, type Group, type Plan, type PlanInput } from "../data/plans";
 import { getPlaceholderSpace } from "../data/homeSections";
 import {
   DEVICE_ID,
@@ -173,26 +173,41 @@ const defaultOnboarding: OnboardingData = {
 
 const AppContext = createContext<AppContextValue | null>(null);
 
+type FriendState = { friends: Friend[]; incoming: Friend[]; sent: Friend[] };
+const DEMO_FRIENDS: FriendState = { friends: FRIENDS, incoming: INCOMING_FRIEND_REQUESTS, sent: [] };
+const EMPTY_FRIENDS: FriendState = { friends: [], incoming: [], sent: [] };
+const DEMO_FAVORITES = ["library-xyz"];
+const EMPTY_FAVORITES: string[] = [];
+const ACCOUNT_GROUPS = [SOLO_CALENDAR];
+const EMPTY_PLANS: Plan[] = [];
+
+function useAccountState<T>(userId: string | null, demoDefault: T, accountDefault: T) {
+  const [values, setValues] = useState<Record<string, T>>({});
+  const key = userId ?? "demo";
+  const initialValue = userId ? accountDefault : demoDefault;
+  const update = useCallback((change: (current: T) => T) => {
+    setValues((current) => ({ ...current, [key]: change(current[key] ?? initialValue) }));
+  }, [key, initialValue]);
+  return [values[key] ?? initialValue, update] as const;
+}
+
 export function AppProvider({ children }: { children: React.ReactNode }) {
+  const [userId, setUserId] = useState<string | null>(null);
   const [onboarding, setOnboarding] = useState<OnboardingData>(defaultOnboarding);
   const [coords, setCoords] = useState<Coords | null>(null);
   const [spaces, setSpaces] = useState<Space[]>(SPACES);
   const [spacesSource, setSpacesSource] = useState<SpacesSource>("mock");
   const [spacesLoading, setSpacesLoading] = useState(false);
   const [spacesError, setSpacesError] = useState<string | null>(null);
-  const [favorites, setFavorites] = useState<string[]>(["library-xyz"]);
+  const [favorites, setFavorites] = useAccountState(userId, DEMO_FAVORITES, EMPTY_FAVORITES);
   const favoriteSpaces = useRef(new Map<string, Space>());
   const [checkedIn, setCheckedIn] = useState<string[]>([]);
   const [hasSeenCheckinIntro, setHasSeenCheckinIntro] = useState(false);
   const [sparks, setSparks] = useState<Record<string, string[]>>({});
   const [meetups, setMeetups] = useState<MeetupRecord[]>([]);
-  const [groups, setGroups] = useState(GROUPS);
-  const [plans, setPlans] = useState(SEED_PLANS);
-  const [friendState, setFriendState] = useState({
-    friends: FRIENDS,
-    incoming: INCOMING_FRIEND_REQUESTS,
-    sent: [] as Friend[],
-  });
+  const [groups, setGroups] = useAccountState(userId, GROUPS, ACCOUNT_GROUPS);
+  const [plans, setPlans] = useAccountState(userId, SEED_PLANS, EMPTY_PLANS);
+  const [friendState, setFriendState] = useAccountState(userId, DEMO_FRIENDS, EMPTY_FRIENDS);
   const [notificationPrefs, setNotificationPrefs] =
     useState<NotificationPrefs>(defaultNotificationPrefs);
   const [visibilityPrefs, setVisibilityPrefs] =
@@ -200,7 +215,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [liveUsers, setLiveUsers] = useState<Record<string, LiveUser[]>>({});
   // Your current meetup per space, shared over presence with the other phone.
   const [liveMeetups, setLiveMeetups] = useState<Record<string, LiveMeetup | null>>({});
-  const [userId, setUserId] = useState<string | null>(null);
   const userIdRef = useRef<string | null>(null);
   // True once this account has a saved profile, so later edits auto-save.
   const [profileSaved, setProfileSaved] = useState(false);
@@ -532,16 +546,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setOnboarding(defaultOnboarding);
         coordsRef.current = null;
         setCoords(null);
-        setFavorites([]);
+        setFavorites(() => EMPTY_FAVORITES);
         favoriteSpaces.current.clear();
         setCheckedIn([]);
         setHasSeenCheckinIntro(false);
         setSparks({});
         setLiveMeetups({});
         setMeetups([]);
-        setGroups(GROUPS);
-        setPlans(SEED_PLANS);
-        setFriendState({ friends: FRIENDS, incoming: INCOMING_FRIEND_REQUESTS, sent: [] });
+        setGroups(() => userId ? ACCOUNT_GROUPS : GROUPS);
+        setPlans(() => userId ? EMPTY_PLANS : SEED_PLANS);
+        setFriendState(() => userId ? EMPTY_FRIENDS : DEMO_FRIENDS);
         setNotificationPrefs(defaultNotificationPrefs);
         setVisibilityPrefs(DEFAULT_VISIBILITY_PREFS);
       },
@@ -602,6 +616,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       notificationPrefs,
       visibilityPrefs,
       friendState,
+      setFavorites,
+      setGroups,
+      setPlans,
+      setFriendState,
       liveUsers,
       liveMeetups,
       userId,
