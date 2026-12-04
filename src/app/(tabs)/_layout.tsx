@@ -48,10 +48,10 @@ function TabItem({
   );
 }
 
-/** My Groups tab: shows the red dot while any group invite is pending. */
+/** Group Calendars tab: shows the red dot while any group invite is pending. */
 function GroupsTabItem({ color, focused }: { color: ColorValue; focused: boolean }) {
   const { pendingInvites } = useGroups();
-  return <TabItem name="calendar" label="My Groups" color={color} focused={focused} badge={pendingInvites.length > 0} />;
+  return <TabItem name="calendar" label="Group Calendars" color={color} focused={focused} badge={pendingInvites.length > 0} />;
 }
 
 /**
@@ -127,7 +127,7 @@ function TabsNavigator() {
       <Tabs.Screen
         name="groups"
         options={{
-          title: "My Groups",
+          title: "Group Calendars",
           tabBarIcon: ({ color, focused }) => <GroupsTabItem color={color} focused={focused} />,
         }}
       />

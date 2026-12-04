@@ -1,12 +1,13 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { Button } from "../../../components/Button";
 import { Icon } from "../../../components/Icon";
 import { SparkMark } from "../../../components/Logo";
 import { MOOD_TYPES, PLAN_MOOD_CHOICES, PLAN_TIME_CHOICES, planSchedule, type PlanInput } from "../../../data/plans";
 import { useApp } from "../../../state/AppStore";
 import { colors, spacing } from "../../../theme";
-import { CenteredAction, GroupTag, groupFont, dateFromKey, GroupsScreen, GroupsTitle, InviteeTag, Pager, PlaceTile, ui, useGroupPlans, useGroups } from "./_layout";
+import { GroupTag, groupFont, dateFromKey, GroupsScreen, GroupsTitle, InviteeTag, Pager, PlaceTile, ui, useGroupPlans, useGroups } from "./_layout";
 
 const PAGE_SIZE = 3;
 
@@ -48,7 +49,7 @@ export default function PlanDetails() {
   const { timeOfDay } = planSchedule(input);
 
   return <GroupsScreen back="Plan Details" footer={count > 0 && <View style={styles.footer}>
-    <CenteredAction label={plan ? "Confirm changes?" : "Add to group"} primary fullWidth={!plan} disabled={!selected} onPress={() => {
+    <Button label={plan ? "Confirm changes?" : "Add to group"} variant="primary" disabled={!selected} onPress={() => {
       if (!selected || saved.current) return;
       saved.current = true;
       if (plan) {
